@@ -1814,7 +1814,6 @@ function chemistryDiagram(c, kind) {
         '<label><span>' + bi('BOND PAIRS around ' + sym, sym + ' 周圍的鍵對') + '<small>shared between atoms</small></span><div class="numberStepper"><button type="button" data-step="pairBond:-1" aria-label="Decrease bond pairs">−</button>' +
         '<input type="number" id="pairBond" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0"><button type="button" data-step="pairBond:1" aria-label="Increase bond pairs">+</button></div></label>' +
         '</div><div class="electronTotal" id="electronTotal">0 electrons counted around ' + sym + '</div>' +
-        '<button class="primary pairCheck" id="pairGo">' + bi('Check electron count', '檢查電子數目') + '</button>' +
         '<div class="fb" id="dlgFb" role="status" aria-live="polite"></div>';
       $('dialogBody').innerHTML = questionShell(c, kind, pairContent);
       const syncElectronTotal = () => {
@@ -1827,8 +1826,16 @@ function chemistryDiagram(c, kind) {
       }));
       ['pairLone','pairBond'].forEach(id => $(id).addEventListener('input', syncElectronTotal));
       syncElectronTotal();
-      const go = $('pairGo');
+      /* The counting step used to hide its only action inside the body while every
+         other step put the next action in the footer, so on this screen the bottom
+         right of the card was empty and players sat waiting for a button. Build the
+         same footer action every other step has. */
+      const go = document.createElement('button');
+      go.id = 'pairGo';
+      go.className = 'primary footPrimary';
+      go.textContent = bi('Check electron count', '檢查電子數目');
       go.addEventListener('click', () => checkPairs(c, kinds, total));
+      $('dialogActions').appendChild(go);
       ['pairLone', 'pairBond'].forEach(id => {
         const inp = $(id);
         if (!inp) return;

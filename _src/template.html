@@ -159,7 +159,7 @@
     <div class="kicker">F4E Interdisciplinary Project</div>
     <h1>Bond Quest</h1>
     <p class="sub">A chemistry adventure about <b>chemical bonding</b>. Walk to a glowing spirit, answer a few short questions about its compound, and work out whether the atoms are held by ionic, covalent or metallic bonds.</p>
-    <p class="labIntro">Guided step by step · about 8 minutes · 9 compounds, 3 bond types</p>
+    <p class="labIntro">Guided step by step · about 8 minutes · <b>18 compounds</b>, 3 bond types · 9 main stops</p>
     <div class="startMeta"><span>🎓 Built for F4 chemistry</span><span>🖱️ No reading required to start</span><span>⏱️ Finish in one sitting</span></div>
     </div>
     <div class="startFoot">
@@ -256,9 +256,13 @@
       <div id="dialogBody"></div>
     </div>
     <div class="modalFoot">
-      <button class="ghost" id="dialogHintBtn">Hint</button>
-      <button class="ghost" id="dialogCloseBtn">Leave</button>
-      <div id="dialogActions" class="labChoices"></div>
+      <div class="footHelpGroup">
+        <button class="ghost footHelp" id="dialogHintBtn">Hint</button>
+      </div>
+      <div class="footGo">
+        <button class="ghost footExit" id="dialogCloseBtn">Leave</button>
+        <div id="dialogActions" class="labChoices"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -289,11 +293,15 @@
       <div id="dcFeedback" class="dcFeedback"></div>
     </div>
     <div class="modalFoot">
-      <button class="ghost dcAutoBtn" id="dcAutoBtn">Auto-fill shell · 1 ◈</button>
-      <button class="ghost" id="dcHintBtn">Hint</button>
-      <button class="ghost" id="dcResetBtn">Reset</button>
-      <button class="ghost" id="dcCloseBtn">Leave</button>
-      <button class="primary" id="dcCheckBtn">Check</button>
+      <div class="footHelpGroup">
+        <button class="ghost dcAutoBtn" id="dcAutoBtn">Auto-fill shell · 1 ◈</button>
+        <button class="ghost footHelp" id="dcHintBtn">Hint</button>
+        <button class="ghost footHelp" id="dcResetBtn">Reset</button>
+      </div>
+      <div class="footGo">
+        <button class="ghost footExit" id="dcCloseBtn">Leave</button>
+        <button class="primary footPrimary" id="dcCheckBtn">Check</button>
+      </div>
     </div>
   </div>
 </div>

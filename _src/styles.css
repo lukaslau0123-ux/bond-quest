@@ -5,8 +5,14 @@ body{-webkit-user-select:none;user-select:none}
 
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
-#topbar{position:absolute;top:14px;left:14px;right:272px;display:flex;align-items:center;gap:8px}
-.pill{background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:7px 14px;font-size:13px;letter-spacing:.2px;color:#dbe9e4}
+#topbar{position:absolute;top:14px;left:14px;right:272px;display:flex;align-items:center;gap:6px}
+/* The icon buttons are square by design, but nothing pinned their width, so
+   flexbox shrank every one of them to ~22 px while the pills kept their size:
+   the right end of the bar read as a row of slivers. Icons hold their size and
+   the text pills give up width instead. */
+#topbar .iconBtn{flex:0 0 auto}
+#topbar .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:7px 11px;font-size:12.5px;letter-spacing:.2px;color:#dbe9e4}
 .pill b{color:#8ff0c8;font-weight:600}
 #zoneLabel{color:#a8e6d0;font-weight:500}
 .spacer{flex:1}
@@ -269,6 +275,10 @@ body{-webkit-user-select:none;user-select:none}
 #dialogModal .modalCard.recapMode #npcChapter,#dialogModal .modalCard.recapMode #npcLine{display:none}
 #dialogModal .modalCard.recapMode #stepDots{display:none}
 #dialogModal .modalCard.recapMode .modalFoot{margin-top:6px;padding-top:6px}
+/* On the recap card "Back to world" is the only action left, so it must not look
+   like the grey dismissal button it is on every other screen. */
+#dialogModal .modalCard.recapMode .footExit{background:linear-gradient(135deg,#5fd0a8,#7fe3c4);
+  border-color:#5fd0a8;color:#06231c;font-weight:650;padding:10px 22px;font-size:13.5px}
 /* ---- the recap is the revision asset, so it reads as a headline, not fine print ----
    Every line below was 12-14 px, which made the one screen a student is meant to
    screenshot and revise from the least readable thing in the game. */
@@ -316,12 +326,25 @@ body{-webkit-user-select:none;user-select:none}
 .pairsAsk input:focus{outline:none;border-color:#8ff0c8;box-shadow:0 0 0 3px rgba(143,240,200,.18)}
 .pairsAsk input::-webkit-outer-spin-button,.pairsAsk input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .pairsAsk input[type=number]{-moz-appearance:textfield;appearance:textfield}
-.pairsAsk #pairGo{height:46px;padding:0 22px;align-self:flex-end}
 #dialogModal .modalFoot{flex-wrap:wrap}
 #dialogActions{justify-content:flex-end;margin-top:0}
 #dialogActions:empty{display:none}
 .modalFoot{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;
   flex:0 0 auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);background:none;position:static}
+/* Two-button-zone footer: help on the left, the one thing to do next on the right.
+   Before this the footer was a single right-packed row, so Hint sat in the middle
+   of the action buttons, Leave looked as important as the answer, and the primary
+   action had no more weight than Erase. */
+/* Only the two game modals use the split footer; every other modal keeps the
+   single right-packed row. */
+#dialogModal .modalFoot,#dotcrossModal .modalFoot{justify-content:space-between}
+.footHelpGroup{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.footGo{display:flex;gap:10px;align-items:center;margin-left:auto;flex:0 0 auto}
+.footGo .labChoices{margin-top:0}
+.footHelp{font-size:12.5px;padding:8px 14px;opacity:.86}
+.footHelp:hover{opacity:1}
+.footExit{font-size:12.5px;padding:8px 14px;background:none;border-color:rgba(255,255,255,.12);color:#93a8a0}
+.footPrimary{min-width:132px;font-size:14.5px;font-weight:650;letter-spacing:.01em}
 .modalBody{overflow-y:auto;flex:1 1 auto;min-height:0;padding-right:3px;scrollbar-width:thin}
 .modalBody::-webkit-scrollbar{width:8px}
 .modalBody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
@@ -1105,6 +1128,19 @@ body.is-touch #hpMeter{bottom:290px;width:170px}
 }
 
 /* ---- compact top bar on phones: pills row + buttons row ---- */
+/* The bar holds 8 pills and 11 icon buttons - 1289 px of content - but only has
+   viewport - 286 px (14 px inset + 272 px minimap). Icons now keep their size,
+   so the read-outs that matter least step aside instead, each a little before
+   the remaining pills would start wearing an ellipsis: weapon, active
+   character, session timer, streak, boss/compound counter. */
+@media (max-width:1580px){#weaponPill{display:none}}
+@media (max-width:1470px){#charPill{display:none}}
+@media (max-width:1260px){#timerPill{display:none}}
+@media (max-width:1200px){#streakPill{display:none}}
+@media (max-width:1115px){#counterPill{display:none}}
+/* Last strip before the bar is allowed to wrap onto two rows: the score is also
+   on the summary card, so it is the cheapest thing to drop here. */
+@media (max-width:1010px){#scorePill{display:none}}
 @media (max-width:900px){
   #topbar{right:14px;flex-wrap:wrap;row-gap:6px;column-gap:6px;align-content:flex-start}
   #topbar>*{flex:0 0 auto}
@@ -1121,12 +1157,18 @@ body.is-touch #hpMeter{bottom:290px;width:170px}
 }
 @media (min-width:901px) and (max-width:1080px){
   #topbar{gap:6px}
-  #topbar .pill{padding:6px 9px;font-size:11.5px}
+  #topbar .pill{padding:5px 8px;font-size:11px}
   #topbar .iconBtn{width:30px;height:30px;font-size:12px}
   #topbar .labBtn{width:auto}
   #weaponPill b{max-width:72px}
   #charPill b{max-width:56px}
-  #zoneLabel{max-width:80px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #zoneLabel{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+/* Below ~1010 px the bar is down to the zone name, the purse and the buttons,
+   so the last few pixels come out of the icon size instead of a read-out. */
+@media (min-width:901px) and (max-width:1010px){
+  #topbar .iconBtn{width:28px;height:28px;font-size:11.5px}
+  #topbar .iconBtn.labBtn{width:auto}
 }
 @media (max-width:420px){
   #zoneLabel{display:none}
