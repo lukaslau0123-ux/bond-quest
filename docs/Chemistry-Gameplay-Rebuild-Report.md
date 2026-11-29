@@ -63,8 +63,10 @@
 
 **1.4 指引要求的內容範圍 vs 目前可達性（真實缺口）**
 
-指引列出的必備例子中，以下 11 個化合物**沒有任何任務點可以到達**：
-`Na`、`CaO`、`CH₄`、`HCl`、`Zn`、`BCl₃`、`SO₂`、`PH₃`、`Mg₃N₂`、`graphite`、`Au`。
+指引列出的必備例子中，以下 9 個化合物**沒有任何任務點可以到達**：
+`Na`、`CaO`、`Zn`、`BCl₃`、`SO₂`、`PH₃`、`Mg₃N₂`、`graphite`、`Au`。
+
+（`CH₄` 與 `HCl` 已在點叉板 `dc-ch4`／`dc-hcl` 上可達，不在此列。）
 
 其中三個是**指引明文點名**的：`Mg₃N₂`（ionic 例子）、`BCl₃`、`SO₂`（covalent 例子），而 `graphite` 是「giant covalent」的代表——這是 R4「giant structures vs simple molecules」的直接扣分位。
 
@@ -92,13 +94,13 @@
 | 有電子對資料（`pairs`） | 12 | `h2, o2, h2o, co2, ch4, cl2, hcl, nh3, bf3, bcl3, ph3, diamond` |
 | 有迷思選項（`trap`） | 6 | `nacl, o2, co2, cu, nh3, bf3` |
 | 任務節點 | 30 | 9 主線 + 16 NPC + 6 寶箱 + 6 水晶 |
-| 可到達的化合物 | 16 / 27 | 11 個不可達（見 1.4） |
+| 可到達的化合物 | 18 / 27 | 9 個不可達（見 1.4） |
 | 點叉板 | 8 | 6 塊有接線，`dc-h2`／`dc-cl2` 孤立 |
 | 術語表 | 14 | `ionic, covalent, metallic, delocalised, cation, anion, lone, bondpair, octet, electrostatic, lattice, simplemol, giantcov, electroneg` |
 
 > 對照 R4「三類均衡」：ionic 6 / covalent 15 / metallic 6。covalent 內部又分成 12 個簡單分子 + 3 個巨觀結構（diamond / graphite / c60），這個結構其實是健康的——但**graphite 與 c60 都沒有節點**，所以巨觀結構只剩 diamond 一個能玩到，這就是 R4 的實際缺口。
 
-> **（待補充：是否要補齊全部 11 個不可達化合物，還是只補指引點名的 4 個？全部補齊約需 +2 小時資料工作與 4 個新節點，會把單輪遊玩時間從約 7 分鐘推到 10 分鐘以上，逼近 R5 的 6–10 分鐘上限。）**
+> **（待補充：是否要補齊全部 9 個不可達化合物，還是只補指引點名的 4 個？全部補齊約需 +2 小時資料工作與 4 個新節點，會把單輪遊玩時間從約 7 分鐘推到 10 分鐘以上，逼近 R5 的 6–10 分鐘上限。）**
 
 ---
 

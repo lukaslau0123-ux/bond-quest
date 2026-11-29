@@ -55,3 +55,9 @@ guidelines-extract.txt
 
 # site/ 只發佈 index.html；殘留的 QA 探針頁不應一起上線
 /site/_probe*.html
+
+# Debug 探針：一次性診斷腳本，不是產品碼
+_dbg-*.mjs
+_dbg-*.js
+_probe_*.mjs
+_probe_*.js

@@ -181,6 +181,11 @@
     pity: 0,
     daily: { date: '', answers: [], done: false }
   };
+  /* Declared here, beside the rest of the saved state, because saveCombat()
+     and loadCombat() both serialise it. Keeping the declaration down in the
+     shop section left them reading a `const` that had not initialised yet. */
+  let freePass = 0;
+  const boughtTerms = new Set();
   let shopTab = 'gear';          // gear | skins | characters
   let charModalOpen = false;
   const WPN = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
@@ -203,7 +208,11 @@
         hp: COMBAT.hp, maxHp: COMBAT.maxHp,
         squad: COMBAT.squad,
         streak: COMBAT.streak, bestStreak: COMBAT.bestStreak, pity: COMBAT.pity,
-        gachaPulls: recruitClaims, trialDraws: COMBAT.trialDraws, daily: COMBAT.daily
+        gachaPulls: recruitClaims, trialDraws: COMBAT.trialDraws, daily: COMBAT.daily,
+        /* Bought glossary words used to live in memory only, so a reload took
+           the words back but kept the spent crystal. Persist them with the
+           rest of the purchase record. */
+        boughtTerms: [...boughtTerms]
       };
       localStorage.setItem('bq_combat_v1', JSON.stringify(d));
     } catch (e) { }
@@ -242,6 +251,14 @@
       COMBAT.trialDraws = Math.max(0, Number(d.trialDraws) || 0);
       if (d.daily && typeof d.daily === 'object') COMBAT.daily = { date: String(d.daily.date || ''), answers: Array.isArray(d.daily.answers) ? d.daily.answers.slice(0, 3) : [], done: !!d.daily.done };
       if (Number.isFinite(Number(d.gachaPulls))) recruitClaims = Math.max(0, Number(d.gachaPulls));
+      /* Words bought in the shop are part of the purchase record: restore them
+         or the crystal stays spent and the word disappears. */
+      if (Array.isArray(d.boughtTerms)) {
+        boughtTerms.clear();
+        /* Only ids that still exist in the glossary survive: a renamed or
+           removed entry should not resurrect as a phantom unlock. */
+        d.boughtTerms.forEach(function (id) { if (GLOSSARY.some(function (g) { return g.id === id; })) boughtTerms.add(id); });
+      }
     } catch (e) { }
   }
 
@@ -820,7 +837,8 @@
         hp: COMBAT.hp, maxHp: COMBAT.maxHp,
         squad: COMBAT.squad,
         streak: COMBAT.streak, bestStreak: COMBAT.bestStreak, pity: COMBAT.pity,
-        gachaPulls: recruitClaims, trialDraws: COMBAT.trialDraws, daily: COMBAT.daily
+        gachaPulls: recruitClaims, trialDraws: COMBAT.trialDraws, daily: COMBAT.daily,
+        boughtTerms: [...boughtTerms]
       }
     };
   }
@@ -861,6 +879,13 @@
       COMBAT.trialDraws = Math.max(0, Number(c.trialDraws) || 0);
       if (Number.isFinite(Number(c.gachaPulls))) recruitClaims = Math.max(0, Number(c.gachaPulls));
       if (c.daily && typeof c.daily === 'object') COMBAT.daily = { date: String(c.daily.date || ''), answers: Array.isArray(c.daily.answers) ? c.daily.answers.slice(0, 3) : [], done: !!c.daily.done };
+      /* Restoring an account has to bring the bought words back too, or
+         signing in on a second device silently refunds nothing and loses the
+         glossary the crystal paid for. */
+      if (Array.isArray(c.boughtTerms)) {
+        boughtTerms.clear();
+        c.boughtTerms.forEach(function (id) { if (GLOSSARY.some(function (g) { return g.id === id; })) boughtTerms.add(id); });
+      }
       bindCharacterWeapon();
       WORLD.applyCharacterLook(COMBAT.character, COMBAT.skin);
       saveCombat();
@@ -3868,8 +3893,6 @@ function chemistryDiagram(c, kind) {
   });
 
   /* ================= SHOP & GUILD ================= */
-  let freePass = 0;
-  const boughtTerms = new Set();
   let guildOpen = false, shopOpen = false;
 
   function shardBalance() { return Math.max(0, countCollected() + COMBAT.crystals - COMBAT.spentCrystals); }
