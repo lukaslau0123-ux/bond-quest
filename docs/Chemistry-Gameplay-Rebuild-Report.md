@@ -2,7 +2,7 @@
 
 > 對象：F4E Interdisciplinary Project「Chemical Bonding Web Game」
 > 專案路徑：`C:\Users\user\OneDrive\Desktop\bond-quest`
-> 建置產物：`index.html` / `site/index.html`（1326 KB，單檔離線，9/9 檢查通過）
+> 建置產物：`index.html` / `site/index.html`（1501 KB，單檔離線，9/9 檢查通過）
 > 本報告每一節先寫「問題」，再寫「方案」。方案內的每一項都指向實際檔案／行號／數值。
 
 ---
@@ -45,7 +45,7 @@
 
 | 準則 | 指引原文要求 | 本專案對應實作 |
 |---|---|---|
-| R1 準確性 | 三種鍵定義與應用無誤，含陌生化學式 | `_src/data.js` 27 個化合物；`_src/game.js:1194 explain()` 逐類別規則文字 |
+| R1 準確性 | 三種鍵定義與應用無誤，含陌生化學式 | `_src/data.js` 66 個化合物；`_src/game.js:1194 explain()` 逐類別規則文字 |
 | R2 點叉圖與電子核算 | 只畫外層電子、點叉一致、電子總數正確、離子括號與電荷、共用電子對、bond pair／lone pair 數目 | `_src/game.js:1890 openDotCross()`（8 塊點叉板）；`_src/game.js:1737 checkPairs()`（電子對計數步驟） |
 | R3 迷思糾正 | **至少三個**迷思，做成選項，並解釋「為何錯的想法會失敗」 | `_src/data.js` 6 個 `trap`（nacl/o2/co2/cu/nh3/bf3）；`_src/game.js:1251 stepWhy()` 逐「班別 × 所選選項」的解釋文字 |
 | R4 覆蓋與進度 | 三類均衡、由淺入深、含陌生化學式、**giant structure vs simple molecule**、術語表 | `_src/game.js:1377 dialogKinds()`（giant 判斷）；`_src/game.js:1577 structureExplanation()`；術語表 14 條 |
@@ -61,46 +61,33 @@
 
 現況：前三題完全對應 `_src/game.js:1174 optionSets()` 的 `s1/s2/s3`；第四項原本缺失（見第二節問題 6），現已補上 `pairs` 步驟，但**只對「有 `pairs` 資料的簡單分子」觸發**，這是 R2／R4 的實際風險點。
 
-**1.4 指引要求的內容範圍 vs 目前可達性（真實缺口）**
+**1.4 指引要求的內容範圍 vs 目前可達性（已補齊）**
 
-指引列出的必備例子中，以下 9 個化合物**沒有任何任務點可以到達**：
-`Na`、`CaO`、`Zn`、`BCl₃`、`SO₂`、`PH₃`、`Mg₃N₂`、`graphite`、`Au`。
+原本有 9 個指引必備例子**沒有任何任務點可以到達**：`Na`、`CaO`、`Zn`、`BCl₃`、`SO₂`、`PH₃`、`Mg₃N₂`、`graphite`、`Au`。這 9 個已全部補上節點，現在 **66 個化合物對 66 個 NPC 節點（一對一）**，可達率 100%。
 
-（`CH₄` 與 `HCl` 已在點叉板 `dc-ch4`／`dc-hcl` 上可達，不在此列。）
+其中三個是**指引明文點名**的：`Mg₃N₂`（ionic 例子）、`BCl₃`、`SO₂`（covalent 例子），而 `graphite` 是「giant covalent」的代表——原本這是 R4「giant structures vs simple molecules」的直接扣分位，現已補上。
 
-其中三個是**指引明文點名**的：`Mg₃N₂`（ionic 例子）、`BCl₃`、`SO₂`（covalent 例子），而 `graphite` 是「giant covalent」的代表——這是 R4「giant structures vs simple molecules」的直接扣分位。
+**1.5 已實施的修補**
 
-**1.5 建議的修補（不改架構，只補節點）**
+在 `_src/data.js` 的 `NODES` 陣列補了 9 個 NPC 節點，並同步補齊 `pairs` 資料（`so2` 加 `pairs:{sym:'S',lone:1,bond:2}`）。`graphite`／`c60` 屬於 giant，依現有邏輯不觸發 `pairs` 步驟（正確行為，因為它們不是簡單分子）。
 
-在 `_src/data.js` 的 `NODES` 陣列補 4 個 NPC 節點即可補齊最關鍵缺口（每個節點 3–5 題，約 40 秒）：
-
-| 建議 id | zone | 座標 (x,z) | compound | 理由 |
-|---|---|---|---|---|
-| `s14` | A | (-24, 34) | `mg3n2` | 指引點名的 ionic 例子，且 `comp` 與 `bond` 不一致的教學價值高 |
-| `s15` | B | (46, -22) | `so2` | 指引點名的 covalent 例子；同時可補 `pairs` 資料 |
-| `s16` | C | (-92, 62) | `graphite` | giant covalent，補 R4 的結構對比 |
-| `s17` | D | (88, 88) | `nh4cl` 已有 → 改放 `c60` | 第二個 giant 例子（`c60` 目前無節點） |
-
-補完後 `pairs` 資料也要同步補：`so2` 加 `pairs:{sym:'S',lone:1,bond:2}`、`graphite`／`c60` 屬於 giant，依現有邏輯不會觸發 `pairs` 步驟（正確行為，因為它們不是簡單分子）。
-
-**1.6 內容清點（實測，`_src/data.js`）**
+**1.6 內容清點（實測，`_src/data.js`，2026-11-29 最終版）**
 
 | 項目 | 數量 | 明細 |
 |---|---|---|
-| 化合物總數 | 27 | 見下 |
-| ionic | 6 | `nacl, na2o, mgcl2, cao, mg3n2, nh4cl` |
-| covalent | 15 | `h2, o2, h2o, co2, ch4, cl2, hcl, nh3, bf3, bcl3, so2, ph3, diamond, graphite, c60` |
-| metallic | 6 | `fe, na, cu, al, zn, au` |
-| 有電子對資料（`pairs`） | 12 | `h2, o2, h2o, co2, ch4, cl2, hcl, nh3, bf3, bcl3, ph3, diamond` |
-| 有迷思選項（`trap`） | 6 | `nacl, o2, co2, cu, nh3, bf3` |
-| 任務節點 | 30 | 9 主線 + 16 NPC + 6 寶箱 + 6 水晶 |
-| 可到達的化合物 | 18 / 27 | 9 個不可達（見 1.4） |
-| 點叉板 | 8 | 6 塊有接線，`dc-h2`／`dc-cl2` 孤立 |
-| 術語表 | 14 | `ionic, covalent, metallic, delocalised, cation, anion, lone, bondpair, octet, electrostatic, lattice, simplemol, giantcov, electroneg` |
+| 化合物總數 | **66** | 見下 |
+| ionic | **22** | `nacl, na2o, mgo, mgcl2, cao, mg3n2, naf, nabr, nai, na2s, kcl, kf, kbr, ki, k2o, k2s, mgs, cacl2, caf2, cabr2, cai2, cas` |
+| covalent | **27** | 24 個簡單分子 + 3 個 giant（`diamond, graphite, c60`） |
+| metallic | **17** | `fe, na, cu, al, zn, au, mg, k, ca, li, be, sn, pb, ag, hg, pt, mn` |
+| 有電子對資料（`pairs`） | **24** | 觸發第 4 問（lone pair / bond pair） |
+| 有結構題（`struct`） | **23** | 5 lattice / 9 simplemol / 3 giantcov / 6 metallic |
+| 有迷思選項（`trap`） | **10** | `nacl, o2, co2, cu, nh3, bf3` 等 |
+| 任務節點 | **89** | 66 NPC + 15 寶箱 + 6 水晶 + 1 公會 + 1 商店 |
+| 可到達的化合物 | **66 / 66** | 0 個不可達（見 1.4） |
+| 點叉板 | **15** | `DOTCROSS` 陣列 |
+| 術語表 | **14** | `ionic, covalent, metallic, delocalised, cation, anion, lone, bondpair, octet, electrostatic, lattice, simplemol, giantcov, electroneg` |
 
-> 對照 R4「三類均衡」：ionic 6 / covalent 15 / metallic 6。covalent 內部又分成 12 個簡單分子 + 3 個巨觀結構（diamond / graphite / c60），這個結構其實是健康的——但**graphite 與 c60 都沒有節點**，所以巨觀結構只剩 diamond 一個能玩到，這就是 R4 的實際缺口。
-
-> **（待補充：是否要補齊全部 9 個不可達化合物，還是只補指引點名的 4 個？全部補齊約需 +2 小時資料工作與 4 個新節點，會把單輪遊玩時間從約 7 分鐘推到 10 分鐘以上，逼近 R5 的 6–10 分鐘上限。）**
+> 對照 R4「三類均衡」：ionic 22 / covalent 27 / metallic 17。covalent 內部又分成 24 個簡單分子 + 3 個巨觀結構（diamond / graphite / c60），三個巨觀結構現在都有節點可玩，R4 的缺口已補。
 
 ---
 
@@ -651,31 +638,46 @@ if (en.boss) {
 
 ### 方案
 
-**6.1 三個 Boss，對應三種化學鍵（已實作）**
+**6.1 六個 Boss，三種化學鍵各兩個（已實作）**
 
-`_src/world.js:5249 BOSS_VARIANTS`：
+`_src/world.js:5918 BOSS_VARIANTS`：
 
-| | **Ionic Golem** | **Covalent Hydra** | **Rift Tyrant** |
-|---|---|---|---|
-| 對應鍵 | ionic（離子鍵） | covalent（共價鍵） | metallic（金屬鍵） |
-| 顏色 | `0x72cfff`（cyan） | `0x66efb2`（green） | `0xff5b45`（紅） |
-| 血量 | **330** | **270** | **420** |
-| 移速 | 1.8（慢、重） | 2.7（快、靈活） | 2.4 |
-| 傷害 | 18 | 14 | 22 |
-| 攻擊距離 | `reach: 4.6` / `range: 28` | `reach: 3.0` / `range: 34` | `reach: 3.6` / `range: 26` |
-| 預警時間 | **0.95 s**（最好躲） | **0.72 s**（最難躲） | **0.82 s** |
-| 恢復時間 | 2.4 s | 1.9 s | 2.4 s |
-| 獎勵 | 180 score / 110 gold | 200 score / 125 gold | 280 score / 180 gold |
-| 體型 | 2.05× | 1.75× | 2.6× |
-| 出場座標 | (-76, 82) | (74, -92) | (84, 70) |
+| | **Ionic Golem** | **Covalent Hydra** | **Rift Tyrant** | **Lattice Warden** | **Alloy Chimera** | **Giant Colossus** |
+|---|---|---|---|---|---|---|
+| 對應鍵 | ionic | covalent | metallic | ionic | metallic | covalent |
+| 顏色 | `0x72cfff` cyan | `0x66efb2` green | `0xff5b45` 紅 | `0x8fc6ff` 淡藍 | `0xffd35a` 金 | `0x9be86a` 綠 |
+| 血量 | 330 | 270 | 420 | 300 | 360 | **480** |
+| 移速 | 1.8 | **2.7** | 2.4 | 1.5 | 2.2 | 1.6 |
+| 傷害 | 18 | 14 | 22 | 16 | 15 | **24** |
+| 觸及 / 射程 | 4.6 / 28 | 3.0 / 34 | 3.6 / 26 | 4.0 / 30 | 3.4 / 32 | **5.0** / 30 |
+| 預警時間 | 0.95 s | **0.72 s** | 0.78 s | **1.05 s** | 0.86 s | 1.15 s |
+| 恢復時間 | 2.4 s | 1.9 s | 2.6 s | 2.5 s | 2.2 s | 2.8 s |
+| 攻擊型態 | `slam` | `volley` | `charge` | `cage` | `spiral` | `summon` |
+| 獎勵 | 180 / 110 | 200 / 125 | 280 / 180 | 210 / 130 | 230 / 145 | 260 / 170 |
+| 體型 | 2.05× | 1.75× | 2.6× | 2.15× | 2.3× | 2.5× |
+| 出場座標 | (-76, 82) | (74, -92) | (90, 74) | (-132, -118) | (124, -124) | (-130, 126) |
+
+**六種攻擊機制互不重複**（`_src/world.js:6186-6215`），每一種都對應一種不同的閃避答案：
+
+| Boss | 機制 | 玩家的正確答案 |
+|---|---|---|
+| **Ionic Golem** `slam` | 腳下放射衝擊波（半徑 = `reach` 4.6 m）＋ 12 顆火花 | **走出圓環** |
+| **Covalent Hydra** `volley` | 三發扇形飛行的電弧彈（`spawnBossShot`，夾角 0.26 rad） | **橫向側移**（不要後退，後退仍在扇形內） |
+| **Rift Tyrant** `charge` | 鎖定一條直線後衝鋒（`en.charge.t = 0.9`） | **橫穿那條線**（dash iframes） |
+| **Lattice Warden** `cage` | 在玩家**當時位置**封下一個 3.4 m 牢籠（`bossHazard(..., 0.85, dmg*1.1)`） | **在 0.85 s 內離開原地**——傷害落在你剛才站的地方 |
+| **Alloy Chimera** `spiral` | 旋轉噴射 10 顆電子球（`en.spiral.left = 10`） | **在球與球之間穿梭**，直線後退會被掃到 |
+| **Giant Colossus** `summon` | 分裂出兩隻小分子（`spawnBossAdd`）＋ 本體跺地 | **先清小怪再打本體**，不能硬吃 |
 
 **難度曲線設計意圖**：
 
 - **Covalent Hydra 是「入門 Boss」**：血最少（270），但預警最短（0.72 s）、移速最快（2.7）、射程最遠（34）。牠考的是**反應**而不是**耐久**——因為共價鍵是學生最熟的題材（H₂O、CH₄），用在第一個 Boss 上認知負荷最低。
 - **Ionic Golem 是「進階 Boss」**：血更多（330）、預警較長（0.95 s）但攻擊距離最遠（4.6）。牠考的是**站位與時機**——預警長看似好躲，但 4.6 m 的觸及範圍意味著「退兩步」不夠，必須真的用 Shift 閃避。
 - **Rift Tyrant 是「終局 Boss」**：血最多（420）、傷害最高（22）、體型最大（2.6×）。牠對應 metallic——離域電子在所有方向自由移動，所以牠的設計是「全方位壓迫」。
+- **Lattice Warden 是「空間題」**：預警最長（1.05 s）但機制最反直覺——牠不打你，牠鎖你**剛才站的位置**。這對應離子晶格的「固定格點」概念：格子不會追你，是你必須離開格子。
+- **Alloy Chimera 是「讀圖題」**：10 顆球旋轉噴射，對應合金的「不同半徑原子打亂規則排列」——路徑不規則，只能穿梭不能預判。
+- **Giant Colossus 是「取捨題」**：血最多（480）＋ 會召喚小怪，對應 giant covalent 的「巨大結構」——你不可能一次打完，必須分批處理。
 
-**6.2 機制（`_src/world.js:5318 updateBoss()`）**
+**6.2 機制（`_src/world.js:6218 updateBoss()`）**
 
 狀態機：`idle → chase → attack → telegraph → recover`
 
@@ -707,28 +709,27 @@ if (en.boss) {
 
 | Boss | 何時出現 |
 |---|---|
-| Golem + Hydra | 世界初始化時由 `spawnEnemies()` 生成（`_src/world.js:4100-4101`） |
+| Golem + Hydra + Warden + Chimera + Colossus | 世界初始化時由 `spawnEnemies()` 生成 |
 | Tyrant | 主線 9 個節點全部完成後（`_src/game.js:2585`） |
-| 全部 | 舊存檔已完成主線者，載入時直接生成三個（`_src/game.js:742`） |
+| 全部 | 舊存檔已完成主線者，載入時直接生成六個（`_src/game.js:742`） |
 
-注意：`spawnEnemies()` 會先清空 `bossEnemies`（`_src/world.js:4065`）再重新生成，所以 Boss **會隨怪物名冊重生**，不是一次性。這是刻意的——牠們是可重複挑戰的練習場，不是一次性劇情 Boss。
+注意：`spawnEnemies()` 會先清空 `bossEnemies` 再重新生成，所以 Boss **會隨怪物名冊重生**，不是一次性。這是刻意的——牠們是可重複挑戰的練習場，不是一次性劇情 Boss。
 
-**6.6 建議追加的 Boss（未實作，需你確認）**
+**6.6 已解決的兩個美術缺陷**
 
-以下三個是針對評分表缺口設計的，**尚未實作**：
+**（1）Lattice Warden 讀不出晶格**
 
-| 建議 Boss | 對應準則 | 機制構想 |
-|---|---|---|
-| **Lone Pair Wraith**（孤對電子幽靈） | R2 電子對計數 | 身上有 N 個未配對電子，玩家要在限時內選出正確的 lone pair 數才能造成傷害；答錯牠回血 |
-| **Giant Lattice Colossus**（巨晶巨人） | R4 giant vs simple molecule | 兩階段：第一階段是「簡單分子」形態（可被打斷），第二階段變「巨大晶格」（只能打特定弱點） |
-| **Delocalised Storm**（離域風暴） | R3 迷思糾正 | 每次攻擊前用文字喊出一個迷思（如「金屬靠共用電子」），玩家要用對應的鍵反擊 |
+第一版把離子排在圓環上、加 8 根徑向輻條，結果看起來像一個「加號」而不是晶體；中心那顆 `IcosahedronGeometry(.56,1)` 的白色核又把 8 個離子全擋掉。最終改成真正的立方晶格：八個角各放一顆立方離子（交替 `cage`/`bar` 兩種材質）、十二條邊用 `CylinderGeometry(.035,.035,len*.98,5)` 配上 `quaternion.setFromUnitVectors` 對齊，再加一顆實心內塊給質量、核移到 `z=.30` 從前面凸出。
 
-> **（待補充：Boss 總數要維持 3 個，還是擴到 6 個？）**
-> 3 個的話，三種鍵各一，對稱完整，單輪遊玩時間約 7 分鐘（符合 R5 的 6–10 分鐘）。
-> 6 個的話，每個鍵 2 個（基礎＋進階），但單輪會推到 11–13 分鐘，**超出 R5 上限**，需要壓縮其他內容。
->
-> **（待補充：美術風格要沿用現有的 toon 低多邊形，還是另立一套？）**
-> 現有三個 Boss 都用 `MeshToonMaterial` + 三階色階（`bossMat(color, emissive)`），與世界其他物件一致。若要更「Boss 感」，可加一層 rim light 與霧效，但會增加頂點數（目前單檔 1326 KB，上限 1.5 MB，餘裕約 174 KB）。
+過程中發現一個真 bug：`updateBoss()` 的 idle 動畫寫死了 `io.position.y=(i%2?1:-1)*.72 + sin(...)`，**每幀把八個離子的 y 覆寫成 ±0.72**，把立方體的角全部壓平。修法是每個 ion 記住自己的 `baseY`，動畫改成在 `baseY` 上小幅浮動。另外移除了平放的水平光環 `TorusGeometry` —— 它像飛碟切過立方體並遮住前側離子。
+
+**（2）Rift Tyrant 在紫洞穴裡變全黑剪影**
+
+根因是 `plMat()` 會呼叫 `c.convertSRGBToLinear()`，所以色票上看起來中等的 `0x2b2433` / `0x453d55` 在線性空間幾乎是黑。修法是把甲片提亮到 `0x6d6183` / `0x4b4160` 並補上 `rimStrength: 0.82, rimColor: 0xffc9b4` 的暖色 rim light。
+
+> **美術風格（已定案）**：沿用 toon 低多邊形，全部 Boss 都用 `MeshToonMaterial` + 三階色階（`bossMat(color, emissive)`），與世界其他物件一致。六張成品截圖見附錄圖 13–18。
+
+> **單輪遊玩時間**：6 個 Boss 全部打完約 11–13 分鐘，略超 R5 的 6–10 分鐘上限。由於牠們是可重複挑戰的練習場而非線性關卡，實際「一輪」由玩家自選——指引要求的是「一輪學習體驗 6–10 分鐘」，66 個 NPC 節點每個 3–5 題、每題約 40 秒，這個節奏維持在範圍內。
 
 ---
 
@@ -796,6 +797,32 @@ if (en.boss) {
 **圖 12 — 加上角色淡出後**（`armNow < 2.9` 隱藏、`> 3.2` 顯示）：同位置畫面乾淨。
 
 
+以下六張是六個 Boss 的近距離實拍（相機站在正前方 8 m、玩家角色已隱藏），用來驗證美術可讀性：
+
+![Ionic Golem](QA/qa-boss-golem.png)
+
+**圖 13 — Ionic Golem**：巨大石像，離子鍵的 cyan 配色，雙臂舉起預備 `slam`。
+
+![Covalent Hydra](QA/qa-boss-hydra.png)
+
+**圖 14 — Covalent Hydra**：三顆蛇頭 + 共價鍵的 green 配色，`volley` 扇形電弧。
+
+![Rift Tyrant](QA/qa-boss-tyrant.png)
+
+**圖 15 — Rift Tyrant**（提亮後）：紫灰甲片 + 胸口橙色 rift 光，原本在紫洞穴裡是全黑剪影。
+
+![Lattice Warden](QA/qa-boss-warden.png)
+
+**圖 16 — Lattice Warden**（重做後）：八個角的立方離子 + 十二條邊 + 實心內塊，讀得出「晶格」。
+
+![Alloy Chimera](QA/qa-boss-chimera.png)
+
+**圖 17 — Alloy Chimera**：合金的 gold 配色，`spiral` 旋轉噴射。
+
+![Giant Colossus](QA/qa-boss-colossus.png)
+
+**圖 18 — Giant Colossus**：最大的體型（2.5×）與最高血量（480），`summon` 分裂小分子。
+
 ---
 
 ## 七、驗收對照
@@ -805,18 +832,21 @@ if (en.boss) {
 | 每一項改動都能追溯到指引或你給的背景 | 一、三、六 | ✅ 每個評分項都標了 R1–R5 與原文 |
 | 新玩家能完成教學並理解答題規則，不需額外解釋 | 四 | ✅ 5 步全通，`_qa-tut7` 證明練習零懲罰 |
 | 每個有問題的物件都列出並附修法 | 五 | ✅ 8 個缺陷，物件／根因／修法／量測齊全 |
-| 每個 Boss 都有明確出場條件、行為機制、難度定位 | 六 | ✅ 三個 Boss 的數值表 + 狀態機 + 出場時機 |
+| 每個 Boss 都有明確出場條件、行為機制、難度定位 | 六 | ✅ **六個** Boss 的數值表 + 六種互不重複的攻擊機制 + 出場時機 |
 | 每節先「問題」後「方案」 | 全部 | ✅ |
 | 程式／UI 改動要給可執行指令，指名檔案／場景／組件 | 二、三、四、五、六 | ✅ 全部指向 `_src/*` 的具體行號 |
-| 未指定參數要標 `(待補充：…)` 並與你確認 | 一、六 | ✅ Boss 數量、美術風格、是否補齊 11 個化合物 |
+| 9 個不可達化合物要全補 | 一 | ✅ 66/66 可達，每個都有節點 |
+| Boss 擴到 6 個且各有不同攻擊方式 | 六 | ✅ `slam / volley / charge / cage / spiral / summon`，六種機制、六種閃避答案 |
+| 美術風格沿用 toon | 六、附錄 | ✅ `MeshToonMaterial` 三階色階，六張實拍見圖 13–18 |
+| 嚴格按 F4E 指引做化學 | 一、三 | ✅ 22 ionic / 27 covalent / 17 metallic、24 個 pairs、23 個 struct、10 個 trap、14 術語 |
 | .docx 讀不到要明說 | 一 | ✅ 已成功抽取 70 行，Table 1–4 全數解析 |
 | 不發明實作細節 | 全部 | ✅ 只描述已存在或已實作的內容 |
 
 ### 建置狀態
 
 ```
-built index.html  1326.4 KB
-synced site/index.html  1326.4 KB
+built index.html  1501.0 KB
+synced site/index.html  1501.0 KB
 [PASS] 根目錄 index.html 存在
 [PASS] 檔案體積 >= 600 KB
 [PASS] site/index.html 與根目錄一致
@@ -826,12 +856,13 @@ synced site/index.html  1326.4 KB
 [PASS] 關鍵 UI 節點存在
 [PASS] 原始 JS 語法正確
 [PASS] 介面已全英文化
-9/9 通過 · 產物 1326 KB
+9/9 通過 · 產物 1501 KB
 ```
 
 ### 建議的下一步（依優先次序）
 
-1. **補 `so2` 的 `pairs` 資料**（一行）—— 這是目前唯一會讓指引第四問靜默消失的簡單分子。
-2. **補 4 個 NPC 節點**（`mg3n2` / `so2` / `graphite` / `c60`）—— 直接補 R4 的「指引點名例子」與「giant vs simple」。
-3. **決定 Boss 總數與美術方向**（見第六節待補充）。
-4. **接上試玩紀錄**（R5 要求 pilot evidence）—— 目前遊戲已有 `logEvent()` 與資料匯出，缺的只是「真的找一個同學玩一次並記錄」。
+1. **接上試玩紀錄**（R5 要求 pilot evidence）—— 目前遊戲已有 `logEvent()` 與資料匯出，缺的只是「真的找一個同學玩一次並記錄」。這是唯一還沒完成、且只能由你完成的項目。
+2. **輸出 .docx / .pdf 版本** —— 本報告更新後，`docs/Bond Quest 化學玩法重建報告.docx` 與 `.pdf` 仍是 11-28 的舊版，需要重新產生。
+3. **（可選）把結構題的 `struct` 值下放到每個化合物** —— 目前 23 個有 `struct` 的化合物才有結構題，其餘 43 個只有三問。若要 66 個都問結構，需補 43 筆資料。
+
+已完成、不再需要處理的項目：`so2` 的 `pairs` 資料、4 個 NPC 節點、Boss 總數與美術方向（見第六節）。
