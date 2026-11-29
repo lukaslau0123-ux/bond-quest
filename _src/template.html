@@ -20,7 +20,7 @@
     <div class="pill" id="goldPill"><span class="pico">◉</span> <b id="goldNum">0</b></div>
     <div class="pill" id="streakPill" title="Consecutive correct chemistry answers"><span class="pico">🔥</span> <b id="streakNum">0</b> <span id="streakMul">×1.0</span></div>
     <div class="pill" id="weaponPill"><span class="pico">⚔</span> <b id="weaponName">Bond Blade</b></div>
-    <div class="pill" id="charPill"><span class="pico">☻</span> <b id="charName">Elara</b></div>
+    <div class="pill" id="charPill" title="Active character · role · squad"><span class="pico">☻</span> <b id="charName">Elara</b> <span id="charRole"></span></div>
     <div class="spacer"></div>
     <button class="iconBtn labBtn" id="labBtn" title="Open the next chemistry challenge">Chem Lab</button>
     <button class="iconBtn dailyHudBtn" id="dailyBtn" title="Daily 3-question set · double rewards">☀ <span id="dailyBadge">0/3</span></button>
@@ -108,11 +108,22 @@
   <canvas id="minimap" width="360" height="360"></canvas>
 
   <div id="prompt">Press <kbd>E</kbd> to interact</div>
-  <div id="controlsHint">WASD move · Mouse look · E interact · 1–7 party · C switch · H help</div>
+  <div id="controlsHint">WASD move · LMB/J attack · F heavy · K skill · R ultimate · Shift dash · E interact · 1–8 character · C cycle · Q squad · H help</div>
   <div id="lockHint">Click to lock mouse</div>
+  <!-- Health pool. The bar is the only place the player's own life is shown,
+       so it sits directly above the two ability meters and shares their width. -->
+  <div id="hpMeter" aria-live="polite">
+    <span id="hpLabel">HP</span>
+    <div id="hpBar"><i id="hpFill"></i></div>
+    <span id="hpNum">100 / 100</span>
+  </div>
   <div id="skillMeter">
     <span class="skillLabel">SKILL (K)</span>
     <div id="skillBar"><i id="skillFill"></i></div>
+  </div>
+  <div id="ultMeter" aria-live="polite">
+    <span id="ultLabel">R · ULTIMATE · 0/100</span>
+    <div id="ultBar"><i id="ultFill"></i></div>
   </div>
 
   <!-- Touch controls: only shown on devices with a coarse pointer -->
@@ -123,6 +134,7 @@
       <button id="jumpBtn" class="tBtn" aria-label="Jump">↑<small>Jump</small></button>
       <button id="atkBtn" class="tBtn tAtk" aria-label="Attack">⚔<small>ATK</small></button>
       <button id="skillBtn" class="tBtn tSkill" aria-label="Skill">✦<small>SKILL</small></button>
+      <button id="ultBtn" class="tBtn tUlt" aria-label="Ultimate charging">R<small>ULT</small></button>
       <button id="swapBtn" class="tBtn tSwap" aria-label="Switch character">☻<small>SWAP</small></button>
       <button id="shopQuickBtn" class="tBtn tShop" aria-label="Shop">＄<small>SHOP</small></button>
     </div>
@@ -272,6 +284,7 @@
         <div id="dcNow" class="dcNow"></div>
         <div class="dcLegend" id="dcLegend">One click fills a complete electron pair. Use Erase to clear a pair, or Auto-fill shell for 1 crystal.</div>
       </div>
+      <div id="dcIonicWrap"></div>
       <div id="dcStage" class="dcStage"></div>
       <div id="dcFeedback" class="dcFeedback"></div>
     </div>
@@ -558,6 +571,7 @@
 <script>/*__CLOUD__*/</script>
 <script>/*__MODELS__*/</script>
 <script>/*__VARIANTS__*/</script>
+<script>/*__STYLEB__*/</script>
 <script>/*__AMBIENT__*/</script>
 <script>/*__WORLD__*/</script>
 <script>/*__ANIME__*/</script>

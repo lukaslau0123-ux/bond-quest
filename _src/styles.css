@@ -257,6 +257,7 @@ body{-webkit-user-select:none;user-select:none}
 #chapterCard>span{display:block;font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#7fd9b4}
 #chapterCard>b{display:block;margin:7px 0 0;font-size:26px;letter-spacing:.06em;color:#f2fff9;line-height:1.12}
 #chapterCard>p{margin:8px 0 0;font-size:13.5px;line-height:1.55;color:#a9c9bd}
+#chapterNext{display:block;margin:12px 0 0;padding-top:11px;border-top:1px solid rgba(127,217,180,.22);font-size:12.5px;line-height:1.55;color:#ffd86a;text-align:left}
 @media (max-width:900px){#chapterCard{top:12%;padding:14px 18px 16px}#chapterCard>b{font-size:20px}#chapterCard>p{font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.challengeComplete.perfect{animation:none}}.challengeComplete h2{margin:5px 0;font-size:31px;color:#f0fff8}.challengeComplete p{margin:0;color:#a9cabe;font-size:13.5px}
 
@@ -290,6 +291,7 @@ body{-webkit-user-select:none;user-select:none}
 .recapHandoff{margin:10px 0 0;padding:10px 15px;border-radius:12px;display:grid;gap:5px;background:linear-gradient(110deg,rgba(255,216,106,.13),rgba(255,216,106,.03));border:1px dashed rgba(255,216,106,.45)}
 .recapHandoff>b{font-size:14.5px;color:#ffd86a;letter-spacing:.02em}
 .recapHandoff>span{font-size:13.5px;line-height:1.6;color:#c8ddd3}
+.recapHandoff>.recapNext{display:block;margin-top:2px;padding-top:7px;border-top:1px dashed rgba(255,216,106,.35);font-size:12.5px;color:#9fe8c6}
 .recapProgress{text-align:center;color:#8fb2a6;font-size:12.5px;margin-top:10px}
 @keyframes recapStepIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.recapStep{animation:none}}
@@ -334,8 +336,31 @@ body{-webkit-user-select:none;user-select:none}
 .toolBtn.ionOnly{display:none}
 .dcToolbar.ionic .toolBtn.ionOnly{display:inline-block}
 .toolSep{width:1px;height:26px;background:rgba(255,255,255,.12);margin:0 4px}
+/* Numbered ionic steps: brackets and charges are the two things players skip,
+   so they get their own numbered strip under the diagram instead of a toolbar
+   toggle nobody notices. */
+.dcIonic{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
+.dcIonStep{display:flex;align-items:center;gap:9px;padding:5px 10px;border-radius:10px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.1);transition:.16s}
+.dcIonStep.doing{background:rgba(255,220,120,.1);border-color:rgba(255,217,122,.45)}
+.dcIonStep.done{background:rgba(95,208,168,.09);border-color:rgba(143,240,200,.3)}
+.dcIonNum{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12.5px;font-weight:700;background:rgba(255,255,255,.08);color:#9fbcb1;border:1px solid rgba(255,255,255,.14)}
+.dcIonStep.doing .dcIonNum{background:#ffd97a;color:#20180a;border-color:#ffd97a}
+.dcIonStep.done .dcIonNum{background:rgba(95,208,168,.3);color:#8ff0c8;border-color:rgba(143,240,200,.5)}
+.dcIonBody{flex:1 1 auto;min-width:0}
+.dcIonBody b{display:block;font-size:14px;color:#e6f6ef;font-weight:600}
+.dcIonBody p{margin:2px 0 0;font-size:12px;line-height:1.45;color:#9fbcb1}
+.dcIonBtn{flex:0 0 auto;height:36px;padding:0 14px;border-radius:9px;cursor:pointer;font-family:inherit;
+  font-size:13.5px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:#dcece7;transition:.14s}
+.dcIonBtn:hover{background:rgba(255,255,255,.12)}
+.dcIonBtn.on{background:rgba(95,208,168,.26);border-color:#5fd0a8;color:#d8fff0}
+.dcIonCount{flex:0 0 auto;font-size:12.5px;color:#8ff0c8;font-variant-numeric:tabular-nums}
+.dcChRow.ok .dcChLab{color:#8ff0c8}
+.dcChRow.ok .dcChLab::after{content:" \2713"}
 .dcStage{position:relative;background:rgba(6,12,15,.6);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px;overflow:hidden}
 .dcStage svg{display:block;width:100%;height:auto;max-height:46vh}
+#dcIonicWrap+.dcStage svg{max-height:20vh}
 .dcFeedback{margin-top:12px;font-size:13px;line-height:1.7;display:none}
 .dcFeedback.show{display:block}
 .dcFeedback .ok{color:#8ff0c8}
@@ -809,6 +834,14 @@ body.is-touch #touchTip{display:block}
 
 /* ---- dot-cross charge picker ---- */
 .dcCharges{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;padding-top:13px;border-top:1px solid rgba(255,255,255,.08)}
+/* The charge buttons belong to step 3, so they wrap onto a second line inside
+   that card instead of floating in a separate row that never says what it is. */
+.dcIonStep.dcIonCharge{flex-wrap:wrap;row-gap:2px}
+.dcIonStep.dcIonCharge .dcCharges{flex:0 0 100%;margin-top:2px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.13)}
+.dcIonStep.dcIonCharge .dcChBtn{height:34px;min-width:42px;font-size:14px}
+.dcIonBtn:disabled,.dcChBtn:disabled{opacity:.38;cursor:not-allowed}
+.dcCharges.dcLocked{opacity:.55}
+@media (max-width:760px){.dcCharges{gap:10px}}
 .dcChRow{display:flex;align-items:center;gap:7px}
 .dcChLab{font-size:13.5px;color:#a9c4bb;margin-right:2px}
 .dcChBtn{min-width:46px;height:40px;padding:0 10px;font-size:15px;font-weight:600;border-radius:10px}
@@ -894,6 +927,19 @@ body.is-touch #touchTip{display:block}
 .ghost.danger{color:#ff9b8a;border-color:rgba(226,75,74,.4)}
 .ghost.danger:hover{background:rgba(226,75,74,.14);border-color:rgba(226,75,74,.7)}
 .authFoot{gap:12px}
+/* ---- squads, roles and the support ward ---- */
+.squadHead{display:flex;align-items:center;gap:10px;margin:14px 0 8px;padding:7px 11px;border-radius:9px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
+.squadHead.on{background:linear-gradient(90deg,rgba(143,240,200,.16),rgba(143,240,200,.04));border-color:rgba(143,240,200,.4)}
+.squadHead>span:first-child{font:800 12.5px/1 ui-sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8ff0c8}
+.squadHead.on>span:first-child{color:#eafff6}
+.squadCount{font:700 11.5px/1 ui-monospace;color:#7d9b91}
+.squadUse{margin-left:auto;padding:5px 11px;border-radius:7px;border:1px solid rgba(143,240,200,.35);
+  background:rgba(143,240,200,.10);color:#bff5e0;font:700 11.5px/1 ui-sans-serif;cursor:pointer}
+.squadUse:hover{background:rgba(143,240,200,.2)}
+.charKit{margin-top:5px;font:600 10.5px/1.5 ui-monospace;color:#7bbfa3;letter-spacing:.02em}
+#charRole{font:700 10px/1 ui-sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#0b1a18;
+  background:linear-gradient(180deg,#b9f5dd,#7bd8b4);padding:2px 6px;border-radius:5px;margin-left:2px}
 .authNote{font-size:11.5px;color:#7d9b91;line-height:1.55;flex:1}
 @media (max-width:520px){
   .authStats{grid-template-columns:1fr 1fr}
@@ -954,6 +1000,41 @@ body.is-touch #touchTip{display:block}
   background:linear-gradient(90deg,#37b6d8,#8ff0c8 70%,#d8fff0);
   box-shadow:0 0 12px rgba(143,240,200,.65);transition:width .12s linear}
 body.is-touch #skillMeter{bottom:210px;width:170px}
+
+/* Character-specific K / provisional-R preview meters. */
+#ultMeter{position:absolute;right:24px;bottom:68px;width:210px;pointer-events:none;z-index:7}
+#ultLabel{display:block;text-align:right;font-size:10px;letter-spacing:.5px;color:#b9afd3;margin-bottom:5px;text-shadow:0 2px 5px #000}
+#ultBar{height:11px;border-radius:999px;background:rgba(6,10,18,.86);border:1px solid rgba(192,127,232,.4);overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#ultFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#7655c9,#d78df0 65%,#ffe2a0);box-shadow:0 0 12px #c07fe8;transition:width .16s}
+#ultMeter.ready #ultLabel{color:#ffe29a;font-weight:900}
+#ultMeter.ready #ultBar{border-color:#ffe29a;animation:moReadyPulse 1s ease-in-out infinite}
+#skillMeter .skillLabel{font-size:11px;letter-spacing:.25px}
+#skillMeter.ready .skillLabel{color:#ffe29a}
+.tUlt{background:linear-gradient(145deg,#ac6be3,#ffe19a);color:#20152d}
+.tUlt:disabled{filter:grayscale(1);opacity:.48}
+body.is-touch #ultMeter{bottom:250px;width:170px}
+@media (max-width:700px){#ultMeter{right:14px;width:170px}#skillMeter{right:14px;width:170px}}
+
+/* ---- health pool ---- */
+/* Sits above the two ability meters so the three read as one stack: what
+   keeps you alive, then what you can cast. */
+#hpMeter{position:absolute;right:24px;bottom:112px;width:210px;pointer-events:none;z-index:7;
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1px 7px}
+#hpLabel{font-size:10px;letter-spacing:1.4px;color:#e8b0b0;text-shadow:0 2px 5px #000}
+#hpNum{font-size:10px;letter-spacing:.3px;color:#e6c8c8;font-variant-numeric:tabular-nums;
+  text-shadow:0 2px 5px #000;text-align:right}
+#hpBar{grid-column:1 / -1;height:12px;border-radius:999px;background:rgba(16,8,10,.86);
+  border:1px solid rgba(226,106,106,.45);overflow:hidden;
+  box-shadow:0 6px 20px rgba(0,0,0,.45),inset 0 1px 3px rgba(0,0,0,.55)}
+#hpFill{display:block;height:100%;width:100%;border-radius:999px;
+  background:linear-gradient(90deg,#c0344a,#e8566a 62%,#ff9a8a);
+  box-shadow:0 0 12px rgba(232,86,106,.55);transition:width .16s ease-out}
+#hpMeter.low #hpFill{background:linear-gradient(90deg,#8e1c26,#d63c3c 60%,#ff6a4a);animation:moReadyPulse .9s ease-in-out infinite}
+#hpMeter.low #hpLabel,#hpMeter.low #hpNum{color:#ff9d8a;font-weight:800}
+#hpMeter.hurt #hpBar{border-color:#ff8f7a}
+#hpMeter.healed #hpFill{box-shadow:0 0 18px rgba(143,240,200,.9)}
+body.is-touch #hpMeter{bottom:290px;width:170px}
+@media (max-width:700px){#hpMeter{right:14px;width:170px}}
 
 /* ---- shop tabs & wallet ---- */
 .shopTabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}

@@ -304,24 +304,73 @@ const WEAPONS = [
 /* Playable characters. role affects stats; scoreReq gates shop unlock;
    skin variants are cosmetic outfits purchasable with gold. */
 const CHARACTERS = [
-  { id:'lyra',   name:'Elara',      gender:'female', role:'Adventurer',    color:0x343a4d, hair:0x5a3828, speed:1.00, bonus:0,    scoreReq:0,   rarity:4, element:'ember', desc:'A seasoned road-worn adventurer with balanced speed and power.' },
-  { id:'kael',   name:'Kael',       gender:'male',   role:'Vanguard',      color:0x6f9fd8, hair:0x2e2a2c, speed:0.92, bonus:0.15, scoreReq:0,   rarity:3, element:'terra', desc:'Burly shield-bearer. Slower, but hits harder.' },
-  { id:'mira',   name:'Mira',       gender:'female', role:'Arcane Caster', color:0xb9a7f0, hair:0x8a5a9a, speed:1.05, bonus:-0.05,scoreReq:60,  rarity:5, element:'tide',  desc:'Ranged orbital mage. Quick and nimble.' },
-  { id:'dorian', name:'Dorian',     gender:'male',   role:'Ranger',        color:0x8fd8b0, hair:0x7a5230, speed:1.08, bonus:0.05, scoreReq:140, rarity:4, element:'volt',  desc:'Keen-eyed archer. Fast footwork.' },
-  { id:'vex',    name:'Vex',        gender:'female', role:'Shadow Dancer', color:0xe08fb8, hair:0x3a2a44, speed:1.12, bonus:0.10, scoreReq:240, rarity:5, element:'shade', desc:'Twin-blade whirlwind. Dangerous up close.' },
-  { id:'nyx',    name:'Nyx',        gender:'female', role:'Storm Duelist', color:0x44557f, hair:0x8b96c4, speed:1.14, bonus:0.12, scoreReq:320, rarity:5, element:'volt',  desc:'Lightning duelist. Arcs jump between whoever she hits.' },
-  { id:'orin',   name:'Orin',       gender:'male',   role:'Ember Monk',    color:0xc4763a, hair:0x2a1a14, speed:0.94, bonus:0.24, scoreReq:400, rarity:5, element:'ember', desc:'Furnace-fisted monk. Slow, heavy, and unstoppable up close.' }
+  { id:'lyra',   name:'Elara',      gender:'female', role:'Adventurer',    color:0x343a4d, hair:0x5a3828, speed:1.00, bonus:0,    scoreReq:0,   rarity:4, element:'ember',combatRole:'damage', weapon:'sword',  desc:'A seasoned road-worn adventurer with balanced speed and power.' },
+  { id:'kael',   name:'Kael',       gender:'male',   role:'Vanguard',      color:0x6f9fd8, hair:0x2e2a2c, speed:0.92, bonus:0.15, scoreReq:0,   rarity:3, element:'terra',combatRole:'tank', weapon:'lance',  desc:'Burly shield-bearer. Slower, but hits harder.' },
+  { id:'mira',   name:'Mira',       gender:'female', role:'Arcane Caster', color:0xb9a7f0, hair:0x8a5a9a, speed:1.05, bonus:-0.05,scoreReq:60,  rarity:5, element:'tide',combatRole:'support', weapon:'staff',   desc:'Ranged orbital mage. Quick and nimble.' },
+  { id:'dorian', name:'Dorian',     gender:'male',   role:'Ranger',        color:0x8fd8b0, hair:0x7a5230, speed:1.08, bonus:0.05, scoreReq:140, rarity:4, element:'volt',combatRole:'ranged', weapon:'bows',   desc:'Keen-eyed archer. Fast footwork.' },
+  { id:'vex',    name:'Vex',        gender:'female', role:'Shadow Dancer', color:0xe08fb8, hair:0x3a2a44, speed:1.12, bonus:0.10, scoreReq:240, rarity:5, element:'shade',combatRole:'damage', weapon:'daggers',  desc:'Twin-blade whirlwind. Dangerous up close.' },
+  { id:'nyx',    name:'Nyx',        gender:'female', role:'Storm Duelist', color:0x44557f, hair:0x8b96c4, speed:1.14, bonus:0.12, scoreReq:320, rarity:5, element:'volt',combatRole:'ranged', weapon:'scythe',   desc:'Lightning duelist. Arcs jump between whoever she hits.' },
+  { id:'orin',   name:'Orin',      gender:'male',   role:'Ember Monk',    color:0xc4763a, hair:0x2a1a14, speed:0.94, bonus:0.24, scoreReq:400, rarity:5, element:'ember', combatRole:'breaker', weapon:'great', desc:'Furnace-fisted monk. Slow, heavy, and unstoppable up close.' },
+  /* Ione, the eighth character. Her name is the Greek "violet flower" and also
+     the word "ion" spoken aloud, which is the whole character in one syllable:
+     she is the warden of the ionic lattice, the one bond that holds by pulling
+     two charged things together instead of sharing. She carries a censer-staff
+     that projects a lattice field, keeps the squad standing, and pins enemies
+     where they are. Everything distinctive about her lives in that one idea:
+     her element, her gear and her kit are all lattice-shaped. */
+  { id:'ione',   name:'Ione',      gender:'female', role:'Ion Warden',    color:0x8ff0e6, hair:0xe6f6ef, speed:1.02, bonus:0.02, scoreReq:0,  rarity:5, element:'lattice',combatRole:'support', weapon:'staff', desc:'Warden of the ionic lattice. Her censer projects a charged field that mends allies and holds enemies in place.' }
 ];
 
 /* Elemental skills — one per character, bound to the burst (K) button.
    dmgMul scales the burst damage; radius scales the AoE reach multiplier;
    fx names the world.js burst effect (ring colour + bolt pattern). */
+/* Combat-skill preview. Each entry is keyed by CHARACTER ID, not element: the
+   two ember and two volt characters therefore never share a skill definition.
+   These are tunable local prototypes, not additional character lore. */
+const SKILL_KITS = {
+  lyra:   { small:{ name:'Ember Arc',      desc:'A close-range flame fan.', color:0xff8a3c, fx:'fan',    reach:5.2, damage:1.55, cooldown:3.2, charge:18 },
+            ult:{ name:'Cinder Ring',     desc:'A full-circle fire shockwave.', color:0xff6a2e, fx:'nova', reach:9.0, damage:4.8 } },
+  kael:   { small:{ name:'Bastion Quake', desc:'A stone shockwave that pushes enemies back.', color:0xc8a05a, fx:'spikes', reach:5.5, damage:1.65, cooldown:4.0, charge:18, knock:2.4 },
+            ult:{ name:'Continental Break',desc:'A wide ring of towering stone spikes.', color:0xe2b665, fx:'fortress', reach:10.0, damage:5.2, knock:3.0 } },
+  mira:   { small:{ name:'Tidal Orbit',   desc:'Three orbiting bolts strike nearby targets and slow them.', color:0x5fd8ff, fx:'orbit', reach:7.0, damage:1.20, cooldown:3.6, charge:16, slow:2.8, projectiles:3 },
+            ult:{ name:'Moonfall Deluge', desc:'Water columns erupt across a wide area.', color:0x58cfff, fx:'deluge', reach:11.0, damage:4.4, slow:5.0 } },
+  dorian: { small:{ name:'Forked Volley', desc:'Three fast electron arrows in a spread.', color:0xffe08a, fx:'volley', reach:15.0, damage:1.05, cooldown:2.8, charge:15, projectiles:3 },
+            ult:{ name:'Storm Roost',     desc:'Lightning strikes every nearby target.', color:0xffdf65, fx:'storm', reach:14.0, damage:4.6, chain:2 } },
+  vex:    { small:{ name:'Shade Cross',   desc:'A twin shadow slash that restores some health on hit.', color:0xc07fe8, fx:'cross', reach:4.6, damage:1.65, cooldown:3.0, charge:18, leech:0.10 },
+            ult:{ name:'Event Horizon',   desc:'A dark vortex pulls in and strikes surrounding enemies.', color:0xb969ed, fx:'vortex', reach:10.0, damage:4.5, leech:0.08 } },
+  nyx:    { small:{ name:'Circuit Lance', desc:'A piercing bolt that jumps to a second target.', color:0x8eaaff, fx:'chain', reach:12.0, damage:1.45, cooldown:3.8, charge:17, chain:1 },
+            ult:{ name:'Zero Resistance', desc:'A branching lightning web chains through the crowd.', color:0x9db7ff, fx:'web', reach:13.0, damage:4.2, chain:5 } },
+  orin:   { small:{ name:'Furnace Palm',  desc:'A short cone of concentrated flame.', color:0xff9b52, fx:'cone', reach:4.8, damage:1.85, cooldown:3.4, charge:18 },
+            ult:{ name:'Solar Crucible',  desc:'Three delayed fire eruptions surround the monk.', color:0xffb04f, fx:'crucible', reach:9.5, damage:5.5 } },
+  /* Ione is the squad's medic. With a real health pool in the build her kit
+     finally does what a support should: it restores HP, and the ward is the
+     second half of the same idea (stay alive) rather than a substitute for it. */
+  ione:   { small:{ name:'Lattice Mend',   desc:'A charged lattice pulse: heals Ione and pins everything caught in it.', color:0x9fe4d8, fx:'ward', reach:6.4, damage:0.55, cooldown:3.0, charge:34, slow:3.2, ward:1.6, heal:26 },
+            ult:{ name:'Crystal Cathedral',desc:'A consecrated lattice: long ward, heavy slow, and a large heal.', color:0xa8f0e2, fx:'sanctuary', reach:10.5, damage:1.8, slow:6.0, ward:4.0, heal:62 } }
+};
+
+/* PREVIEW ONLY: R is the provisional ultimate key. Ultimate unlock condition,
+   energy cost and cooldown remain to be confirmed; this preview uses 100 energy
+   earned from hits and K casts, and spends the whole bar. */
+/* Ultimate pacing, confirmed by the project owner as "about three K casts
+   should be enough for one ultimate". A K cast pays 34, so three casts plus
+   a little incidental damage fills the bar; ordinary hits pay a token 1 so
+   pure swordplay still creeps toward it but very slowly. */
+/* Ultimate charge is purely a small-skill counter, so "cast K three times,
+   then press R" is exact. Plain attacks and kills add nothing: with ~50
+   enemies on the field an AoE cast used to kill enough mobs to refill the
+   bar in one cast, which is what made the pacing unpredictable. */
+const ULT_RULES = { max:100, skillGain:34, hitGain:0, killGain:0, castLock:1.0 };
+
 const ELEMENTS = {
   ember: { name:'Ember Burst',  en:'Fire burst · burns a wide arc',      zh:'火系爆發 · 燃燒寬弧',    color:0xff8a3c, dmgMul:3.8, radius:2.2 },
   tide:  { name:'Tide Burst',   en:'Water burst · slows everything hit', zh:'水系爆發 · 凍緩命中敵人', color:0x5fd8ff, dmgMul:3.3, radius:2.6, slow:2.5 },
   terra: { name:'Terra Burst',  en:'Earth burst · heavy knockback',      zh:'土系爆發 · 重擊退',      color:0xc8a05a, dmgMul:3.5, radius:1.9, knock:2.2 },
   volt:  { name:'Volt Burst',   en:'Lightning burst · chains to 2 foes', zh:'雷系爆發 · 連鎖 2 敵',   color:0xffe08a, dmgMul:3.0, radius:2.0, chain:2 },
-  shade: { name:'Shade Burst',  en:'Shadow burst · drains and heals',    zh:'影系爆發 · 吸血回復',    color:0xc07fe8, dmgMul:3.4, radius:2.1, leech:0.30 }
+  shade: { name:'Shade Burst',  en:'Shadow burst · drains health',    zh:'影系爆發 · 吸血回復',    color:0xc07fe8, dmgMul:3.4, radius:2.1, leech:0.30 },
+  /* Ione's own element. Nothing else in the game uses it, which is what makes
+     her burst read as hers: it heals instead of only burning. */
+  lattice:{ name:'Lattice Burst',en:'Lattice burst · mends you and pins the crowd', zh:'晶格爆發 · 自回血並定身', color:0x8ff0e6, dmgMul:3.2, radius:2.8, slow:2.4, heal:18 }
 };
 
 /* Gacha and learning reward tuning. */
@@ -344,11 +393,19 @@ const SKINS = [
 
 /* Enemies roaming the fields and roads. hp base; score/gold rewards. */
 const ENEMY_TYPES = [
-  { id:'boar',    name:'Rift Boar',     hp:40,  speed:3.2, damage:8,  score:10, gold:12, color:0x9b6b4a, scale:1.00 },
-  { id:'slime',   name:'Gelatinoid',    hp:26,  speed:2.2, damage:5,  score:8,  gold:9,  color:0x6fd8c0, scale:0.80 },
-  { id:'crab',    name:'Crystal Crab',  hp:64,  speed:1.8, damage:13, score:18, gold:20, color:0x8b7fd0, scale:1.20 },
-  { id:'wisp',    name:'Ember Wisp',    hp:34,  speed:2.6, damage:7,  score:12, gold:11, color:0xd07a48, scale:0.95 },
-  { id:'golem',   name:'Slate Golem',   hp:92,  speed:1.4, damage:16, score:24, gold:26, color:0x7d8794, scale:1.32 }
+  /* `atk` is the shape of the attack, not a number: swipe (short arc), lunge
+     (closes the gap then hits), slam (radial shockwave you must step out of)
+     and spit (a travelling bolt). `cd` is the recovery after each swing and
+     `tel` the warning window, so a fast breed telegraphs for less time. */
+  { id:'boar',    name:'Rift Boar',       hp:150, speed:3.4, damage:19, score:10, gold:12, color:0x9b6b4a, scale:1.26, tier:1, family:'covalent', atk:'lunge', cd:0.95, tel:0.34 },
+  { id:'slime',   name:'Gelatinoid',      hp:104, speed:2.6, damage:15, score:8,  gold:9,  color:0x6fd8c0, scale:1.04, tier:1, family:'ionic',    atk:'swipe', cd:1.05, tel:0.36 },
+  { id:'wisp',    name:'Ember Wisp',      hp:120, speed:2.9, damage:17, score:12, gold:11, color:0xd07a48, scale:1.16, tier:1, family:'covalent', atk:'spit',  cd:1.15, tel:0.40 },
+  { id:'crab',    name:'Crystal Crab',    hp:260, speed:2.1, damage:27, score:18, gold:20, color:0x8b7fd0, scale:1.46, tier:2, family:'ionic',    atk:'slam',  cd:1.25, tel:0.48 },
+  { id:'golem',   name:'Slate Golem',     hp:430, speed:1.7, damage:38, score:24, gold:26, color:0x7d8794, scale:1.62, tier:2, family:'metallic', atk:'slam',  cd:1.45, tel:0.55 },
+  /* Three fiercer breeds so a field group never reads as one silhouette. */
+  { id:'stalker', name:'Bond Stalker',    hp:170, speed:4.6, damage:22, score:20, gold:18, color:0x6f5a86, scale:1.34, tier:2, family:'covalent', atk:'lunge', cd:0.62, tel:0.28 },
+  { id:'sentinel',name:'Lattice Sentinel',hp:520, speed:1.3, damage:34, score:30, gold:32, color:0x5f8791, scale:1.74, tier:3, family:'ionic',    atk:'spit',  cd:1.35, tel:0.50 },
+  { id:'husk',    name:'Split Husk',      hp:165, speed:2.7, damage:21, score:16, gold:15, color:0x9a5f4a, scale:1.18, tier:2, family:'metallic', atk:'swipe', cd:0.85, tel:0.30 }
 ];
 
 /* The Rift Tyrant — world boss at the Deep Altar (wp6, zone D).
@@ -362,9 +419,14 @@ const BOSS = {
 
 /* Party rules — collected companions follow the active character;
    keys 1-5 switch control between owned party members. */
+/* Party structure. Eight characters are owned in total and are split into two
+   squads of four; only the active squad can be switched between with 1-4,
+   and C cycles inside that squad. maxActive stays as the hard cap the world
+   renderer will accept. */
 const PARTY_RULES = {
   maxActive: 5, followDist: 2.6, catchUpDist: 7.0,
-  aiAttackRange: 3.2, aiDamageMul: 0.55, switchCooldown: 0.8
+  aiAttackRange: 3.2, aiDamageMul: 0.55, switchCooldown: 0.8,
+  squadSize: 4, squadCount: 2
 };
 
 /* Reward tuning. */
@@ -377,7 +439,7 @@ const COMBAT_RULES = {
   skillCost: 0,           // skill has a cooldown instead of resource
   skillCooldown: 6.0,
   respawnDelay: 12.0,     // seconds before a defeated enemy respawns
-  enemyCap: 18,           // max simultaneous enemies
+  enemyCap: 50,           // PREVIEW density, set to the confirmed 50
   aggroRange: 16,         // distance at which enemies start chasing
   attackRange: 2.6        // enemy melee reach
 };

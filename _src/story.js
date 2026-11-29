@@ -8,100 +8,117 @@
    ============================================================ */
 (function (global) {
   'use strict';
+  /* THE BOND AWAKENS: a linear ten-chapter arc with a real antagonist.
+     The Unraveller was the Herald's first pupil. He failed the crystal question
+     and decided that unseen bonds were invented by teachers. His mistaken ideas
+     are the same misconceptions the player corrects in the chemistry answers.
+     Each chapter names the next destination: a card should move the player,
+     not merely describe scenery. */
   const CHAPTERS = [
     { id: 'prologue', title: 'THE BOND AWAKENS', sub: 'Chapter I · Windvale',
-      line: 'The Particle Herald has fallen silent. Bonds across Windvale are coming loose.' },
+      line: 'The Particle Herald is silent. Above the plaza, the bond-clock misses a beat and a thread of light slips free.',
+      next: 'Meet the Ion Sage south of the gate. Follow the green beam; the white arrow on the quest panel points to him.' },
     { id: 'salt', title: 'THE SALT OF THE EARTH', sub: 'Chapter II · The White Flats',
-      line: 'The Salt Miner cannot keep his crystals whole. Something is unpicking the ionic lattice.' },
+      line: 'The bell stopped for you. At the flats a sage holds two halves of one salt crystal, as if waiting for someone the bell would choose.',
+      next: 'Take the ionic fragment to the Salt Chest at Saltwatch Post, south-west across the flats. It guards the old diagram.' },
     { id: 'gas', title: 'A BREATH SHARED', sub: 'Chapter III · The Grotto',
-      line: 'A Gas Spirit has lost its partner atom. Two nuclei, one shared pair — the old covenant is broken.' },
+      line: 'Inside the opened chest, someone has scratched: “1 : 1 is a ratio, not a molecule.” The Unraveller has been here.',
+      next: 'Enter the Covalent Forest to the east. A Gas Spirit near the grotto has lost its twin atom.' },
     { id: 'forge', title: 'THE FORGE THAT FORGOT', sub: 'Chapter IV · Ironwood',
-      line: 'The Forge Keeper\'s metal no longer conducts. The sea of delocalised electrons has gone still.' },
+      line: 'The spirit remembers its shared pair. A colder voice answers from the mountains: “And what holds a metal? Nothing you can see.”',
+      next: 'Cross north-west over Forge Pass to Ironwood. Find the Forge Keeper and wake the delocalised electron sea.' },
     { id: 'water', title: 'TEARS OF THE NYMPH', sub: 'Chapter V · The Weeping Spring',
-      line: 'The Water Nymph weeps salt into the spring. Her two hydrogen children have drifted at an angle.' },
+      line: 'The forge rings again, but the Unraveller calls metal a free cloud, not a bond. The spring answers with salt tears.',
+      next: 'Return east to the Weeping Spring. The Water Nymph needs you to count the pairs holding her children together.' },
     { id: 'acid', title: 'THE BITTER CHEST', sub: 'Chapter VI · The Acid Marshes',
-      line: 'A sealed chest hums with a hungry bond. Only a true dot-and-cross diagram will quiet it.' },
-    { id: 'air', title: 'THE WANDERER\'S RETURN', sub: 'Chapter VII · The High Road',
-      line: 'The Air Wanderer circles the valley, searching for a bond that refuses to form.' },
+      line: 'The water bends into shape. Farther south-east, a chest exhales sour mist: someone deliberately left one ion unfinished.',
+      next: 'Go south-east into the Acid Marshes. Complete the HCl diagram, including brackets and charges on every ion.' },
+    { id: 'air', title: "THE WANDERER'S RETURN", sub: 'Chapter VII · The High Road',
+      line: 'The sealed chest bears another sentence: “You were taught answers, not reasons.” Beyond it, a traveller cannot bind to the sky.',
+      next: 'Walk east along the High Road. Answer the Air Wanderer and restore the double bond between two atoms.' },
     { id: 'methane', title: 'FOUR HANDS, ONE HEART', sub: 'Chapter VIII · The Mire',
-      line: 'Deep in the mire a chest holds the pattern of four shared pairs. The Herald once called it methane.' },
-    { id: 'crystal', title: 'THE HERALD\'S LAST WORD', sub: 'Finale · Chem Academy',
-      line: 'The Crystal Scholar waits at the Academy. She holds the final fragment of the Herald\'s song.' }
+      line: 'The wanderer finally leaves footprints. In the northern mire, four dark faces wait around an empty heart.',
+      next: 'Go north to the Mire chest. Place all four shared pairs in CH4; listen carefully to the voice inside.' },
+    { id: 'unraveller', title: 'THE UNRAVELLER', sub: 'Chapter IX · Beneath the Mire',
+      line: '“Atoms need no borrowed stories.” The chest speaks in a human voice: the Herald’s first pupil has been unfastening every bond you repaired.',
+      next: 'Go north-east to the Deep Altar in the Crystal Cavern. The Crystal Scholar holds the last fragment — and he is waiting there.' },
+    { id: 'crystal', title: "THE HERALD'S LAST WORD", sub: 'Chapter X · The Deep Altar',
+      line: 'The Unraveller asks the question he once failed: “What makes a crystal hard?” The prism in the Scholar’s hands is almost dark.',
+      next: 'Answer with the giant covalent structure, then return to the Chem Academy in Windvale and ring the restored bond-clock.' }
   ];
 
   const STORY = {
     n1: {
       chapter: 1, client: 'Ion Sage', role: 'Keeper of the White Flats',
-      intro: '"You came. Good." The sage lifts a hand and a grain of salt splits into two glowing halves. ' +
-             '"Before you can mend the realm, tell me what binds these two. Na gives. Cl takes. What holds them together?"',
-      objective: 'Ask the Ion Sage about the salt that is coming apart',
-      done: 'The sage nods. "Electron transfer. Ionic. The first thread is rewoven."',
-      reward: 'Bond fragment: IONIC'
+      intro: '"The bell stopped, yet it rang once for you." The sage opens his hands; Na and Cl drift apart inside a broken crystal. "The Herald taught us that Na gives and Cl takes. Show me what still holds them."',
+      objective: 'Go south of the gate and explain the bond in NaCl to the Ion Sage',
+      done: '"Electron transfer. Ionic." The sage joins the halves. "Take this first thread to the old chest at Saltwatch Post."',
+      reward: 'Bond fragment 1 / 9 · IONIC',
+      handoff: 'Where next: Salt Chest · Saltwatch Post, south-west. Draw the transferred electron.'
     },
     n2: {
       chapter: 1, client: 'Salt Chest', role: 'Sealed relic of the Flats',
-      intro: 'The chest will not open. Nine empty slots glow around two atoms. ' +
-             '"Draw the transfer truly — one dot leaves, one cross arrives — and I will yield my fragment."',
-      objective: 'Restore the salt diagram inside the Salt Chest',
-      done: 'The lid falls open. A sliver of blue light rises — an ionic fragment.',
-      reward: 'Diagram sealed: NaCl'
+      intro: 'The Sage’s fragment fits the lid. "Draw the transfer truly — one dot leaves, one cross arrives. Bracket both ions and write their charges." Beneath the lock, a fresh scratch reads: "A formula is only a ratio."',
+      objective: 'At Saltwatch Post, draw NaCl with transferred electrons, brackets and charges',
+      done: 'The lid opens on a green light. You recognise the Unraveller’s handwriting: he mistook a ratio for a molecule.',
+      reward: 'Bond fragment 2 / 9 · NaCl diagram',
+      handoff: 'Where next: Gas Spirit · the Grotto, east in the Covalent Forest. Help it find its shared pair.'
     },
     n3: {
       chapter: 2, client: 'Gas Spirit', role: 'Lost twin of the Grotto',
-      intro: 'A small spirit bobs alone. "I had a twin," it whispers. "We shared everything. ' +
-             'Two shells, one pair of electrons... do you still remember how we were bound?"',
-      objective: 'Help the Gas Spirit remember its shared pair',
-      done: 'The spirit glows and splits into two, then rejoins. "Covalent. We were always covalent."',
-      reward: 'Bond fragment: COVALENT'
+      intro: 'A spirit flickers beside an empty outline of itself. "The Unraveller said our bond was only a story, and my twin vanished. Two nuclei, one shared pair — can you prove we belonged together?"',
+      objective: 'Enter the eastern forest and restore the Gas Spirit’s shared pair in H2',
+      done: 'The twins reunite. "Covalent. Not imagination — a shared electron pair attracted by both nuclei."',
+      reward: 'Bond fragment 3 / 9 · COVALENT',
+      handoff: 'Where next: Forge Keeper · Ironwood, north-west over Forge Pass. Wake the electron sea.'
     },
     n4: {
       chapter: 3, client: 'Forge Keeper', role: 'Smith of Ironwood',
-      intro: 'The hammer strikes cold iron and rings hollow. "Metal used to carry a charge," the keeper grumbles. ' +
-             '"Now nothing moves. Tell me what flowed through this ore."',
-      objective: 'Diagnose the silent metal in the Forge',
-      done: 'Sparks leap along the anvil. "Delocalised electrons. Metallic. The forge remembers."',
-      reward: 'Bond fragment: METALLIC'
+      intro: 'The hammer strikes iron without a spark. "He called the electron sea a fairy tale. Now no charge crosses my forge. Tell me what moves through this metal."',
+      objective: 'Cross to Ironwood and diagnose why the Forge Keeper’s Fe no longer conducts',
+      done: 'Sparks race over the anvil. "Delocalised electrons. Metallic. A bond you cannot point to can still hold a mountain."',
+      reward: 'Bond fragment 4 / 9 · METALLIC',
+      handoff: 'Where next: Water Nymph · the Weeping Spring, east. Count H2O’s lone and bond pairs.'
     },
     n5: {
       chapter: 4, client: 'Water Nymph', role: 'Guardian of the Weeping Spring',
-      intro: 'She cups the spring water in her hands. "My children drift apart," she says. ' +
-             '"Two hydrogens, one oxygen — the angles are wrong. What do they share?"',
-      objective: 'Listen to the Water Nymph and name the shared pairs',
-      done: 'The droplets settle into a bent embrace. "Shared pairs. Covalent — even in water."',
-      reward: 'Bond fragment: H₂O'
+      intro: 'She cups water that will not hold its bent shape. "He told my hydrogen children that sharing was impossible. Two lone pairs remain on oxygen; two pairs must be shared. Can you count what he denied?"',
+      objective: 'At the eastern spring, classify H2O and account for its electron pairs',
+      done: 'The droplets settle into a bent embrace. "Shared pairs. Covalent. Even a tear has a structure."',
+      reward: 'Bond fragment 5 / 9 · H2O',
+      handoff: 'Where next: Acid Chest · Acid Marshes, south-east. Finish the HCl diagram he left broken.'
     },
     n6: {
       chapter: 5, client: 'Acid Chest', role: 'The hungry reliquary',
-      intro: 'A sour mist curls from the seams. Something inside is still unsatisfied — ' +
-             'one electron short of a full shell. The diagram must be completed to calm it.',
-      objective: 'Complete the dot-and-cross diagram of the Acid Chest',
-      done: 'The mist clears. The chest exhales a thin green ribbon of light.',
-      reward: 'Diagram sealed: HCl'
+      intro: 'The mist forms the Unraveller’s words: "An ion is just an atom with a label." The lock rejects that label. "Draw every outer electron. Put square brackets around each ion and write the charge it truly carries."',
+      objective: 'At the Acid Marshes, complete HCl: electron pairs, [ ] brackets and ion charges',
+      done: 'The acid mist clears. The chest reveals his next line: "You were taught answers, not reasons." You have both now.',
+      reward: 'Bond fragment 6 / 9 · HCl diagram',
+      handoff: 'Where next: Air Wanderer · the High Road, east. Explain the double bond in CO2.'
     },
     n7: {
       chapter: 6, client: 'Air Wanderer', role: 'Voice on the High Road',
-      intro: 'A traveller with no footprints hails you. "I breathe, yet I cannot bind," they say. ' +
-             '"Two of me, two of the sky... what would make us one molecule?"',
-      objective: 'Answer the Air Wanderer on the high road',
-      done: '"A double bond," the wanderer laughs, and finally leaves a footprint.',
-      reward: 'Bond fragment: O₂'
+      intro: 'The traveller casts no shadow. "He separated my two oxygens from my two carbons and called the formula enough. But carbon forms four shared pairs here. What joins us into one molecule?"',
+      objective: 'Meet the Air Wanderer east of the marshes and explain the bonding in CO2',
+      done: '"Two double bonds," the wanderer laughs, and leaves a footprint. "Not separate atoms. One molecular structure."',
+      reward: 'Bond fragment 7 / 9 · CO2',
+      handoff: 'Where next: Methane Chest · the Mire, north. Rebuild CH4’s four shared pairs.'
     },
     n8: {
-      chapter: 7, client: 'Methane Chest', role: 'Relic of the Mire',
-      intro: 'Four dark faces orbit a hidden centre. The chest speaks in the Herald\'s voice: ' +
-             '"Four hands around one heart. Place every shared pair and I will open."',
-      objective: 'Rebuild the four shared pairs in the Mire chest',
-      done: 'Four lights click into place. The Herald\'s voice fades: "You are learning."',
-      reward: 'Diagram sealed: CH₄'
+      chapter: 7, client: 'Methane Chest', role: 'The Unraveller’s confession',
+      intro: 'Four hydrogen faces orbit an empty carbon. A human voice comes through the keyhole: "I was the Herald’s first pupil. He failed me on the crystal question. If bonds cannot be seen, why should anyone believe them?"',
+      objective: 'At the northern Mire chest, place all four shared pairs in CH4',
+      done: 'Four lights click into place. The voice hardens: "Come to the Deep Altar. Let the crystal answer for your teacher."',
+      reward: 'Bond fragment 8 / 9 · CH4 diagram',
+      handoff: 'Where next: Crystal Scholar · Deep Altar, north-east. The Unraveller is waiting.'
     },
     n9: {
-      chapter: 8, client: 'Crystal Scholar', role: 'Last voice of the Herald',
-      intro: 'She stands before the Academy door, holding a fractured prism. ' +
-             '"The Herald said understanding is the only weapon that never breaks. ' +
-             'One last question, traveller — what makes a crystal hard?"',
-      objective: 'Hear the Crystal Scholar\'s final question',
-      done: 'The prism mends. "A giant covalent lattice," she smiles. "You have woven the realm back together."',
-      reward: 'Bond fragment: FINAL · realm restored'
+      chapter: 9, client: 'Crystal Scholar', role: 'Last voice of the Herald',
+      intro: 'At the Deep Altar, the Scholar shields a fractured prism. Behind her stands the Unraveller. "My first pupil asks what makes a crystal hard," she says. "Answer him with a structure he cannot dismiss as a story."',
+      objective: 'At the Deep Altar, distinguish BF3 molecules from diamond’s giant covalent structure',
+      done: '"A giant covalent lattice." The prism becomes a bridge of light. The Unraveller touches it — and it holds his weight. The Herald’s final song returns.',
+      reward: 'Bond fragment 9 / 9 · REALM RESTORED',
+      handoff: 'Epilogue: return to the Chem Academy in Windvale and ring the restored bond-clock.'
     }
   };
 

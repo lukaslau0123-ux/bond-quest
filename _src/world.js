@@ -45,6 +45,12 @@ const WORLD = (function () {
   /* ============ combat / reward loop state ============ */
   const enemies = [];                 // active enemy records
   const fx = [];                      // transient visual effects
+  const projectiles = [];             // travelling skill bolts
+  const arrows = [];
+  /* Enemy bolts. `spit` breeds fire one of these instead of swinging, so a
+     ranged breed can hurt you from outside your sword reach. Same collision
+     rules as the player's arrows, but they test against the player capsule. */
+  const enemyShots = [];                  // the bow's real arrows: they carry the damage
   let shakeT = 0, shakeAmp = 0;       // camera shake on impacts
   let trailClock = 0;                  // zone-element trail emitter
   const ZONE_TRAIL = { A: 0x3fd8ff, B: 0x5fd0a8, C: 0xffc85f, D: 0xc6a7ff };
@@ -56,9 +62,13 @@ const WORLD = (function () {
   let charId = 'lyra';
   let skinId = 'default';
   let attackAnim = null;              // { t, dur, style } active attack pose
-  let combatHooks = { onHit: null, onKill: null, onHurt: null, onDamage: null, onReaction: null };  // set by game.js
+  let combatHooks = { onHit: null, onKill: null, onHurt: null, onDamage: null, onReaction: null, onLeech: null, onWard: null };  // set by game.js
   let combatEnabled = false;
   let hitStopT = 0;
+  /* Support characters have no health pool to restore, so their "heal" is a
+     ward: a short window in which incoming hits are ignored. Ticked in
+     update(); read by every enemy damage site. */
+  let playerWardT = 0;
   let dashT = 0, dashIFrames = 0, dashDX = 0, dashDZ = 0;
   const trialTriggerRadius = 2.0;
   let fxGlow = null;
@@ -3526,7 +3536,8 @@ const WORLD = (function () {
     dorian: { male: true,  skirt: false, scale: [1.03, 1.02, 1.03], torso: 1.10 },
     vex:    { male: false, skirt: true,  scale: [0.97, 1.00, 0.97], torso: 0.96 },
     nyx:    { male: false, skirt: true,  scale: [0.99, 1.01, 0.99], torso: 1.04 },
-    orin:   { male: true,  skirt: false, scale: [1.14, 1.07, 1.14], torso: 1.30 }
+    orin:   { male: true,  skirt: false, scale: [1.14, 1.07, 1.14], torso: 1.30 },
+    ione:   { male: false, skirt: true,  scale: [0.98, 1.03, 0.98], torso: 0.94 }
   };
 
   function ensureCharGear() {
@@ -3702,6 +3713,48 @@ const WORLD = (function () {
     headShell(gear.orin, 2.940, 1.028, charMats.hair, 1.0, 0);
     add(gear.orin, new THREE.SphereGeometry(0.076, 10, 8), charMats.hairDark, 0, 3.086, -0.075);
     add(gear.orin, new THREE.TorusGeometry(0.070, 0.018, 5, 12), gold, 0, 3.055, -0.075, Math.PI / 2, 0, 0);
+
+    /* ---------- Ione · ion warden: lattice censer-staff, floating charge shards, veiled crown ----------
+       Her whole read is "the lattice": a staff that projects a charged field, and
+       octahedral shards that orbit her shoulders like ions locked into a cell. The
+       shards live in userData so the motion layer can orbit them; everything else
+       is static so the silhouette stays legible at combat distance. */
+    const latticeMat = animeToonMaterial({ color: 0xc8fff4, emissive: 0x36c9b4, emissiveIntensity: 1.15, rimStrength: 0.45 });
+    const wardenCloth = toonMat(0x1f4a48, 0x08191a);
+    const wardenTrim = toonMat(0xd8f4ea, 0x2c4a44);
+    /* long split robe: two cones so the front opens and the legs read through */
+    add(gear.ione, new THREE.ConeGeometry(0.34, 1.34, 18, 1, true), wardenCloth, -0.14, 0.94, 0.02, 0.04, 0, 0, 1.0, 1.0, 0.86);
+    add(gear.ione, new THREE.ConeGeometry(0.34, 1.34, 18, 1, true), wardenCloth, 0.14, 0.94, 0.02, 0.04, 0, 0, 1.0, 1.0, 0.86);
+    /* waist cinch and a narrow lectern-stole down the front */
+    add(gear.ione, new THREE.CylinderGeometry(0.30, 0.33, 0.17, 18, 1, true), wardenTrim, 0, 1.55, 0.01, 0, 0, 0, 1.0, 1.0, 0.78);
+    add(gear.ione, new THREE.BoxGeometry(0.115, 1.02, 0.030), wardenTrim, 0, 1.98, 0.245, 0.06, 0, 0);
+    add(gear.ione, new THREE.OctahedronGeometry(0.058, 0), latticeMat, 0, 2.28, 0.262);
+    /* veiled crown: a slim band plus a hanging veil that reads as cloth, not hair */
+    add(gear.ione, new THREE.CylinderGeometry(0.264, 0.272, 0.048, 26, 1, true), wardenTrim, 0, 2.952, 0);
+    add(gear.ione, new THREE.ConeGeometry(0.268, 0.30, 22, 1, true), wardenCloth, 0, 2.905, -0.028, 0.10, 0, 0, 1.10, 1.0, 1.10);
+    add(gear.ione, new THREE.OctahedronGeometry(0.052, 0), latticeMat, 0, 3.008, 0.226);
+    /* censer-staff: shaft in the right hand, a caged crystal at the head */
+    add(gear.ione, new THREE.CylinderGeometry(0.036, 0.042, 1.96, 10), wood, -0.44, 2.00, -0.40, 0.13, 0, 0.30);
+    add(gear.ione, new THREE.TorusGeometry(0.105, 0.020, 6, 14), wardenTrim, -0.585, 2.96, -0.52, 1.30, 0, 0.30);
+    const censer = new THREE.Mesh(new THREE.IcosahedronGeometry(0.088, 0), latticeMat);
+    censer.position.set(-0.585, 2.96, -0.52); gear.ione.add(censer);
+    gear.ione.userData.censer = censer;
+    /* three orbiting charge shards, evenly spaced so the orbit never looks random */
+    gear.ione.userData.shards = [];
+    for (let i = 0; i < 3; i++) {
+      const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.062, 0), latticeMat);
+      const a = (i / 3) * Math.PI * 2;
+      sh.position.set(Math.cos(a) * 0.46, 2.16 + (i % 2) * 0.14, Math.sin(a) * 0.46);
+      sh.userData.orbit = a;
+      gear.ione.add(sh);
+      gear.ione.userData.shards.push(sh);
+    }
+    /* the field ring under her feet, faint, so the support slot reads on the ground */
+    const field = new THREE.Mesh(new THREE.RingGeometry(0.30, 0.62, 30, 1),
+      new THREE.MeshBasicMaterial({ color: 0x8ff0e6, transparent: true, opacity: 0.20, side: THREE.DoubleSide, depthWrite: false }));
+    field.rotation.x = -Math.PI / 2; field.position.y = 0.035;
+    gear.ione.add(field);
+    gear.ione.userData.field = field;
 
     Object.keys(gear).forEach(function (k) {
       gear[k].visible = false;
@@ -3944,6 +3997,19 @@ const WORLD = (function () {
        ionic→v2 prism wraith, covalent→v2 orbital twin, metallic→v3 molten anvil.
        Elara (player) is intentionally untouched. We keep the legacy parts.legs /
        parts.body contract so the existing AI, hit-flash and death animation work. */
+    /* Style B ("Obsidian Lattice") is the shipped look: slab stone, near-black
+       fill, neon edge lines. The models live in _src/models-enemy-b.js and this
+       is the only switch that reaches them. ?style=a (or ENEMY_STYLE='a') brings
+       the original round toon models back for a side-by-side comparison. */
+    if (typeof window !== 'undefined' && window.ENEMY_STYLE !== 'a' &&
+        window.EnemyStyleB && window.EnemyStyleB.has(typeId)) {
+      const alt = window.EnemyStyleB.build(typeId);
+      if (alt) {
+        const EB = (typeof ENEMY_TYPES !== 'undefined') && ENEMY_TYPES.find(t => t.id === typeId);
+        alt.scale.setScalar((EB && EB.scale) || 1);
+        return alt;
+      }
+    }
     const upgradeMap = { slime: 'ionic', boar: 'covalent', crab: 'metallic' };
     if (typeof window !== 'undefined' && window.PreviewVariants && upgradeMap[typeId]) {
       const family = upgradeMap[typeId];
@@ -4041,6 +4107,83 @@ const WORLD = (function () {
         add(new THREE.BoxGeometry(0.32, 0.16, 0.42), rock2, sd * 0.29, 0.12, 0.06);
       });
       g.userData.height = 1.95;
+    } else if (typeId === 'stalker') {
+      /* Bond Stalker: low four-legged hunter. Long thin limbs, a swept-back
+         horned skull and a glowing spine, so its outline is nothing like the
+         boar (round) or the crab (wide). */
+      const hide = plMat(0x6f5a86, plRamps().G3, { rimStrength: 0.3 });
+      const bone = plMat(0x2b2434, plRamps().G2);
+      const spine = new THREE.MeshBasicMaterial({ color: 0xd39bff, toneMapped: false });
+      parts.body = add(new THREE.SphereGeometry(0.42, 14, 10), hide, 0, 0.86, -0.06, 1.05, 0.78, 1.42);
+      add(new THREE.SphereGeometry(0.30, 12, 10), hide, 0, 0.92, 0.60, 1, 0.82, 1.12);      // skull
+      add(new THREE.BoxGeometry(0.34, 0.16, 0.26), bone, 0, 1.04, 0.72);                     // jaw
+      [-1, 1].forEach(sd => {
+        const horn = add(new THREE.ConeGeometry(0.075, 0.52, 5), bone, sd * 0.17, 1.16, 0.60);
+        horn.rotation.x = -0.5; horn.rotation.z = sd * 0.22;
+        add(new THREE.SphereGeometry(0.06, 8, 6), glow, sd * 0.13, 0.97, 0.84);              // eyes
+        /* Long folded legs: thigh back, shin forward, claw on the ground. */
+        [[0.30, 0.52], [0.30, -0.42]].forEach((lp, i) => {
+          const thigh = add(new THREE.CylinderGeometry(0.055, 0.045, 0.52, 6), bone, sd * 0.26, 0.52, lp[1] + 0.10);
+          thigh.rotation.x = i ? 0.55 : -0.55; legs.push(thigh);
+          const shin = add(new THREE.CylinderGeometry(0.045, 0.032, 0.54, 6), bone, sd * 0.30, 0.24, lp[1] - 0.06);
+          shin.rotation.x = i ? -0.35 : 0.35; legs.push(shin);
+        });
+      });
+      for (let i = 0; i < 5; i++) {
+        const sp = add(new THREE.ConeGeometry(0.05, 0.26, 4), spine, 0, 1.06 + i * 0.03, 0.34 - i * 0.20);
+        sp.rotation.x = -0.35;
+      }
+      add(new THREE.ConeGeometry(0.10, 0.62, 6), bone, 0, 0.86, -0.72).rotation.x = 1.15;   // tail blade
+      g.userData.height = 1.5;
+    } else if (typeId === 'sentinel') {
+      /* Lattice Sentinel: a tall armoured obelisk. Stacks of ionic slabs with
+         floating shards orbiting the crown; the tallest, most readable threat. */
+      const slab = plMat(0x5f8791, plRamps().G3, { rimStrength: 0.4 });
+      const trim = plMat(0x2c3f47, plRamps().G2);
+      const rune = new THREE.MeshBasicMaterial({ color: 0x8ff0e6, toneMapped: false });
+      parts.body = add(new THREE.BoxGeometry(0.86, 0.42, 0.72), trim, 0, 1.26, 0);
+      add(new THREE.BoxGeometry(0.74, 0.72, 0.60), slab, 0, 1.78, 0);
+      add(new THREE.BoxGeometry(0.52, 0.40, 0.44), slab, 0, 2.30, 0.02);
+      add(new THREE.BoxGeometry(0.30, 0.26, 0.30), trim, 0, 2.62, 0.06);
+      add(new THREE.BoxGeometry(0.12, 0.08, 0.06), rune, 0, 2.62, 0.22);                    // visor
+      add(new THREE.BoxGeometry(0.50, 0.05, 0.05), rune, 0, 1.78, 0.31);                     // chest line
+      add(new THREE.BoxGeometry(0.05, 0.56, 0.05), rune, 0, 1.78, 0.31);
+      [-1, 1].forEach(sd => {
+        add(new THREE.BoxGeometry(0.20, 0.58, 0.24), trim, sd * 0.48, 1.86, 0);              // arm
+        add(new THREE.BoxGeometry(0.26, 0.20, 0.28), slab, sd * 0.50, 1.52, 0.04);           // fist
+        const shard = add(new THREE.OctahedronGeometry(0.16, 0), rune, sd * 0.62, 2.46, 0);
+        shard.userData.orbitRing = sd > 0 ? 0 : Math.PI;
+        const leg = add(new THREE.BoxGeometry(0.24, 0.72, 0.26), trim, sd * 0.24, 0.72, 0);
+        legs.push(leg);
+        add(new THREE.BoxGeometry(0.30, 0.18, 0.44), slab, sd * 0.25, 0.10, 0.06);           // plinth foot
+      });
+      for (let i = 0; i < 4; i++) {
+        const a = i / 4 * Math.PI * 2;
+        add(new THREE.ConeGeometry(0.07, 0.34, 4), rune, Math.cos(a) * 0.44, 2.06, Math.sin(a) * 0.44);
+      }
+      g.userData.orbit = g.children.filter(m => m.userData.orbitRing !== undefined);
+      g.userData.orbitR = 0.62; g.userData.orbitY = 2.46; g.userData.orbitSpeed = 0.85;
+      g.userData.height = 2.85;
+    } else if (typeId === 'husk') {
+      /* Split Husk: lopsided bulk with two halves pulling apart, a cracked
+         core visible through the seam. Reads as unstable and aggressive. */
+      const skin = plMat(0x9a5f4a, plRamps().G3, { rimStrength: 0.25 });
+      const crust = plMat(0x40281f, plRamps().G2);
+      const core = new THREE.MeshBasicMaterial({ color: 0xffb066, toneMapped: false });
+      parts.body = add(new THREE.SphereGeometry(0.46, 14, 12), skin, -0.10, 0.82, 0, 1.0, 1.12, 0.95);
+      add(new THREE.SphereGeometry(0.40, 14, 12), skin, 0.14, 0.78, 0.02, 0.94, 1.04, 0.90);
+      add(new THREE.SphereGeometry(0.20, 12, 10), core, 0.02, 0.80, 0.10);                   // exposed core
+      add(new THREE.SphereGeometry(0.24, 12, 10), skin, -0.06, 1.24, 0.06);                  // head lump
+      [-1, 1].forEach(sd => {
+        add(new THREE.SphereGeometry(0.065, 8, 6), glow, sd * 0.10, 1.26, 0.24);
+        add(new THREE.BoxGeometry(0.16, 0.30, 0.18), crust, sd * 0.44, 0.86, 0.10).rotation.z = -sd * 0.4;
+        const leg = add(new THREE.CylinderGeometry(0.09, 0.07, 0.44, 6), crust, sd * 0.22, 0.24, 0);
+        legs.push(leg);
+        for (let i = 0; i < 3; i++) {
+          add(new THREE.ConeGeometry(0.06, 0.30, 4), crust, sd * (0.20 + i * 0.10), 1.16 - i * 0.22, -0.28).rotation.x = -0.6;
+        }
+      });
+      g.userData.height = 1.5;
     } else { // crab
       parts.body = add(new THREE.SphereGeometry(0.52, 14, 10), bodyMat, 0, 0.52, 0, 1.3, 0.65, 1);
       [-1, 1].forEach(sd => {
@@ -4066,35 +4209,69 @@ const WORLD = (function () {
     bossEnemy = null;
     if (!combatEnabled || typeof ENEMY_TYPES === 'undefined') return;
     const zones = Object.keys(ZONES);
-    const N = Math.min(COMBAT_RULES.enemyCap, 16);
-    for (let i = 0; i < N; i++) {
-      const zone = zones[i % zones.length];
+    /* 50 is the confirmed density; the old hard 34 clamp silently capped it. */
+    const N = Math.min(COMBAT_RULES.enemyCap, 50);
+    /* Enemies are placed as WAR BANDS, not as a uniform scatter. A lone boar
+       spread over a 70 m ring is not a fight: the player walks for a minute and
+       finds nothing, then dies to three of them at once. Bands of 3-6 put a
+       readable pack every short walk out of town, and the band's distance from
+       town decides its weight class, so the gradient survives. */
+    let placed = 0, guard = 0;
+    while (placed < N && guard++ < 400) {
+      const zone = zones[placed % zones.length];
       const Z = ZONES[zone];
       const ang = Math.random() * Math.PI * 2;
-      const rad = 12 + Math.random() * 44;
-      let x = Z.cx + Math.cos(ang) * rad;
-      let z = Z.cz + Math.sin(ang) * rad;
-      x = Math.max(-185, Math.min(185, x)); z = Math.max(-185, Math.min(185, z));
-      if (townDistance(x, z) < 3) continue;
+      /* Bands live 18-52 m from a zone centre: close enough to find on foot,
+         far enough that town itself stays safe. */
+      const rad = 18 + Math.random() * 34;
+      const bx = Math.max(-185, Math.min(185, Z.cx + Math.cos(ang) * rad));
+      const bz = Math.max(-185, Math.min(185, Z.cz + Math.sin(ang) * rad));
+      if (townDistance(bx, bz) < 12) continue;
+      /* far bands field the heavy breeds; near bands field the light ones. */
+      const far = rad > 34;
+      const packSize = far ? 3 + Math.floor(Math.random() * 3) : 4 + Math.floor(Math.random() * 3);
+      /* One band shares a weight class, so a player learns to read a pack and
+         respond with the right kit rather than poking a random soup. */
       const roll = Math.random();
-      /* Weighted roster: common beasts everywhere, ember wisps cluster in the
-         volcanic zone, slate golems in the crystal/highland zone. */
-      let type;
-      if (roll < 0.40) type = ENEMY_TYPES.find(t => t.id === 'boar');
-      else if (roll < 0.62) type = ENEMY_TYPES.find(t => t.id === 'slime');
-      else if (roll < 0.80) type = ENEMY_TYPES.find(t => t.id === 'crab');
-      else if (roll < 0.90) type = ENEMY_TYPES.find(t => t.id === 'wisp');
-      else type = ENEMY_TYPES.find(t => t.id === 'golem');
-      if (!type) type = ENEMY_TYPES[0];
-      const group = buildEnemy(type.id);
-      group.position.set(x, heightAt(x, z), z);
-      scene.add(group);
-      enemies.push({
-        id: 'e' + i, type: type, group: group,
-        hp: type.hp, maxHp: type.hp, alive: true,
-        respawn: 0, hitFlash: 0, bob: Math.random() * 6.28,
-        homeX: x, homeZ: z, state: 'idle', atkCd: 0
-      });
+      let band = [];
+      if (far) {
+        if (roll < 0.30) band = ['golem', 'crab'];
+        else if (roll < 0.58) band = ['sentinel', 'wisp'];
+        else if (roll < 0.80) band = ['stalker', 'husk'];
+        else band = ['crab', 'husk'];
+      } else {
+        if (roll < 0.34) band = ['boar', 'stalker'];
+        else if (roll < 0.64) band = ['slime', 'husk'];
+        else if (roll < 0.86) band = ['wisp', 'slime'];
+        else band = ['boar', 'slime'];
+      }
+      for (let k = 0; k < packSize && placed < N; k++) {
+        const type = ENEMY_TYPES.find(t => t.id === band[k % band.length]) || ENEMY_TYPES[0];
+        /* Pack members stand in a loose arc around the band anchor so they
+           arrive together instead of single file. */
+        const a2 = ang + (k / packSize) * Math.PI * 2 + Math.random() * 0.5;
+        const r2 = 1.4 + Math.random() * 3.4;
+        const x = Math.max(-185, Math.min(185, bx + Math.cos(a2) * r2));
+        const z = Math.max(-185, Math.min(185, bz + Math.sin(a2) * r2));
+        if (townDistance(x, z) < 10) continue;
+        const group = buildEnemy(type.id);
+        group.position.set(x, heightAt(x, z), z);
+        scene.add(group);
+        enemies.push({
+          id: 'e' + placed, type: type, group: group,
+          hp: type.hp, maxHp: type.hp, alive: true,
+          respawn: 0, hitFlash: 0, bob: Math.random() * 6.28,
+          /* Collision footprint scales with the model so a sentinel blocks a
+             wider path than a slime and melee range feels honest. */
+          bodyRadius: 0.52 * (type.scale || 1),
+          bodyScale: type.scale || 1,
+          homeX: x, homeZ: z, state: 'idle',
+          /* Staggered opening cooldown: a whole band must not swing on the same
+             frame, or the player eats six hits before they can read one. */
+          atkCd: 0.4 + Math.random() * 1.1
+        });
+        placed++;
+      }
     }
     /* Optional encounters sit far from the academy and never gate chemistry. */
     spawnBoss('golem');
@@ -4428,6 +4605,7 @@ const WORLD = (function () {
       const f = fx[i]; f.t += dt;
       const k = f.t / f.dur;
       if (k >= 1) { removeFx(i); continue; }
+      if (f.t < 0) continue;
       if (f.kind === 'ring') {
         const s = 1 + k * f.maxR; f.mesh.scale.setScalar(s);
         f.mesh.material.opacity = 0.9 * (1 - k);
@@ -4510,10 +4688,237 @@ const WORLD = (function () {
     addFxRing(player.position.x, player.position.y, player.position.z, 0x9ff5d0, 1.6, 0.28);
     if (window.SFX && SFX.jump) SFX.jump(); return true;
   }
+
+  /* ---------- character-specific skill engine (local preview) ----------
+     The caller supplies a SKILL_KITS entry, so an effect is never inferred
+     from a shared element. Damage and visuals share one target-resolution
+     pass; R cannot do anything until game.js opens its 100-energy gate. */
+  function skillTargets(reach, frontal) {
+    const px = player.position.x, pz = player.position.z;
+    const fx0 = Math.sin(player.rotation.y), fz0 = Math.cos(player.rotation.y);
+    return enemies.filter(en => {
+      if (!en.alive) return false;
+      const dx = en.group.position.x - px, dz = en.group.position.z - pz;
+      const d = Math.hypot(dx, dz);
+      return d <= reach && (!frontal || d < 1 || (dx * fx0 + dz * fz0) / d > 0.1);
+    });
+  }
+
+  function strikeEnemy(en, amount, kind, color, knock) {
+    if (!en || !en.alive) return false;
+    en.hp -= Math.max(1, Math.round(amount));
+    en.hitFlash = Math.max(en.hitFlash || 0, 0.28);
+    const dx = en.group.position.x - player.position.x, dz = en.group.position.z - player.position.z;
+    const len = Math.hypot(dx, dz) || 1, k = en.boss ? Math.min(0.55, knock || 0) : (knock || 0);
+    en.group.position.x += dx / len * k; en.group.position.z += dz / len * k;
+    addHitImpact(en.group.position.x, en.group.position.y, en.group.position.z, color, kind === 'ult' ? 3 : 2);
+    if (combatHooks.onDamage) combatHooks.onDamage(en, amount, kind);
+    if (combatHooks.onHit) combatHooks.onHit(en, amount, 0, true, kind);
+    if (en.hp <= 0) {
+      en.alive = false; en.respawn = COMBAT_RULES.respawnDelay; en.dying = 0.45;
+      addFxRing(en.group.position.x, en.group.position.y, en.group.position.z, color, 3.2, 0.65);
+      if (combatHooks.onKill) combatHooks.onKill(en);
+    }
+    return true;
+  }
+
+  function addLightningPath(x1, z1, x2, z2, color, height) {
+    const y1 = heightAt(x1, z1), y2 = heightAt(x2, z2);
+    const points = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8, mid = Math.sin(t * Math.PI);
+      points.push(new THREE.Vector3(x1 + (x2 - x1) * t + (i && i < 8 ? (Math.random() - .5) * .45 : 0),
+        y1 + (y2 - y1) * t + (height || 1.5) * mid + .25,
+        z1 + (z2 - z1) * t + (i && i < 8 ? (Math.random() - .5) * .45 : 0)));
+    }
+    const curve = new THREE.CatmullRomCurve3(points);
+    [0.14, 0.045].forEach((radius, i) => {
+      const mat = new THREE.MeshBasicMaterial({ color: i ? 0xffffff : color, transparent:true, opacity:i ? .98 : .4,
+        blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false });
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, radius, 5, false), mat);
+      scene.add(mesh); fx.push({ mesh, t:0, dur:.48, kind:'bolt' });
+    });
+  }
+
+  function addSkillPillar(x, z, color, height, radius, delay) {
+    const y = heightAt(x, z), h = height || 4;
+    const geo = new THREE.CylinderGeometry((radius || .55) * .45, radius || .55, h, 9, 1, true);
+    const mat = new THREE.MeshBasicMaterial({ color, map:burstFadeTexture(), transparent:true, opacity:.42,
+      blending:THREE.AdditiveBlending, side:THREE.DoubleSide, depthWrite:false, toneMapped:false });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(x, y + h * .5, z); scene.add(mesh);
+    fx.push({ mesh, t:-(delay || 0), dur:.72 + (delay || 0), kind:'pillar', baseOpacity:.42 });
+    addFxRing(x, y, z, color, 3.8, .55);
+  }
+
+  function addSkillVisual(def, ultimate, targets) {
+    const px = player.position.x, py = player.position.y, pz = player.position.z;
+    const col = def.color, big = ultimate ? 1.65 : 1;
+    const calm = def.fx === 'ward' || def.fx === 'sanctuary';
+    addFxRing(px, py, pz, col, calm ? (ultimate ? 6.4 : 3.4) : (ultimate ? 9 : 4.2), ultimate ? .85 : .45);
+    addFxRing(px, py + .04, pz, 0xffffff, calm ? (ultimate ? 3.4 : 1.8) : (ultimate ? 5.5 : 2.2), .34);
+    const fxName = def.fx;
+    if (fxName === 'fan' || fxName === 'cone') {
+      for (let i = -2; i <= 2; i++) addSwingArc(px, py, pz, player.rotation.y + i * .18, (fxName === 'cone' ? 3.4 : 4.2) * big, col, .42);
+      for (let i = 0; i < (ultimate ? 14 : 7); i++) {
+        const a = i / (ultimate ? 14 : 7) * Math.PI * 2, x = px + Math.cos(a) * 3.3, z = pz + Math.sin(a) * 3.3;
+        addSkillPillar(x, z, i % 2 ? 0xffc06a : col, 3.2, .55);
+      }
+    } else if (fxName === 'nova' || fxName === 'crucible') {
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18 * Math.PI * 2, r = 2.5 + (i % 3) * 2.1;
+        addSkillPillar(px + Math.cos(a) * r, pz + Math.sin(a) * r, i % 2 ? col : 0xffdf9a, 5.2, .8, (i % 3) * .07);
+      }
+      addFxRing(px, py, pz, 0xffc067, 13, 1.0);
+    } else if (fxName === 'spikes' || fxName === 'fortress') {
+      /* Stone shards, not traffic cones: each spike is a tapered 4-sided
+         prism tipped at an angle, lit from the inside by a thin emissive core
+         so the family colour reads against tan rock. Heights alternate so the
+         ring looks shattered instead of moulded. */
+      const n = ultimate ? 20 : 10;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + 0.2;
+        const r = ultimate ? 2.6 + (i % 4) * 1.7 : 1.5 + (i % 3) * 0.9;
+        const x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r;
+        const h = (ultimate ? 3.4 : 2.1) * (0.72 + ((i * 7) % 5) * 0.11);
+        const lean = 0.16 + ((i * 3) % 4) * 0.06;
+        const geo = new THREE.CylinderGeometry(0.02, ultimate ? 0.44 : 0.30, h, 4, 1);
+        const shard = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+          color: 0x8c7a5e, roughness: .82, metalness: .08, flatShading: true,
+          emissive: new THREE.Color(col).multiplyScalar(.22), transparent: true, opacity: .96 }));
+        shard.position.set(x, heightAt(x, z) + h * .46, z);
+        shard.rotation.set(Math.cos(a) * lean, a, Math.sin(a) * lean);
+        scene.add(shard);
+        fx.push({ mesh: shard, t: 0, dur: ultimate ? 1.05 : .72, kind: 'spike' });
+        /* an inner glowing edge sells the "charged stone" read at a glance */
+        const core = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.10, h * 0.9, 4, 1),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: .55,
+            blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+        core.position.copy(shard.position); core.rotation.copy(shard.rotation);
+        scene.add(core); fx.push({ mesh: core, t: 0, dur: ultimate ? 1.05 : .72, kind: 'spike' });
+        addFxRing(x, heightAt(x, z) + .05, z, col, 1.5, .30);
+      }
+    } else if (fxName === 'orbit' || fxName === 'deluge') {
+      const n = ultimate ? 16 : 7;
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2, r = ultimate ? 2.5 + (i % 4) * 1.8 : 1.7 + i * .3;
+        const x = px + Math.cos(a) * r, z = pz + Math.sin(a) * r;
+        addSkillPillar(x, z, i % 2 ? col : 0xb3f3ff, ultimate ? 7 : 3.8, ultimate ? .75 : .42);
+      }
+    } else if (fxName === 'cross' || fxName === 'vortex') {
+      for (let i = 0; i < (ultimate ? 30 : 14); i++) {
+        const a = i / (ultimate ? 30 : 14) * Math.PI * 2;
+        const mat = new THREE.SpriteMaterial({ map:fxGlow || (fxGlow=softDot(64)), color:i % 3 ? col : 0xffb6fa,
+          transparent:true, opacity:.85, depthWrite:false, blending:THREE.AdditiveBlending });
+        const sp = new THREE.Sprite(mat); sp.position.set(px + Math.cos(a) * 5, py + 1, pz + Math.sin(a) * 5); sp.scale.setScalar(1.2);
+        scene.add(sp); fx.push({ mesh:sp, t:0, dur:ultimate ? 1.05 : .65, kind:'spiral', cx:px, cz:pz, angle:a, radius:5, spin:8 });
+      }
+      addSwingArc(px, py, pz, player.rotation.y + .7, 4.6 * big, col, .65);
+      addSwingArc(px, py, pz, player.rotation.y - .7, 4.6 * big, col, .65);
+    } else if (fxName === 'ward' || fxName === 'sanctuary') {
+      /* A dome, not a burst: the support field is a place the player stands
+         inside. It has to read as a boundary around the party without washing
+         the screen white, so the shell is drawn normally (not additively), its
+         opacity stays low, and the pillars are short outline columns instead of
+         tall additive beams that used to fill the whole lens. */
+      const R = ultimate ? 7.2 : 4.2;
+      const shell = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:ultimate ? .085 : .055,
+          depthWrite:false, side:THREE.BackSide }));
+      shell.position.set(px, py + .02, pz); scene.add(shell);
+      fx.push({ mesh:shell, t:0, dur:ultimate ? 1.6 : .95, kind:'dome' });
+      addFxRing(px, py, pz, col, R * 1.05, ultimate ? 1.0 : .62);
+      addFxRing(px, py + .03, pz, 0xeafffb, R * .62, ultimate ? .7 : .45);
+      const runes = ultimate ? 10 : 6;
+      for (let i = 0; i < runes; i++) {
+        const a2 = i / runes * Math.PI * 2, r2 = R * .82;
+        addSkillPillar(px + Math.cos(a2) * r2, pz + Math.sin(a2) * r2, i % 2 ? col : 0xeafffb, ultimate ? 2.2 : 1.4, .26);
+      }
+      targets.forEach(en => addFxRing(en.group.position.x, en.group.position.y, en.group.position.z, col, 1.7, .4));
+    } else if (['volley','chain','storm','web'].indexOf(fxName) >= 0) {
+      const list = targets.length ? targets : [{ group:{ position:{ x:px + Math.sin(player.rotation.y)*6, z:pz + Math.cos(player.rotation.y)*6 } } }];
+      list.forEach((en, i) => {
+        addLightningPath(px, pz, en.group.position.x, en.group.position.z, col, ultimate ? 5 : 2.5);
+        if (ultimate) addSkillPillar(en.group.position.x, en.group.position.z, col, 8, .6);
+      });
+      if (fxName === 'web') for (let i = 1; i < list.length; i++) addLightningPath(list[i-1].group.position.x,list[i-1].group.position.z,list[i].group.position.x,list[i].group.position.z,col,2);
+    }
+  }
+
+  function spawnSkillProjectile(def, offset, damage, ultimate) {
+    const a = player.rotation.y + (offset || 0), col = def.color;
+    const mat = new THREE.MeshBasicMaterial({ color:col, toneMapped:false });
+    const mesh = new THREE.Mesh(new THREE.ConeGeometry(ultimate ? .15 : .09, ultimate ? 1.0 : .65, 6), mat);
+    mesh.rotation.x = Math.PI / 2; mesh.rotation.y = a;
+    mesh.position.set(player.position.x, player.position.y + 1.5, player.position.z);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map:fxGlow || (fxGlow=softDot(64)), color:col, transparent:true, opacity:.75, blending:THREE.AdditiveBlending, depthWrite:false }));
+    glow.scale.setScalar(ultimate ? 1.6 : .9); mesh.add(glow); scene.add(mesh);
+    projectiles.push({ mesh, vx:Math.sin(a)*20, vz:Math.cos(a)*20, life:def.reach/20, damage, color:col, kind:ultimate?'ult':'skill' });
+  }
+
+  function performSkill(def, ultimate, power) {
+    if (!def || attackAnim || !combatEnabled) return false;
+    attackAnim = { t:0, duration:ultimate ? 1.05 : .58, style:'cast', weapon:{ glow:def.color, damage:12, anim:'cast' }, attackType:ultimate?'ult':'burst', impacted:false, power:power || 1 };
+    const base = 16 * def.damage * (power || 1);
+    const frontal = ['fan','cone','volley'].indexOf(def.fx) >= 0;
+    const targets = skillTargets(def.reach, frontal);
+    addSkillVisual(def, ultimate, targets);
+    if (def.fx === 'volley') [-.16,0,.16].forEach(a => spawnSkillProjectile(def,a,base,ultimate));
+    else {
+      targets.forEach(en => {
+        strikeEnemy(en, base, ultimate?'ult':'skill', def.color, def.knock || .25);
+        if (def.slow) en.bindTimer = Math.max(en.bindTimer || 0, def.slow);
+      });
+      const chained = new Set(targets);
+      let left = def.chain || 0;
+      while (left-- > 0 && targets.length) {
+        const source = targets[0];
+        let next = null, best = 8.5;
+        enemies.forEach(en => {
+          if (!en.alive || chained.has(en)) return;
+          const d = Math.hypot(en.group.position.x-source.group.position.x,en.group.position.z-source.group.position.z);
+          if (d < best) { best=d;next=en; }
+        });
+        if (!next) break;
+        chained.add(next); targets.push(next);
+        addLightningPath(source.group.position.x,source.group.position.z,next.group.position.x,next.group.position.z,def.color,2.5);
+        strikeEnemy(next,base*.65,ultimate?'ult':'chain',def.color,.1);
+      }
+      if (def.leech && targets.length && combatHooks.onLeech) combatHooks.onLeech(Math.round(base*def.leech*Math.min(3,targets.length)));
+    }
+    /* a support skill grants its ward even when nothing is in range */
+    if (def.ward) { playerWardT = Math.max(playerWardT, def.ward); if (combatHooks.onWard) combatHooks.onWard(def.ward); }
+    triggerShake(ultimate ? .38 : .14, ultimate ? .45 : .18);
+    hitStopT = ultimate ? .12 : .055;
+    return true;
+  }
+
+  function updateSkillProjectiles(dt) {
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i]; p.life -= dt;
+      p.mesh.position.x += p.vx * dt; p.mesh.position.z += p.vz * dt;
+      p.mesh.position.y = heightAt(p.mesh.position.x,p.mesh.position.z) + 1.25;
+      let hit = null;
+      for (let j=0;j<enemies.length;j++) {
+        const en=enemies[j]; if (!en.alive) continue;
+        if (Math.hypot(en.group.position.x-p.mesh.position.x,en.group.position.z-p.mesh.position.z) < .9 + (en.bodyScale || en.type.scale || 1)*.35) { hit=en;break; }
+      }
+      if (hit) strikeEnemy(hit,p.damage,p.kind,p.color,.15);
+      if (hit || p.life <= 0) {
+        if (hit) addFxRing(hit.group.position.x,hit.group.position.y,hit.group.position.z,p.color,2.3,.35);
+        scene.remove(p.mesh); p.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();}); projectiles.splice(i,1);
+      }
+    }
+  }
+
   function performAttack(weapon, comboStep, attackMode, onImpact, power) {
     if (!combatEnabled || attackAnim) return false;
     const type = attackMode === true ? 'burst' : (typeof attackMode === 'string' ? attackMode : 'light');
+    /* A ranged weapon never swings: every attack mode it has (light, heavy,
+       finisher) fires arrows, which is what makes the bow read as a bow. */
+    const ranged = weapon.anim === 'shoot';
     const style = type === 'burst' ? 'cast'
+      : ranged ? 'shoot'
       : (type === 'heavy' || type === 'charged') ? 'heavy'
       : type === 'finisher' ? (weapon.anim === 'heavy' ? 'heavy' : 'slash')
       : weapon.anim;
@@ -4562,9 +4967,12 @@ const WORLD = (function () {
        caster's feet instead of a solid slab that hides the character. */
     const colH = 3.6 + pw * 2.0;
     const colGeo = new THREE.ConeGeometry(0.86 + pw * 0.5, colH, 16, 5, true);
+    /* Double-sided additive white was the single biggest screen blowout: the
+       far wall of the cone got drawn on top of the near wall and stacked to
+       pure white, hiding the caster. One face, lower opacity, same read. */
     const colMat = new THREE.MeshBasicMaterial({
-      color: col, map: burstFadeTexture(), transparent: true, opacity: 0.26 + pw * 0.2,
-      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false
+      color: col, map: burstFadeTexture(), transparent: true, opacity: 0.17 + pw * 0.13,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
     });
     const beam = new THREE.Mesh(colGeo, colMat);
     beam.position.set(px, py + colH * 0.5, pz);
@@ -4709,6 +5117,120 @@ const WORLD = (function () {
     }
   }
 
+
+  /* ---------- the bow fires arrows, not instant hits ----------
+     Every other weapon resolves at the end of its swing, which is right for a
+     blade. A bow should visibly travel, so the shot spawns an arrow and the
+     damage lands where the arrow actually stops. */
+  function spawnPlayerArrow(angle, damage, color, kind) {
+    const g = new THREE.Group();
+    const shaftMat = new THREE.MeshBasicMaterial({ color: color, toneMapped: false });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.86, 5), shaftMat);
+    shaft.rotation.x = Math.PI / 2; g.add(shaft);
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 5), shaftMat);
+    tip.rotation.x = Math.PI / 2; tip.position.z = 0.52; g.add(tip);
+    [-1, 1].forEach(sd => {
+      const vane = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.22), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, toneMapped: false }));
+      vane.position.set(sd * 0.06, 0, -0.34); g.add(vane);
+    });
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: fxGlow || (fxGlow = softDot(64)), color: color,
+      transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    halo.scale.setScalar(1.05); g.add(halo);
+    const px = player.position.x, pz = player.position.z;
+    g.position.set(px + Math.sin(angle) * 0.7, player.position.y + 1.42, pz + Math.cos(angle) * 0.7);
+    g.rotation.y = angle;
+    scene.add(g);
+    arrows.push({ mesh: g, vx: Math.sin(angle) * 34, vz: Math.cos(angle) * 34, life: 0.55, damage: damage, color: color, kind: kind || 'arrow' });
+  }
+
+  function updatePlayerArrows(dt) {
+    for (let i = arrows.length - 1; i >= 0; i--) {
+      const a = arrows[i];
+      a.life -= dt;
+      const nx = a.mesh.position.x + a.vx * dt, nz = a.mesh.position.z + a.vz * dt;
+      /* Stop on a wall before stopping on a body, so an arrow can never fly
+         through a building to reach a target the player cannot see. */
+      let blocked = false;
+      for (let k = 0; k < colliders.length; k++) {
+        const c = colliders[k];
+        if (c.halfX !== undefined) {
+          if (Math.abs(nx - c.x) < c.halfX && Math.abs(nz - c.z) < c.halfZ) { blocked = true; break; }
+        } else if ((c.r || 0) >= 0.45 && (nx - c.x) * (nx - c.x) + (nz - c.z) * (nz - c.z) < c.r * c.r) { blocked = true; break; }
+      }
+      if (!blocked) { a.mesh.position.x = nx; a.mesh.position.z = nz; }
+      a.mesh.position.y = heightAt(a.mesh.position.x, a.mesh.position.z) + 1.42;
+      let hit = null;
+      if (!blocked) {
+        for (let j = 0; j < enemies.length; j++) {
+          const en = enemies[j];
+          if (!en.alive) continue;
+          const reach = 0.55 + (en.bodyRadius || 0.5);
+          if (Math.hypot(en.group.position.x - a.mesh.position.x, en.group.position.z - a.mesh.position.z) < reach) { hit = en; break; }
+        }
+      }
+      if (hit) {
+        const dirX = a.vx / 34, dirZ = a.vz / 34;
+        applyDamage(hit, a.damage, a.kind, dirX * 0.3, dirZ * 0.3);
+        if (combatHooks.onHit) combatHooks.onHit(hit, a.damage, 0, false, a.kind);
+        addFxRing(hit.group.position.x, hit.group.position.y, hit.group.position.z, a.color, 1.5, 0.3);
+      }
+      if (hit || blocked || a.life <= 0) {
+        if (blocked) addFxRing(a.mesh.position.x, heightAt(a.mesh.position.x, a.mesh.position.z), a.mesh.position.z, a.color, 1.1, 0.28);
+        scene.remove(a.mesh);
+        a.mesh.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+        arrows.splice(i, 1);
+      }
+    }
+  }
+
+  /* ---------- enemy bolts ---------- */
+  /* A `spit` breed fires a slow, visible bolt: it travels about 11 m/s, so a
+     player who was watching the muzzle can step out of it, and a player who
+     was not definitely eats it. The bolt dies on a wall like every other
+     projectile in this build, so nothing shoots through a building. */
+  function spawnEnemyShot(g, px, pz, T) {
+    const geo = new THREE.IcosahedronGeometry(0.17, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xff8a4c, transparent: true, opacity: 0.95, toneMapped: false });
+    const mesh = new THREE.Mesh(geo, mat);
+    const sy = g.position.y + 1.15;
+    mesh.position.set(g.position.x, sy, g.position.z);
+    scene.add(mesh);
+    const ax = px - g.position.x, az = pz - g.position.z;
+    const l = Math.max(0.0001, Math.hypot(ax, az));
+    const spd = 11.0;
+    enemyShots.push({ mesh: mesh, vx: (ax / l) * spd, vz: (az / l) * spd, life: 2.4, damage: T.damage || 10, owner: T.id });
+  }
+
+  function updateEnemyShots(dt) {
+    const px = player.position.x, pz = player.position.z;
+    for (let i = enemyShots.length - 1; i >= 0; i--) {
+      const s2 = enemyShots[i];
+      s2.life -= dt;
+      const nx = s2.mesh.position.x + s2.vx * dt, nz = s2.mesh.position.z + s2.vz * dt;
+      let blocked = false;
+      for (let k = 0; k < colliders.length; k++) {
+        const c = colliders[k];
+        if (c.halfX !== undefined) {
+          if (Math.abs(nx - c.x) < c.halfX && Math.abs(nz - c.z) < c.halfZ) { blocked = true; break; }
+        } else if ((c.r || 0) >= 0.45 && (nx - c.x) * (nx - c.x) + (nz - c.z) * (nz - c.z) < c.r * c.r) { blocked = true; break; }
+      }
+      if (!blocked) { s2.mesh.position.x = nx; s2.mesh.position.z = nz; }
+      s2.mesh.position.y = heightAt(s2.mesh.position.x, s2.mesh.position.z) + 1.15;
+      s2.mesh.rotation.x += dt * 9; s2.mesh.rotation.y += dt * 7;
+      const near = Math.hypot(s2.mesh.position.x - px, s2.mesh.position.z - pz) < 0.72;
+      const gone = near || blocked || s2.life <= 0;
+      if (near && dashIFrames <= 0 && combatHooks.onHurt) combatHooks.onHurt({ type: { damage: s2.damage } }, s2.damage);
+      if (gone) {
+        addFxRing(s2.mesh.position.x, heightAt(s2.mesh.position.x, s2.mesh.position.z), s2.mesh.position.z, 0xff8a4c, 1.0, 0.26);
+        scene.remove(s2.mesh);
+        s2.mesh.geometry.dispose(); s2.mesh.material.dispose();
+        enemyShots.splice(i, 1);
+      }
+    }
+  }
+
   function resolveAttack(attack) {
     const w = attack.weapon; const comboStep = attack.comboStep || 0;
     const attackType = attack.attackType || (attack.isSkill ? 'burst' : 'light');
@@ -4726,6 +5248,20 @@ const WORLD = (function () {
     const dmg = Math.round((w.damage + (C ? C.bonus * 20 : 0)) * comboMul
       * (isBurst ? (EL ? EL.dmgMul : 3.3) : isCharged ? 1.95 : isHeavy ? 1.45 : isFinisher ? 1.42 : 1) * power);
     const px = player.position.x, py = player.position.y, pz = player.position.z;
+    /* The bow is a ranged weapon: hand the shot to a real arrow and stop here.
+       Every melee path below stays exactly as it was. */
+    if (attack.style === 'shoot' && !isBurst) {
+      const fwd = player.rotation.y;
+      const shots = isFinisher ? 3 : isHeavy ? 2 : 1;
+      for (let i = 0; i < shots; i++) {
+        const spread = shots === 1 ? 0 : (i - (shots - 1) / 2) * 0.10;
+        spawnPlayerArrow(fwd + spread, Math.max(1, Math.round(dmg * (shots > 1 ? 0.72 : 1))), w.glow || 0xffe08a, attackType);
+      }
+      hitStopT = Math.max(hitStopT, 0.03);
+      triggerShake(isFinisher ? 0.08 : 0.05, 0.10);
+      if (attack.onImpact) attack.onImpact({ hit: false, killed: 0, damage: dmg });
+      return;
+    }
     const fwdX = Math.sin(player.rotation.y), fwdZ = Math.cos(player.rotation.y);
     const hitPower = isBurst ? 3 : isCharged ? 2.6 : isHeavy ? 2 : isFinisher ? 2 : 1;
     /* Always show a swing arc in front of the player, even on a whiff — this is
@@ -4882,19 +5418,70 @@ const WORLD = (function () {
       else if (dist < COMBAT_RULES.aggroRange && dist > COMBAT_RULES.attackRange) { const slow = en.bindTimer > 0 ? 0.32 : 1; const sp = en.type.speed * slow * dt; const chaseX = g.position.x + (dx / dist) * sp, chaseZ = g.position.z + (dz / dist) * sp; if (en.trial || townDistance(chaseX, chaseZ) > 1) { const safe = moveMob(en, chaseX, chaseZ); g.position.set(safe[0], g.position.y, safe[1]); } /* models face local +Z; atan2(dx,dz) turns the front toward the player (same convention as the player & companions). */ g.rotation.y = Math.atan2(dx, dz); en.state = 'chase'; }
       else if (dist <= COMBAT_RULES.attackRange) {
         en.state = 'attack';
-        if (en.telegraph > 0) { en.telegraph = Math.max(0, en.telegraph - dt); const tr = ensureTelegraphRing(g); tr.visible = true; tr.material.opacity = 0.45 + Math.abs(Math.sin(elapsed * 28)) * 0.45; tr.scale.setScalar(1 + (1 - en.telegraph / 0.55) * 0.55); if (en.telegraph <= 0) { tr.visible = false; en.atkCd = 1.45; if (dist <= COMBAT_RULES.attackRange + 0.6 && dashIFrames <= 0 && combatHooks.onHurt) combatHooks.onHurt(en); } }
-        else { en.atkCd -= dt; if (en.atkCd <= 0) { en.atkCd = 1.7; en.telegraph = 0.55; ensureTelegraphRing(g).visible = true; addFxRing(g.position.x, g.position.y, g.position.z, 0xff5b45, 1.4, 0.32); } }
+        const T = en.type;
+        const tel = T.tel || 0.5, cd = T.cd || 1.5, shape = T.atk || 'swipe';
+        if (en.telegraph > 0) {
+          en.telegraph = Math.max(0, en.telegraph - dt);
+          const tr = ensureTelegraphRing(g); tr.visible = true;
+          /* A slam's warning ring grows to its real radius so the player can
+             read how far to step out; a swipe only needs a short pulse. */
+          const ringR = shape === 'slam' ? 2.5 : 1.1;
+          tr.scale.setScalar((1 + (1 - en.telegraph / tel) * 0.55) * (ringR / 1.1));
+          tr.material.opacity = 0.45 + Math.abs(Math.sin(elapsed * 28)) * 0.45;
+          /* A lunge commits early: it travels during the warning, so standing
+             still is what makes it land. */
+          if (shape === 'lunge' && en.lungeX !== undefined) {
+            const lsp = (T.speed * 2.6) * dt;
+            const safe2 = moveMob(en, g.position.x + en.lungeX * lsp, g.position.z + en.lungeZ * lsp);
+            g.position.set(safe2[0], g.position.y, safe2[1]);
+          }
+          if (en.telegraph <= 0) {
+            tr.visible = false;
+            /* `cd` is the whole swing-to-swing cycle, not just the recovery.
+               Setting it to the full value stacked telegraph + cycle, which is
+               why a five-strong pack could only land one hit in two seconds. */
+            en.atkCd = Math.max(0.18, cd - tel);
+            let landed = false;
+            if (shape === 'slam') landed = dist <= 2.5 + (en.bodyRadius || 0.5);
+            else if (shape === 'lunge') landed = dist <= COMBAT_RULES.attackRange + 1.5;
+            else landed = dist <= COMBAT_RULES.attackRange + 0.6;
+            if (shape === 'spit') {
+              spawnEnemyShot(g, px, pz, T);
+              addFxRing(g.position.x, g.position.y + 1.1, g.position.z, 0xffb066, 1.1, 0.26);
+            } else if (landed && dashIFrames <= 0 && combatHooks.onHurt) {
+              combatHooks.onHurt(en, T.damage || 10);
+            }
+          }
+        } else {
+          en.atkCd -= dt;
+          if (en.atkCd <= 0) {
+            en.atkCd = 999;              /* resolved by the telegraph branch */
+            en.telegraph = tel;
+            en.lungeX = undefined;
+            if (shape === 'lunge') { const l = Math.max(0.0001, Math.hypot(dx, dz)); en.lungeX = dx / l; en.lungeZ = dz / l; }
+            ensureTelegraphRing(g).visible = true;
+            if (shape === 'slam') addFxRing(g.position.x, g.position.y, g.position.z, 0xff5b45, 2.1, 0.34);
+            else addFxRing(g.position.x, g.position.y, g.position.z, 0xff5b45, 1.4, 0.32);
+          }
+        }
       } else { en.state = 'idle'; const tr = g.userData.telegraphRing; if (tr) tr.visible = false; }
       const hover = g.userData.hover || 0;
       g.position.y = heightAt(g.position.x, g.position.z) + hover + Math.abs(Math.sin(elapsed * 3 + en.bob)) * (hover ? 0.14 : 0.07);
       const parts = g.userData.parts;
       if (parts) { const moveK = en.state === 'chase' ? (en.bindTimer > 0 ? 0.28 : 1) : en.state === 'attack' ? 0.55 : 0.18; if (parts.legs && parts.legs.length) parts.legs.forEach(function (lg, i) { lg.rotation.x = Math.sin(elapsed * 9 + i * Math.PI * 0.72) * 0.55 * moveK; lg.rotation.z = Math.cos(elapsed * 9 + i * 1.7) * 0.14 * moveK; }); if (parts.body && parts.body.userData.bs) { const bs = parts.body.userData.bs; const sq = Math.sin(elapsed * 4.5 + en.bob); parts.body.scale.set(bs[0] * (1 - sq * 0.05), bs[1] * (1 + sq * 0.12), bs[2] * (1 - sq * 0.05)); } }
       /* Ember Wisp: the ember ring orbits, and each mote bobs on its own phase. */
-      if (g.userData.orbit) g.userData.orbit.forEach(function (m, i) {
-        const a = m.userData.orbitRing + elapsed * 1.5;
-        const r = 0.52 + Math.sin(elapsed * 2.2 + i) * 0.06;
-        m.position.set(Math.cos(a) * r, 0.55 + (i % 3) * 0.16 + Math.sin(elapsed * 3.1 + i * 1.3) * 0.06, Math.sin(a) * r);
-      });
+      if (g.userData.orbit) {
+        /* Each model owns its ring geometry: the wisp's embers hug its core,
+           the sentinel's shards circle its own crown height. */
+        const OR = g.userData.orbitR || 0.52;
+        const OY = g.userData.orbitY || 0.55;
+        const OSP = g.userData.orbitSpeed || 1.5;
+        g.userData.orbit.forEach(function (m, i) {
+          const a = (m.userData.orbitRing || 0) + elapsed * OSP;
+          const r = OR + Math.sin(elapsed * 2.2 + i) * 0.06;
+          m.position.set(Math.cos(a) * r, OY + (i % 3) * 0.16 + Math.sin(elapsed * 3.1 + i * 1.3) * 0.06, Math.sin(a) * r);
+        });
+      }
       if (en.hitFlash > 0) { en.hitFlash -= dt; g.scale.setScalar(en.type.scale * (1 + en.hitFlash * 0.8)); } else g.scale.setScalar(en.type.scale * (en.telegraph > 0 ? 1.04 : 1));
     });
     updateCompanions(dt);
@@ -5330,7 +5917,7 @@ const WORLD = (function () {
           addFxRing(g.position.x,g.position.y+.05,g.position.z,D.color,radius,.5);
           for(let i=0;i<12;i++){const a=i*Math.PI/6;addFxSpark(g.position.x+Math.cos(a)*radius*.55,g.position.y+.35,g.position.z+Math.sin(a)*radius*.55,D.color,1.6);}
           if(en.bossId==='hydra')for(let i=0;i<3;i++){const a=Math.atan2(dx,dz)+(i-1)*.22;addFxBolt(g.position.x,g.position.y+2.3,g.position.z,g.position.x+Math.sin(a)*dist,g.position.y+1,g.position.z+Math.cos(a)*dist,D.color);}
-          if(dist<=radius&&dashIFrames<=0&&combatHooks.onHurt)combatHooks.onHurt(en);
+          if(dist<=radius&&dashIFrames<=0&&combatHooks.onHurt)combatHooks.onHurt(en,en.type&&en.type.damage?en.type.damage:22);
           if(g.userData.parts&&g.userData.parts.arms)g.userData.parts.arms.forEach(a=>a.rotation.x=0);
         }
       }else if(en.state==='recover'){
@@ -5499,6 +6086,7 @@ const WORLD = (function () {
   let lastT = 0;
   function update(dt, totalTime) {
     elapsed = totalTime;
+    if (playerWardT > 0) playerWardT = Math.max(0, playerWardT - dt);
     if (hitStopT > 0) { hitStopT = Math.max(0, hitStopT - dt); dt *= 0.08; }
     if (windmillRotor) windmillRotor.rotation.z = totalTime * 0.32;
     if (scene.userData.grassWindTime) scene.userData.grassWindTime.value = totalTime;
@@ -5510,6 +6098,9 @@ const WORLD = (function () {
     /* effects must keep animating even when combat is switched off, otherwise a
        half-played swing or spark freezes on screen */
     updateFx(dt);
+    updateSkillProjectiles(dt);
+    updatePlayerArrows(dt);
+    updateEnemyShots(dt);
     updateCamera(dt);
     updateBeacon(totalTime);
     updateWaypoints(totalTime);
@@ -5537,7 +6128,8 @@ const WORLD = (function () {
     setWaypointState, teleportTo,
     /* combat API */
     setCombatEnabled, setCombatHooks, spawnEnemies, getEnemies,
-    performAttack, dashPlayer, equipWeapon, applyCharacterLook, characterSwitchFlare,
+    performAttack, performSkill, dashPlayer, equipWeapon, applyCharacterLook, characterSwitchFlare,
+    get wardTime() { return playerWardT; }, addWard: (s) => { playerWardT = Math.max(playerWardT, s); }, get enemyShotCount() { return enemyShots.length; }, get enemyShots() { return enemyShots.map(s2 => ({ x: s2.mesh.position.x, z: s2.mesh.position.z, dmg: s2.damage })); }, spawnArrow: spawnPlayerArrow, get arrowCount() { return arrows.length; },
     startBondTrial, stopBondTrial, setBondTrialHooks, getBondTrialState,
     setParty, spawnBoss, spawnBossEncounter, bossAlive, bossInfo, getBosses,
     /* debug helper: drop one enemy of a given type in front of the player */
@@ -5574,9 +6166,18 @@ const WORLD = (function () {
     get companions() { return companions; },
     /* debug/QA: lets a probe measure that effects actually spawned */
     get fxCount() { return fx.length; },
+    get projectileCount() { return projectiles.length; },
+    get arrowCount() { return arrows.length; },
+    spawnArrow: spawnPlayerArrow,
+    get attackState() { return attackAnim ? { type:attackAnim.attackType, t:attackAnim.t, duration:attackAnim.duration } : null; },
     get fxKinds() { const k = {}; fx.forEach(f => { k[f.kind] = (k[f.kind] || 0) + 1; }); return k; },
+    /* debug/QA: lets a probe see exactly which effects a single cast added */
+    fxSince: (n) => fx.slice(n),
+    get sceneCount() { return scene.children.length; },
     get objectCount() { let n = 0; scene.traverse(o => { if (o.isMesh) n++; }); return n; },
     get yaw() { return yaw; },
+    /* QA/screenshot helper: aim the orbit camera without faking input events. */
+    faceAt: (y, p) => { yaw = y; if (p !== undefined) pitch = p; },
     set onZoneChange(fn) { onZoneChange = fn; },
     get keys() { return keys; }
   };

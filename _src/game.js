@@ -129,16 +129,33 @@
   /* ============================================================
      COMBAT + REWARD LOOP  (original action-RPG layer)
      ============================================================ */
+  /* Enemy art direction is chosen by the URL, not by a hidden global, so a
+     reviewer can flip between the two looks without touching code:
+       ?style=b  (default) Obsidian Lattice
+       ?style=a  the original round toon models */
+  try {
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('style') === 'a') window.ENEMY_STYLE = 'a';
+    else if (qs.get('style') === 'b') window.ENEMY_STYLE = 'b';
+  } catch (e) { }
+
   const COMBAT = {
     score: 0,
     gold: 0,
     weapons: ['sword'],          // owned weapon ids
-    characters: ['lyra', 'kael'],  // unlocked character ids (both starters are free)
+    /* PREVIEW: all eight characters are fielded from the start so two squads
+       of four can be tried immediately. Whether some of them should stay
+       behind the XP shop gate is still to be confirmed. */
+    characters: ['lyra', 'kael', 'mira', 'dorian', 'vex', 'nyx', 'orin', 'ione'],
     /* Characters the player has actually taken control of. Only these may
        walk the world as companions: an untouched second starter used to trail
        the player from the very first second and read as a stranger following
        you around during the tutorial. */
     metRoster: ['lyra'],
+    /* Two squads of four. `squad` only decides which squad 1-4 addresses and
+       how the party panel is grouped; every owned character stays reachable
+       through C, so nothing is locked away. */
+    squad: 0,
     skins: ['default'],          // owned skin ids
     weapon: 'sword',             // equipped
     character: 'lyra',           // active
@@ -151,6 +168,12 @@
     crystals: 0,
     spentCrystals: 0,
     burstCharge: 0,
+    ultCharge: 0,
+    /* A real health pool. Before this the player could not lose, support
+       characters had nothing to support, and a 50-enemy field could not
+       threaten anyone. `hp` is the number that makes the fight a fight. */
+    hp: 100,
+    maxHp: 100,
     lightStep: 0,
     trialDraws: 0,
     streak: 0,
@@ -163,6 +186,11 @@
   const WPN = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
   const CHR = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
   const SKN = Object.fromEntries(SKINS.map(s => [s.id, s]));
+  const KIT = Object.fromEntries(Object.keys(SKILL_KITS).map(id => [id, SKILL_KITS[id]]));
+  /* Plain-language party roles, derived from the kit rather than invented: a
+     kit with `ward` supports, a kit with `chain`/projectiles hits from range,
+     a kit with `knock` holds the line, everything else deals damage. */
+  const ROLE_LABEL = { damage:'Damage', tank:'Tank', ranged:'Ranged', support:'Support', breaker:'Breaker' };
 
   function saveCombat() {
     try {
@@ -172,6 +200,8 @@
         weapon: COMBAT.weapon, character: COMBAT.character, skin: COMBAT.skin, kills: COMBAT.kills,
         crystals: COMBAT.crystals, spentCrystals: COMBAT.spentCrystals,
         met: COMBAT.metRoster.slice(),
+        hp: COMBAT.hp, maxHp: COMBAT.maxHp,
+        squad: COMBAT.squad,
         streak: COMBAT.streak, bestStreak: COMBAT.bestStreak, pity: COMBAT.pity,
         gachaPulls: recruitClaims, trialDraws: COMBAT.trialDraws, daily: COMBAT.daily
       };
@@ -184,19 +214,24 @@
       if (!d) return;
       COMBAT.score = d.score || 0; COMBAT.gold = d.gold || 0;
       COMBAT.weapons = Array.isArray(d.weapons) ? d.weapons : ['sword'];
-      COMBAT.characters = Array.isArray(d.characters) ? d.characters.slice() : ['lyra', 'kael'];
+      COMBAT.characters = Array.isArray(d.characters) ? d.characters.slice() : ['lyra', 'kael', 'mira', 'dorian', 'vex', 'nyx', 'orin', 'ione'];
       /* starter characters are free: make sure an older save can still swap */
       if (typeof CHARACTERS !== 'undefined') {
         CHARACTERS.forEach(function (c) { if (c.scoreReq <= 0 && COMBAT.characters.indexOf(c.id) < 0) COMBAT.characters.push(c.id); });
       }
       COMBAT.skins = Array.isArray(d.skins) ? d.skins : ['default'];
-      COMBAT.weapon = WPN[d.weapon] ? d.weapon : 'sword';
+      /* weapons are bound to characters now, so the saved character wins over
+         the saved weapon: an older save may carry a mismatched pair */
+      COMBAT.weapon = 'sword';
       COMBAT.character = CHR[d.character] ? d.character : 'lyra';
       /* an older save has no `met` list: assume only the character they are
          actually playing has been taken control of, so upgrading does not
          silently spawn a second body next to them */
       COMBAT.metRoster = Array.isArray(d.met) ? d.met.filter(function (id) { return !!CHR[id]; }) : [COMBAT.character];
       if (COMBAT.metRoster.indexOf(COMBAT.character) < 0) COMBAT.metRoster.push(COMBAT.character);
+      COMBAT.maxHp = Math.max(40, Number(d.maxHp) || 100);
+      COMBAT.hp = Math.min(COMBAT.maxHp, Math.max(1, Number(d.hp) || COMBAT.maxHp));
+      COMBAT.squad = (d.squad === 0 || d.squad === 1) ? d.squad : 0;
       COMBAT.skin = SKN[d.skin] ? d.skin : 'default';
       COMBAT.kills = d.kills || 0;
       COMBAT.crystals = Math.max(0, Number(d.crystals) || 0);
@@ -270,6 +305,7 @@
         SFX.hit();
         screenPunch(isSkill ? 2.2 : 1);
         COMBAT.burstCharge = Math.min(3, (COMBAT.burstCharge || 0) + 1);
+        if (!attackType || attackType === 'light' || attackType === 'heavy' || attackType === 'charged' || attackType === 'finisher') gainUltimate(ULT_RULES.hitGain);
         syncBurstMeter();
         const s = COMBAT_RULES.hitScore + (combo || 0);
         const g = COMBAT_RULES.hitGold;
@@ -284,10 +320,21 @@
         }
       },
       onReaction: function (info) { showBondReaction(info); },
+      onWard: function (seconds) {
+        floatScreenText('◈ WARD ' + seconds.toFixed(1) + 's · -' + Math.round((1 - WARD_SOAK) * 100) + '% DMG',
+          innerWidth * 0.5, innerHeight * 0.62, 'perfect');
+        syncBurstMeter();
+      },
+      onLeech: function (amount) {
+        /* Drain now pays into the health pool it was always supposed to feed. */
+        healPlayer(Math.max(1, Math.round(amount * 0.35)), true);
+        floatScreenText('+♥ ' + Math.max(1, Math.round(amount * 0.35)), innerWidth * 0.5, innerHeight * 0.58);
+      },
       onKill: function (enemy) {
         SFX.kill();
         screenPunch(2.6);
         COMBAT.kills++;
+        gainUltimate(ULT_RULES.killGain);
         addScore(enemy.type.score); addGold(enemy.type.gold);
         toast('⚔ ' + enemy.type.name + ' defeated! <b>+' + enemy.type.score + ' XP</b> · <b>+' + enemy.type.gold + ' gold</b>', 1800);
         floatReward('+' + enemy.type.score + '  +' + enemy.type.gold + 'g', enemy.group.position, true);
@@ -309,14 +356,14 @@
         saveCombat();
         updateCombatHUD();
       },
-      onHurt: function (enemy) {
-        if (COMBAT.hurtCd > 0) return;
-        COMBAT.hurtCd = 1.0;
-        SFX.hurt();
-        const el = $('hurtFlash'); if (el) { el.style.opacity = '1'; setTimeout(() => { el.style.opacity = '0'; }, 260); }
+      /* The world reports the attacker's own damage now, so a sentinel hurts
+         more than a gelatonoid without any table on this side. */
+      onHurt: function (enemy, dmg) {
+        damagePlayer(dmg || (enemy && enemy.type && enemy.type.damage) || 12, enemy);
       }
     });
-    WORLD.equipWeapon(COMBAT.weapon);
+    bindCharacterWeapon();
+    syncHpMeter();
     WORLD.applyCharacterLook(COMBAT.character, COMBAT.skin);
     syncParty();
     /* Combat is ON by default — a fresh player pressing J used to get nothing
@@ -467,14 +514,16 @@
     const bh = $('bigHint'); if (!bh) return;
     bh.className = 'bh show s3 done';
     bh.querySelector('.bhStep').textContent = '\ud83c\udf89 ' + bi('TRAINING COMPLETE', '新手教學完成');
-    bh.querySelector('.bhText').textContent = bi('YOU CAN READ A BOND', '你已經識睇化學鍵');
+    bh.querySelector('.bhText').textContent = bi('NEXT: THE SALT CHEST', '下一站：SALT CHEST');
     bh.querySelector('.bhSub').innerHTML = bi(
-      'Element types → electron behaviour → bond name → electron pairs.<br>That is every question in this game. Open a dot-and-cross chest next.',
-      '元素種類 → 電子行為 → 鍵名 → 電子對。<br>全遊戲每一條題目都係呢條路。下一步去開 dot-and-cross 寶箱。');
-    const keys = bh.querySelector('.bhKeys'); if (keys) keys.innerHTML = '';
+      'The Ion Sage has sent you to Saltwatch Post, south-west. Follow the green beam and white arrow; at the chest, press E to draw NaCl.',
+      'Ion Sage 叫你去西南面 Saltwatch Post。跟綠色光柱同白色箭咀行；到 Salt Chest 旁邊按 E 畫 NaCl。');
+    const keys = bh.querySelector('.bhKeys'); if (keys) keys.innerHTML = '<kbd>' + (WORLD.isTouchMode() ? 'WALK' : 'W') + '</kbd><kbd>E</kbd>';
     tutProgress(1); tutLive('');
     SFX.unlock();
-    tutCelebrate = performance.now() + 6400;
+    /* Handoff from controls to story: name the destination and both
+       navigational aids, and stay up long enough to be read. */
+    tutCelebrate = performance.now() + 10000;
     try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { }
   }
   function formatTrialTime(sec) {
@@ -595,61 +644,126 @@
     if (!data) return; const el = document.createElement('div'); el.className = 'bondReaction ' + family; el.innerHTML = (isZh() ? data.zh : data.title) + '<small>' + (isZh() ? data.subZh : data.sub) + '</small>'; document.body.appendChild(el); if (window.SFX) SFX.correct(); setTimeout(function () { el.remove(); }, 950);
   }
   function syncBurstMeter() {
-    const charge = Math.max(0, Math.min(3, COMBAT.burstCharge || 0)); const fill = $('skillFill'); if (fill) fill.style.width = (charge / 3 * 100) + '%'; const label = document.querySelector('.skillLabel');
-    if (label) {
-      const C = CHR[COMBAT.character];
-      const EL = (typeof ELEMENTS !== 'undefined') && C && ELEMENTS[C.element];
-      const nm = EL ? EL.name.split(' ')[0].toUpperCase() : 'BURST';
-      label.textContent = bi(nm + ' (K) ' + charge + '/3', (EL ? EL.name : '爆發') + ' (K) ' + charge + '/3');
+    const kit = KIT[COMBAT.character] || KIT.lyra;
+    const charge = Math.max(0, Math.min(3, COMBAT.burstCharge || 0));
+    const cooling = COMBAT.skillCd > 0;
+    const fill = $('skillFill');
+    if (fill) fill.style.width = (cooling ? Math.max(0, 1 - COMBAT.skillCd / kit.small.cooldown) : charge / 3) * 100 + '%';
+    const label = document.querySelector('.skillLabel');
+    if (label) label.textContent = 'K · ' + kit.small.name + (cooling ? ' · ' + COMBAT.skillCd.toFixed(1) + 's' : charge >= 3 ? ' · EMPOWERED' : ' · ' + charge + '/3');
+    const meter = $('skillMeter');
+    if (meter) {
+      meter.classList.toggle('ready', !cooling && charge >= 3);
+      meter.title = kit.small.desc + ' Cooldown: ' + kit.small.cooldown + ' s.';
     }
+    const uf = $('ultFill');
+    const ready = (COMBAT.ultCharge || 0) >= ULT_RULES.max;
+    if (uf) uf.style.width = Math.min(100, COMBAT.ultCharge || 0) + '%';
+    const ul = $('ultLabel');
+    if (ul) ul.textContent = 'R · ' + kit.ult.name + ' · ' + (ready ? 'READY' : Math.floor(COMBAT.ultCharge || 0) + '/100');
+    const um = $('ultMeter');
+    if (um) {
+      um.classList.toggle('ready', ready);
+      um.title = kit.ult.desc + (ready ? ' Ready — press R.' : ' Earn energy from hits, defeats and K casts.');
+    }
+    const ub = $('ultBtn');
+    if (ub) { ub.disabled = !ready; ub.setAttribute('aria-label', ready ? 'Ultimate ready' : 'Ultimate charging'); }
   }
 
-  /* Perform a player attack. combo advances within a short window. */
-  function playerAttack(mode) {
-    if (!started || paused || state !== STATE.WORLD || !WORLD.combatState.enabled) return;
-    let attackType = mode === true ? 'burst' : (typeof mode === 'string' ? mode : 'light');
-    const comboIndex = COMBAT.lightStep || 0;
-    if (attackType === 'light' && comboIndex >= 3) attackType = 'finisher';
-    const now = performance.now() / 1000; const w = WPN[COMBAT.weapon];
-    if (now - COMBAT.lastHit > COMBAT_RULES.comboWindow) { COMBAT.combo = 0; COMBAT.lightStep = 0; }
-    if (attackType === 'burst') {
-      if (COMBAT.skillCd > 0) { toast(bi('Skill recharging — ' + COMBAT.skillCd.toFixed(1) + 's', '技能冷卻中 — ' + COMBAT.skillCd.toFixed(1) + ' 秒')); return; }
+  function gainUltimate(amount) {
+    const before = COMBAT.ultCharge || 0;
+    COMBAT.ultCharge = Math.min(ULT_RULES.max, before + amount);
+    if (before < ULT_RULES.max && COMBAT.ultCharge >= ULT_RULES.max) {
+      toast('✦ ULTIMATE READY — press <b>R</b>', 1700);
+      SFX.unlock();
     }
-    const minGap = attackType === 'heavy' ? 0.82
-      : attackType === 'charged' ? 0.95
-      : attackType === 'burst' ? 0.25
-      : attackType === 'finisher' ? Math.max(0.26, w.rate * 1.1)
-      : w.rate;
-    if (now - COMBAT.lastHit < minGap) return;
-    const comboStep = (attackType === 'light' || attackType === 'finisher') ? Math.min(2, comboIndex) : 0;
-    /* A skill always fires. Charging 3 hits makes it full power; casting early
-       still works at reduced power, so pressing K never feels like nothing. */
-    const charge = Math.max(0, Math.min(3, COMBAT.burstCharge || 0));
-    const power = attackType === 'burst' ? (charge >= 3 ? 1 : 0.42 + charge * 0.16) : 1;
-    if (!WORLD.performAttack(w, comboStep, attackType, updateAttackCombo, power)) return;
-    if (attackType === 'light' || attackType === 'finisher') {
-      COMBAT.lightStep = (comboIndex + 1) % 4;
-      SFX.swing();
-      if (attackType === 'finisher') { SFX.hit(); toast(bi('Combo finisher — big hit', '連段終結 — 重擊'), 650); }
-    }
-    else if (attackType === 'heavy') { SFX.hit(); toast(bi('Charged heavy — brace impact', '蓄力重擊 — 準備命中'), 700); }
-    else if (attackType === 'charged') { SFX.hit(); toast(bi('Charged slam — ground shatter', '蓄力猛擊 — 震裂地面'), 800); }
-    else {
-      const C = CHR[COMBAT.character];
-      const EL = (typeof ELEMENTS !== 'undefined') && C && ELEMENTS[C.element];
-      COMBAT.burstCharge = charge >= 3 ? 0 : charge;
-      COMBAT.skillCd = 1.2; syncBurstMeter(); SFX.skill();
-      showBanner((EL ? EL.name : 'BURST BOND').toUpperCase(), bi(EL ? C.name + ' releases ' + EL.en : '3-hit charge released', EL ? C.name + ' 施放' + EL.zh : '3 次命中充能已釋放'));
-      screenPunch(2.8, EL ? EL.color : null);
-    }
-    COMBAT.lastHit = now;
+    syncBurstMeter();
   }
+
+  /* K = the active character's own small skill. No element fallback is used. */
+  function playerAttack(mode) {
+    if (!started || paused || state !== STATE.WORLD || !WORLD.combatState.enabled) return false;
+    if (mode === 'ult') return castUltimate();
+    const attackType = mode === true ? 'burst' : (typeof mode === 'string' ? mode : 'light');
+    if (attackType === 'burst') return castSmallSkill();
+    const comboIndex = COMBAT.lightStep || 0;
+    const type = attackType === 'light' && comboIndex >= 3 ? 'finisher' : attackType;
+    const now = performance.now() / 1000, w = WPN[COMBAT.weapon];
+    if (now - COMBAT.lastHit > COMBAT_RULES.comboWindow) { COMBAT.combo = 0; COMBAT.lightStep = 0; }
+    const minGap = type === 'heavy' ? 0.82 : type === 'charged' ? 0.95 : type === 'finisher' ? Math.max(0.26, w.rate * 1.1) : w.rate;
+    if (now - COMBAT.lastHit < minGap) return false;
+    const comboStep = (type === 'light' || type === 'finisher') ? Math.min(2, comboIndex) : 0;
+    if (!WORLD.performAttack(w, comboStep, type, updateAttackCombo, 1)) return false;
+    if (type === 'light' || type === 'finisher') {
+      COMBAT.lightStep = (comboIndex + 1) % 4; SFX.swing();
+      if (type === 'finisher') toast('Combo finisher — big hit', 650);
+    } else SFX.hit();
+    COMBAT.lastHit = now;
+    return true;
+  }
+
+  function castSmallSkill() {
+    const now = performance.now() / 1000;
+    const kit = KIT[COMBAT.character] || KIT.lyra, def = kit.small;
+    if (COMBAT.skillCd > 0) { toast(def.name + ' recharging · ' + COMBAT.skillCd.toFixed(1) + 's', 800); return false; }
+    if (now - COMBAT.lastHit < 0.16) return false;
+    const charge = Math.min(3, COMBAT.burstCharge || 0);
+    const power = charge >= 3 ? 1.35 : 1;
+    if (!WORLD.performSkill(def, false, power)) {
+      /* performSkill refuses while another cast animation still owns the
+         body. Failing silently made K look broken right after an ultimate,
+         so say what is happening instead. */
+      toast('Still casting — ' + def.name + ' is queued in a moment', 700);
+      return false;
+    }
+    COMBAT.skillCd = def.cooldown;
+    COMBAT.burstCharge = 0;
+    COMBAT.lastHit = now;
+    /* Kits that declare `heal` restore the health pool; the bigger the field,
+       the bigger the mend. No extra resource bar: the HP bar is the resource. */
+    if (def.heal) healPlayer(def.heal);
+    gainUltimate(ULT_RULES.skillGain);
+    SFX.skill();
+    showBanner(def.name.toUpperCase(), 'K · ' + CHR[COMBAT.character].name + ' · ' + def.desc);
+    screenPunch(1.6, def.color);
+    return true;
+  }
+
+  function castUltimate() {
+    const now = performance.now() / 1000, kit = KIT[COMBAT.character] || KIT.lyra;
+    if ((COMBAT.ultCharge || 0) < ULT_RULES.max) {
+      toast('Ultimate locked · ' + Math.floor(COMBAT.ultCharge || 0) + '/100 energy. Hit enemies and cast K to charge.', 1300);
+      return false;
+    }
+    if (!WORLD.performSkill(kit.ult, true, 1)) {
+      /* Same silent-failure trap as K: performSkill refuses while the
+         previous cast animation still owns the body. */
+      toast('Still casting — ' + kit.ult.name + ' is queued in a moment', 700);
+      return false;
+    }
+    COMBAT.ultCharge = 0;
+    COMBAT.lastHit = now;
+    if (kit.ult.heal) healPlayer(kit.ult.heal);
+    SFX.perfect();
+    showBanner(kit.ult.name.toUpperCase(), 'ULTIMATE · ' + CHR[COMBAT.character].name);
+    screenPunch(3.0, kit.ult.color);
+    syncBurstMeter();
+    return true;
+  }
+
   function updateAttackCombo(res) {
     if (res.hit) { COMBAT.combo = Math.min(COMBAT_RULES.comboCap, COMBAT.combo + 1); COMBAT.comboTimer = performance.now() / 1000 + COMBAT_RULES.comboWindow; const cb = $('comboBadge'); if (cb) { cb.textContent = COMBAT.combo + ' HIT COMBO'; cb.classList.add('show'); clearTimeout(COMBAT._comboHide); COMBAT._comboHide = setTimeout(() => cb.classList.remove('show'), 1300); } }
   }
   function tickCombat(dt) {
     if (COMBAT.skillCd > 0) COMBAT.skillCd = Math.max(0, COMBAT.skillCd - dt);
     if (COMBAT.hurtCd > 0) COMBAT.hurtCd = Math.max(0, COMBAT.hurtCd - dt);
+    /* Out-of-combat regeneration. The delay is what makes retreat a decision
+       rather than a free reset: you have to actually get clear first. */
+    quietT += dt;
+    if (quietT > REGEN_DELAY && COMBAT.hp < COMBAT.maxHp && !COMBAT._down) {
+      COMBAT.hp = Math.min(COMBAT.maxHp, COMBAT.hp + REGEN_RATE * dt);
+      syncHpMeter();
+    }
     syncBurstMeter();
   }
 
@@ -703,6 +817,8 @@
         weapon: COMBAT.weapon, character: COMBAT.character, skin: COMBAT.skin, kills: COMBAT.kills,
         crystals: COMBAT.crystals, spentCrystals: COMBAT.spentCrystals,
         met: COMBAT.metRoster.slice(),
+        hp: COMBAT.hp, maxHp: COMBAT.maxHp,
+        squad: COMBAT.squad,
         streak: COMBAT.streak, bestStreak: COMBAT.bestStreak, pity: COMBAT.pity,
         gachaPulls: recruitClaims, trialDraws: COMBAT.trialDraws, daily: COMBAT.daily
       }
@@ -734,6 +850,8 @@
       COMBAT.character = CHR[c.character] ? c.character : 'lyra';
       COMBAT.metRoster = Array.isArray(c.met) ? c.met.filter(function (id) { return !!CHR[id]; }) : [COMBAT.character];
       if (COMBAT.metRoster.indexOf(COMBAT.character) < 0) COMBAT.metRoster.push(COMBAT.character);
+      COMBAT.maxHp = Math.max(40, Number(c.maxHp) || 100);
+      COMBAT.hp = Math.min(COMBAT.maxHp, Math.max(1, Number(c.hp) || COMBAT.maxHp));
       COMBAT.skin = SKN[c.skin] ? c.skin : 'default';
       COMBAT.crystals = Math.max(0, Number(c.crystals) || 0);
       COMBAT.spentCrystals = Math.max(0, Number(c.spentCrystals) || 0);
@@ -743,7 +861,7 @@
       COMBAT.trialDraws = Math.max(0, Number(c.trialDraws) || 0);
       if (Number.isFinite(Number(c.gachaPulls))) recruitClaims = Math.max(0, Number(c.gachaPulls));
       if (c.daily && typeof c.daily === 'object') COMBAT.daily = { date: String(c.daily.date || ''), answers: Array.isArray(c.daily.answers) ? c.daily.answers.slice(0, 3) : [], done: !!c.daily.done };
-      WORLD.equipWeapon(COMBAT.weapon);
+      bindCharacterWeapon();
       WORLD.applyCharacterLook(COMBAT.character, COMBAT.skin);
       saveCombat();
       updateCombatHUD();
@@ -881,7 +999,7 @@
       const st = (window.Story && t.main) ? window.Story.forNode(t.id) : null;
       $('qpTag').textContent = st ? window.Story.chapterLabel(t.id) : (t.main ? 'CURRENT OBJECTIVE' : 'SIDE QUEST');
       $('qpName').textContent = st ? (st.client + ' · ' + nodeTitle(t)) : nodeTitle(t);
-      $('qpDesc').textContent = st ? (st.objective + ' Press E when you arrive.')
+      $('qpDesc').textContent = st ? (st.objective.replace(/[.\s]+$/,'') + '. Follow the beam and arrow. Press E when you arrive.')
                                    : (nodeDesc(t) + ' Press E when you arrive.');
       $('qpDist').textContent = Math.round(dist) + ' m away';
       $('qpBear').textContent = '· ' + bearingText(dx, dz);
@@ -896,9 +1014,19 @@
       } else if (lock.locked) {
         $('qpStep').textContent = 'Locked: complete ' + lock.need + ' questions to unlock (you have ' + correctCount + ').';
       } else if (dist <= (t.ir || 3.6)) {
-        $('qpStep').textContent = 'You\'ve arrived — press E to ' +
-          (t.type === 'npc' ? 'answer questions' : t.type === 'chest' ? 'open the chest'
-            : t.type === 'guild' ? 'browse quests' : t.type === 'shop' ? 'open the shop' : 'collect the shard') + '.';
+        /* Naming the actual steps here is what stops a player walking into an
+           ionic board, pressing Check, and being marked wrong for brackets
+           they never knew were required. */
+        const dq = t.dc ? DC[t.dc] : null;
+        if (dq) {
+          $('qpStep').textContent = dq.type === 'ionic'
+            ? 'You\'ve arrived — press E. Then: 1 fill every pair · 2 wrap each ion in [ ] · 3 give each ion its charge.'
+            : 'You\'ve arrived — press E. Then fill every electron pair, then press Check.';
+        } else {
+          $('qpStep').textContent = 'You\'ve arrived — press E to ' +
+            (t.type === 'npc' ? 'answer questions' : t.type === 'chest' ? 'open the chest'
+              : t.type === 'guild' ? 'browse quests' : t.type === 'shop' ? 'open the shop' : 'collect the shard') + '.';
+        }
       } else {
         $('qpStep').textContent = 'Follow the white arrow ' + bearingText(dx, dz) + ' for ' + Math.round(dist) + ' m, or press M for the big map.';
       }
@@ -921,11 +1049,109 @@
     renderQuestPanel();
   }
 
+  /* ============================================================
+     HEALTH POOL
+     The player now has something to lose. Three rules keep it fair:
+       1. A short invulnerability window (HURT_IFRAME) after any hit, so ten
+          enemies landing at once cannot delete the whole bar in one frame.
+       2. A ward halves incoming damage instead of making it zero. The old
+          full immunity made Ione's field pointless once a health bar existed.
+       3. Out-of-combat regeneration, slow, so a player who retreats can come
+          back without hunting for a heal. It stops the moment anything hits.
+     ============================================================ */
+  /* The grace window has to be shorter than one enemy swing, or a whole band
+     lands a single combined hit per second and the pack stops feeling like a
+     pack. 0.34 s still prevents six simultaneous hits from deleting the bar in
+     one frame, while letting a committed fight actually cost something. */
+  const HURT_IFRAME = 0.34;      /* seconds of grace after each hit */
+  const REGEN_DELAY = 6.5;       /* quiet seconds before the bar climbs */
+  const REGEN_RATE = 2.4;        /* hp per second once it does */
+  const WARD_SOAK = 0.5;         /* damage multiplier while warded */
+  let quietT = 0;                /* seconds since the last damage taken */
+
+  function syncHpMeter(flash) {
+    const m = $('hpMeter'), f = $('hpFill'), n = $('hpNum'), l = $('hpLabel');
+    if (!m || !f) return;
+    const pct = Math.max(0, Math.min(1, COMBAT.hp / COMBAT.maxHp));
+    f.style.width = (pct * 100).toFixed(1) + '%';
+    if (n) n.textContent = Math.ceil(COMBAT.hp) + ' / ' + COMBAT.maxHp;
+    if (l) l.textContent = pct <= 0.3 ? 'CRITICAL' : 'HP';
+    m.classList.toggle('low', pct <= 0.3);
+    if (flash === 'hurt') {
+      m.classList.add('hurt'); clearTimeout(COMBAT._hpFlash);
+      COMBAT._hpFlash = setTimeout(function () { m.classList.remove('hurt'); }, 220);
+    } else if (flash === 'heal') {
+      m.classList.add('healed'); clearTimeout(COMBAT._hpHeal);
+      COMBAT._hpHeal = setTimeout(function () { m.classList.remove('healed'); }, 420);
+    }
+  }
+
+  /* Returns the damage actually taken, so callers can decide whether to show a
+     number. `raw` is the attacker's damage before the ward. */
+  function damagePlayer(raw, source) {
+    /* Grace window keyed to the clock, not to the frame loop: a throttled tab
+       (or a headless capture) used to leave the old frame-based cooldown stuck
+       on, which silently ate every hit after the first. */
+    const nowT = performance.now() / 1000;
+    if (COMBAT.hurtUntil && nowT < COMBAT.hurtUntil) return 0;
+    /* wardTime is a getter on the world export, not a method. */
+    let wardLeft = 0;
+    try { wardLeft = Number(WORLD.wardTime) || 0; } catch (e) { wardLeft = 0; }
+    const warded = wardLeft > 0;
+    const dmg = Math.max(1, Math.round(raw * (warded ? WARD_SOAK : 1)));
+    COMBAT.hurtUntil = nowT + HURT_IFRAME;
+    quietT = 0;
+    COMBAT.hp = Math.max(0, COMBAT.hp - dmg);
+    COMBAT.combo = 0;
+    COMBAT.comboTimer = 0;
+    syncHpMeter('hurt');
+    SFX.hurt();
+    const el = $('hurtFlash');
+    if (el) { el.style.opacity = '1'; setTimeout(function () { el.style.opacity = '0'; }, 240); }
+    screenPunch(2.0 + Math.min(2.4, dmg * 0.10));
+    floatScreenText('-' + dmg + (warded ? ' ◈' : ''), innerWidth * 0.5, innerHeight * 0.55, 'hurt');
+    if (COMBAT.hp <= 0) onPlayerDown(source);
+    return dmg;
+  }
+
+  function healPlayer(amount, silent) {
+    if (!amount || amount <= 0) return 0;
+    const before = COMBAT.hp;
+    COMBAT.hp = Math.min(COMBAT.maxHp, COMBAT.hp + amount);
+    const gained = Math.round(COMBAT.hp - before);
+    if (gained <= 0) return 0;
+    syncHpMeter('heal');
+    if (!silent) floatScreenText('+' + gained + ' HP', innerWidth * 0.5, innerHeight * 0.60, 'perfect');
+    return gained;
+  }
+
+  /* Losing is a setback, not a punishment: the player wakes in Windvale with a
+     full bar, keeps every point of chemistry progress, and is told why. */
+  function onPlayerDown(source) {
+    if (COMBAT._down) return;
+    COMBAT._down = true;
+    COMBAT.hp = Math.ceil(COMBAT.maxHp * 0.55);
+    syncHpMeter('heal');
+    showBanner('OVERWHELMED', bi('The lattice pulls you back to Windvale. Your progress is safe — the field is not.', '晶格把你拉回風谷。進度全部保留，只是這片戰場守不住。'));
+    toast(bi('⚑ You were overwhelmed — respawned in Windvale. Every chemistry answer is still saved.', '⚑ 你被擊倒了 —— 已在風谷重生。所有化學答題紀錄都保留。'), 3200);
+    logEvent({ type: 'player_down', by: (source && source.type && source.type.id) || 'boss' });
+    try { if (WORLD.teleportTo) WORLD.teleportTo(0, -20); } catch (e) { }
+    try { if (WORLD.addWard) WORLD.addWard(3.0); } catch (e) { }
+    saveCombat();
+    setTimeout(function () { COMBAT._down = false; }, 2200);
+  }
+
   function updateCombatHUD() {
     const sn = $('scoreNum'); if (sn) sn.textContent = COMBAT.score;
     const gn = $('goldNum'); if (gn) gn.textContent = COMBAT.gold;
     const wn = $('weaponName'); if (wn) wn.textContent = (WPN[COMBAT.weapon] || WPN.sword).name;
     const cn = $('charName'); if (cn) cn.textContent = (CHR[COMBAT.character] || CHR.lyra).name;
+    const cr = $('charRole');
+    if (cr) {
+      const me = CHR[COMBAT.character] || CHR.lyra;
+      const roleName = ROLE_LABEL[me.combatRole] || me.combatRole || '';
+      cr.textContent = roleName + ' · ' + squadLabel(COMBAT.squad);
+    }
     const st = $('streakNum'); if (st) st.textContent = COMBAT.streak;
     const sm = $('streakMul'); if (sm) sm.textContent = '×' + rewardMultiplier().toFixed(1);
     const sp = $('streakPill'); if (sp) sp.classList.toggle('hot', COMBAT.streak >= REWARD_RULES.streakAt);
@@ -999,7 +1225,14 @@
     document.body.classList.toggle('lang-zh', isZh());
     const lb = $('langBtn'); if (lb) lb.textContent = isZh() ? '中文' : 'EN';
     document.querySelectorAll('[data-lang-toggle]').forEach(b => { b.textContent = isZh() ? '中文 / EN' : 'EN / 中文'; });
-    const ch = $('controlsHint'); if (ch) ch.textContent = bi('WASD move · LMB 4-hit combo · F heavy / hold = charged slam · Shift dash · K burst · E interact', 'WASD 移動 · 左鍵 4 連擊 · F 重擊（長按=蓄力猛擊）· Shift 衝刺 · K 爆發 · E 互動');
+    const ch = $('controlsHint');
+    if (ch) {
+      const squadView = isZh() ? squadLabel(COMBAT.squad) : squadLabel(COMBAT.squad);
+      ch.textContent = bi(
+        'WASD move · LMB/J attack · F heavy · K skill · R ultimate · Shift dash · E interact · 1–8 character · C cycle · Q squad · H help',
+        'WASD 移動 · 左鍵/J 攻擊 · F 重擊 · K 技能 · R 大招 · Shift 衝刺 · E 互動 · 1–8 角色 · C 循環 · Q 換隊 · H 說明'
+      ) + ' · ' + squadView;
+    }
     syncBurstMeter();
   }
   function toggleLanguage() {
@@ -1028,7 +1261,6 @@
       const eb = $('dcToolbar').querySelector('[data-tool="erase"]');
       if (tb) tb.textContent = '✚ ' + bi('Pair', '電子對');
       if (eb) eb.textContent = '⌫ ' + bi('Erase', '擦除');
-      const bb = $('dcBracketBtn'); if (bb) bb.textContent = '[ ] ' + bi('Brackets', '括號');
       renderDC();
     }
     if (dailyOpen) renderDaily();
@@ -1948,8 +2180,17 @@ function chemistryDiagram(c, kind) {
     $('chapterKicker').textContent = ch.sub;
     $('chapterTitle').textContent = ch.title;
     $('chapterLine').textContent = ch.line;
+    let nextLine = $('chapterNext');
+    if (!nextLine) {
+      nextLine = document.createElement('div');
+      nextLine.id = 'chapterNext'; nextLine.className = 'chapterNext';
+      el.appendChild(nextLine);
+    }
+    nextLine.textContent = ch.next ? '\u2192 ' + ch.next : '';
+    nextLine.style.display = ch.next ? '' : 'none';
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    setTimeout(function () { el.classList.remove('show'); }, 5200);
+    /* A route instruction needs time to be read, not a five-second lore flash. */
+    setTimeout(function () { el.classList.remove('show'); }, 8200);
   }
 
   function finishDialog() {
@@ -1990,7 +2231,9 @@ function chemistryDiagram(c, kind) {
         '</b><span>' +
         bi('formula → element types → electron behaviour → bond type → lone / bond pairs',
            '化學式 → 元素類型 → 電子行為 → 鍵型 → 孤對 / 鍵對') +
-        '</span></div>' +
+        '</span>' +
+        (dlg.story && dlg.story.handoff ? '<span class="recapNext">' + dlg.story.handoff + '</span>' : '') +
+        '</div>' +
       '<div class="recapProgress">' + bi('Main progress: ' + mainDone() + ' / ' + MAIN_TOTAL, '主線進度：' + mainDone() + ' / ' + MAIN_TOTAL) + '</div>';
     $('dialogHintBtn').style.display = 'none';
     /* The recap is the one screen a student photographs for revision, so it gets
@@ -2078,23 +2321,13 @@ function chemistryDiagram(c, kind) {
     $('dcToolbar').className = 'dcToolbar' + (q.type === 'ionic' ? ' ionic' : '');
     $('dcToolbar').innerHTML =
       '<button class="toolBtn active" data-tool="pair">✚ ' + bi('Pair', '電子對') + '</button>' +
-      '<button class="toolBtn" data-tool="erase">⌫ ' + bi('Erase', '擦除') + '</button>' +
-      '<span class="toolSep"></span>' +
-      '<button class="toolBtn ionOnly" id="dcBracketBtn">[ ] ' + bi('Brackets', '括號') + '</button>';
+      '<button class="toolBtn" data-tool="erase">⌫ ' + bi('Erase', '擦除') + '</button>';
     $('dcToolbar').querySelectorAll('[data-tool]').forEach(b => {
       b.addEventListener('click', () => {
         dcq.tool = b.dataset.tool;
         $('dcToolbar').querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('active', x === b));
       });
     });
-    const bb = $('dcBracketBtn');
-    if (bb) bb.addEventListener('click', () => {
-      if (dcq.solved) return;
-      dcq.bracket = !dcq.bracket;
-      bb.classList.toggle('active', dcq.bracket);
-      renderDC();
-    });
-
     setState(STATE.DOTCROSS);
     openModal('dotcrossModal');
     renderDC();
@@ -2317,23 +2550,58 @@ function chemistryDiagram(c, kind) {
     if (q.type === 'ionic') {
       const need2 = atoms.some(a => Math.abs(a.charge) === 2);
       const list = need2 ? [0, 1, -1, 2, -2] : [0, 1, -1];
-      extra = '<div class="dcCharges">' +
+      const st = dcState();
+      const allPairs = st.total > 0 && st.filled === st.total;
+      /* The brackets used to hide in the toolbar and the charge buttons were
+         unlabelled, so players pressed Check without them and were marked
+         wrong. Both now sit in one numbered strip under the diagram, in the
+         order they must be done. */
+      var ionStrip = '<div class="dcIonic">' +
+        '<div class="dcIonStep' + (allPairs ? ' done' : ' doing') + '">' +
+          '<span class="dcIonNum">' + (allPairs ? '✓' : '1') + '</span>' +
+          '<div class="dcIonBody"><b>' + bi('Fill every electron pair slot', '填滿每個電子對') + '</b>' +
+          '<p>' + bi('Press a dashed circle once to place a whole pair. One dot + one cross in every bond.',
+                     '點一下虚線圓圈就會放入整對電子；每個鍵都是一 dot 加一 cross。') + '</p></div>' +
+          '<span class="dcIonCount">' + st.filled + ' / ' + st.total + '</span>' +
+        '</div>' +
+        '<div class="dcIonStep' + (st.bracket ? ' done' : (allPairs ? ' doing' : ' todo')) + '">' +
+          '<span class="dcIonNum">' + (st.bracket ? '✓' : '2') + '</span>' +
+          '<div class="dcIonBody"><b>' + bi('Wrap each ion in square brackets', '用 [ ] 包住每個 ion') + '</b>' +
+          '<p>' + bi('Brackets show which electrons belong to which ion. One press covers every ion; press again to remove.',
+                     '括號表示哪些電子屬於哪個 ion。按一次包完所有 ion，再按一次取消。') + '</p></div>' +
+          '<button class="dcIonBtn' + (st.bracket ? ' on' : '') + '" id="dcBracketBtn"' + ((!allPairs && !st.bracket) ? ' disabled' : '') + '>[ ] ' +
+            bi(st.bracket ? 'Remove brackets' : 'Add brackets', st.bracket ? '取消括號' : '加括號') + '</button>' +
+        '</div>' +
+        '<div class="dcIonStep dcIonCharge' + (st.chargesOk ? ' done' : (allPairs && st.bracket ? ' doing' : ' todo')) + '">' +
+          '<span class="dcIonNum">' + (st.chargesOk ? '✓' : '3') + '</span>' +
+          '<div class="dcIonBody"><b>' + bi('Give every ion its charge', '每個 ion 都要寫電荷') + '</b>' +
+          '<p>' + bi('A metal loses electrons, so it becomes positive. A non-metal gains them, so it becomes negative. Press one button per ion.',
+                     '金屬失電子，所以帶正電；非金屬得電子，所以帶負電。每個 ion 按一個。') + '</p></div>' +
+        '<div class="dcCharges' + (((allPairs && st.bracket) || st.chargesOk) ? '' : ' dcLocked') + '">' +
         atoms.map((a, i) =>
-          '<div class="dcChRow"><span class="dcChLab">' + a.sym + ' charge</span>' +
+          '<div class="dcChRow' + ((dcq.charges[i] || 0) === a.charge ? ' ok' : '') + '">' +
+          '<span class="dcChLab">' + a.sym + '</span>' +
           list.map(v =>
-            '<button class="toolBtn dcChBtn' + ((dcq.charges[i] || 0) === v ? ' on' : '') + '" data-ch="' + i + ':' + v + '">' +
+            '<button class="toolBtn dcChBtn' + ((dcq.charges[i] || 0) === v ? ' on' : '') + '"' + ((allPairs && st.bracket) ? '' : ' disabled') + ' data-ch="' + i + ':' + v + '">' +
             (v === 0 ? '0' : v === 1 ? '+' : v === -1 ? '−' : v === 2 ? '2+' : '2−') + '</button>').join('') +
-          '</div>').join('') + '</div>';
+          '</div>').join('') + '</div></div></div>';
+      $('dcIonicWrap').innerHTML = ionStrip;
 
-      // Explain why some ions have no slots around them — the most common point of confusion.
+      // Explain why some ions have no slots around them: the most common confusion.
       const bare = atoms.filter(a => a.lonePairs === 0).map(a => a.sym);
       const withE = atoms.filter(a => a.lonePairs > 0).map(a => a.sym);
       if (bare.length && withE.length) {
-        extra += '<div class="dcNote">' + bare.join(' and ') +
+        extra = '<div class="dcNote">' + bare.join(' and ') +
           ' transferred its original valence electrons. This diagram omits its inner shells. Place electrons only around ' +
           withE.join(' and ') + '.</div>';
       }
     }
+
+    if ($('dcIonicWrap') && q.type !== 'ionic') $('dcIonicWrap').innerHTML = '';
+    /* Ionic boards carry their own three-step strip, so the generic checklist
+       would only repeat it and push the diagram off the screen. */
+    if ($('dcHow')) $('dcHow').style.display = q.type === 'ionic' ? 'none' : '';
+    if ($('dcLegend')) $('dcLegend').style.display = q.type === 'ionic' ? 'none' : '';
     $('dcStage').innerHTML = svg + extra;
 
     $('dcStage').querySelectorAll('.slot').forEach(el => {
@@ -2353,7 +2621,16 @@ function chemistryDiagram(c, kind) {
         placeElectron(true);
       });
     });
-    $('dcStage').querySelectorAll('[data-ch]').forEach(b => {
+    const bbNow = $('dcBracketBtn');
+    if (bbNow) bbNow.addEventListener('click', () => {
+      if (dcq.solved) return;
+      dcq.bracket = !dcq.bracket;
+      renderDC();
+    });
+    /* The charge buttons live in the step-3 card, not in the diagram, so
+       binding on #dcStage left them inert: pressing + did nothing and Check
+       kept reporting a wrong charge. Bind inside the whole modal instead. */
+    $('dotcrossModal').querySelectorAll('[data-ch]').forEach(b => {
       b.addEventListener('click', () => {
         if (dcq.solved) return;
         const parts = b.dataset.ch.split(':');
@@ -2503,13 +2780,15 @@ function chemistryDiagram(c, kind) {
       if (perfect) {
         bonus = awardPerfectChallenge();
         SFX.perfect();
-        showPerfectBond(bi('Diagram clean on the first check · bonus secured', '第一次檢查即完全正確 · 完美獎勵已取得'));
+        /* The full-screen PERFECT BOND banner landed on top of the brackets and
+           charge rows, so the player could not read the diagram they had just
+           finished. The result card below carries the label instead. */
       } else {
         SFX.correct();
       }
       answerJuice($('dcCheckBtn'), stepReward, perfect);
       fb.innerHTML = '<div class="fbBanner ok' + (perfect ? ' perfectResult' : '') + '"><span class="fbIcon">✓</span><div>' +
-        '<b>' + bi('Bond diagram complete!', 'Dot-and-cross 圖完成！') + '</b>' +
+        '<b>' + (perfect ? bi('\u2605 PERFECT BOND \u00b7 clean on the first check', '\u2605 \u5b8c\u7f8e\u9023\u7d50 \u00b7 \u7b2c\u4e00\u6b21\u5373\u5168\u5c0d') : bi('Bond diagram complete!', 'Dot-and-cross \u5716\u5b8c\u6210\uff01')) + '</b>' +
         '<em>' + textOf(q.hint) + '</em>' +
         '<div class="rewardChip">+' + stepReward.xp + ' XP · +' + stepReward.gold + ' gold' + (stepReward.streak >= REWARD_RULES.streakAt ? ' · STREAK ×' + stepReward.mult.toFixed(1) : '') + '</div>' +
         (bonus ? '<div class="rewardChip perfect">+' + bonus.xp + ' XP · +' + bonus.gold + ' gold · +' + bonus.crystals + ' crystal</div>' : '') +
@@ -2858,7 +3137,7 @@ function chemistryDiagram(c, kind) {
     { sel: '#topbar', title: '\u2464 Every correct answer pays',
       text: 'Correct steps give XP and gold, a clean run pays a PERFECT BOND bonus, and the counter at the top shows how many of the 9 quests you have finished. Spend gold in the Chem Supply Shop (B) on hints and gear.' },
     { sel: '#scorePill', title: '\u2465 Fighting is optional practice',
-      text: 'Left-click chains a 4-hit combo (the 4th is a finisher), hold F and release for a charged slam, Shift dashes, K casts your element burst. C swaps character, 1-7 picks one directly. You never have to fight to finish a chemistry quest.' },
+      text: "Left-click chains a 4-hit combo. Hold F and release for a charged slam. Shift dashes. K casts the active hero small skill. R releases the ultimate when its meter reaches 100. Q cycles owned weapons. C swaps character; 1-7 picks one directly. You never have to fight to finish a chemistry quest." },
     { sel: null, title: '\u2466 Stuck? Press H',
       text: 'H opens the full guide at any time, and it has a button to replay this tour. That is everything \u2014 start walking and the first objective will guide you.' }
   ];
@@ -3713,8 +3992,10 @@ function chemistryDiagram(c, kind) {
         COMBAT.gold -= w.gold; COMBAT.weapons.push(id);
         SFX.unlock(); toast('⚔ Purchased <b>' + w.name + '</b>!');
       }
-      COMBAT.weapon = id; WORLD.equipWeapon(id);
-      toast('Equipped <b>' + w.name + '</b>');
+      /* the purchase unlocks the weapon, but the character keeps the weapon it
+         is bound to: a free swap would contradict the bound-weapon rule */
+      bindCharacterWeapon();
+      toast('Unlocked <b>' + w.name + '</b> — it is bound to ' + ((CHR[COMBAT.character] || {}).name || 'that character'));
       saveCombat(); renderShop(); updateCombatHUD(); return;
     }
     if (act === 'skins') {
@@ -3976,7 +4257,15 @@ function chemistryDiagram(c, kind) {
       rb.disabled = !pool.length;
       rb.textContent = available > 0 ? bi('Open companion draw · ' + available + ' ready', '開啟伙伴抽卡 · ' + available + ' 次') : bi('Open companion draw', '開啟伙伴抽卡');
     }
-    box.innerHTML = CHARACTERS.map(c => {
+    /* The panel is grouped by squad so the four-per-team structure is visible
+       rather than implied. */
+    const size = (typeof PARTY_RULES !== 'undefined' && PARTY_RULES.squadSize) || 4;
+    const groups = [0, 1].map(q => CHARACTERS.filter((c, i) => Math.floor(i / size) === q));
+    box.innerHTML = groups.map((group, q) => '<div class="squadHead' + (COMBAT.squad === q ? ' on' : '') + '">' +
+        '<span>' + squadLabel(q) + '</span>' +
+        '<span class="squadCount">' + group.filter(c => COMBAT.characters.indexOf(c.id) >= 0).length + ' / ' + group.length + '</span>' +
+        (COMBAT.squad === q ? '' : '<button class="squadUse" data-squad="' + q + '">Field this squad</button>') +
+      '</div>' + group.map(c => {
       const owned = COMBAT.characters.indexOf(c.id) >= 0;
       const active = COMBAT.character === c.id;
       const gateOk = COMBAT.score >= c.scoreReq || owned;
@@ -3985,9 +4274,15 @@ function chemistryDiagram(c, kind) {
       return '<div class="charCard' + (active ? ' active' : '') + (owned ? '' : ' locked') + '" data-id="' + c.id + '">' +
         '<div class="charAvatar ca-' + c.id + '" style="--cc:' + hexColor(c.color) + '">' + (c.gender === 'male' ? '♂' : '♀') + '</div>' +
         '<div class="charInfo"><div class="charName">' + c.name + ' <span class="charRarity">' + starText(rarityOf(c)) + '</span></div>' +
-        '<div class="charRole">' + c.role + '</div><div class="charDesc">' + c.desc + '</div></div>' +
+        '<div class="charRole">' + c.role + ' · <b>' + (ROLE_LABEL[c.combatRole] || '') + '</b> · ' + ((WPN[c.weapon] || {}).name || '—') + '</div>' +
+        '<div class="charDesc">' + c.desc + '</div>' +
+        '<div class="charKit">K · ' + ((KIT[c.id] || {}).small ? KIT[c.id].small.name : '—') + ' &nbsp;·&nbsp; R · ' + ((KIT[c.id] || {}).ult ? KIT[c.id].ult.name : '—') + '</div></div>' +
         '<button data-id="' + c.id + '"' + dis + '>' + label + '</button></div>';
-    }).join('');
+    }).join('')).join('');
+    box.querySelectorAll('button[data-squad]').forEach(b => b.addEventListener('click', () => {
+      COMBAT.squad = Number(b.dataset.squad) || 0;
+      saveCombat(); renderCharList(); syncBurstMeter();
+    }));
     box.querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => {
       shopAction(b.dataset.id, 'characters');
       renderCharList();
@@ -4007,7 +4302,7 @@ function chemistryDiagram(c, kind) {
     syncPaused(); WORLD.relock();
   }
   function cycleCharacter() {
-    const owned = COMBAT.characters;
+    const owned = squadMembers(COMBAT.squad).filter(id => COMBAT.characters.indexOf(id) >= 0);
     if (owned.length < 2) { toast('Unlock more characters at the shop or companion draw'); return; }
     const i = owned.indexOf(COMBAT.character);
     const next = owned[(i + 1) % owned.length];
@@ -4021,6 +4316,7 @@ function chemistryDiagram(c, kind) {
     COMBAT.character = id;
     if (COMBAT.metRoster.indexOf(id) < 0) COMBAT.metRoster.push(id);
     COMBAT.lightStep = 0;
+    bindCharacterWeapon();
     WORLD.applyCharacterLook(COMBAT.character, COMBAT.skin);
     syncParty();
     saveCombat(); updateCombatHUD();
@@ -4060,7 +4356,43 @@ function chemistryDiagram(c, kind) {
     if (!PARTY_FOLLOW) { WORLD.setParty([]); return; }
     WORLD.setParty(COMBAT.characters.filter(id => id !== COMBAT.character && COMBAT.metRoster.indexOf(id) >= 0));
   }
+  /* Weapons are bound to characters: the roster is the source of truth, so a
+     switch re-equips whatever that character carries. Q is kept as a read-out
+     key instead of a free swap, because a free swap would let a bow character
+     pick up a sword and contradict the bound-weapon rule. */
+  /* ---------------- squads ---------------- */
+  function squadMembers(index) {
+    const list = COMBAT.characters;
+    const size = (typeof PARTY_RULES !== 'undefined' && PARTY_RULES.squadSize) || 4;
+    return list.slice(index * size, index * size + size);
+  }
+  function squadLabel(index) {
+    return index === 0 ? bi('Squad A', 'A 隊') : bi('Squad B', 'B 隊');
+  }
+  function swapSquad() {
+    const next = COMBAT.squad ? 0 : 1;
+    const members = squadMembers(next);
+    if (!members.length) { toast(bi('Squad B is empty — recruit more companions first.', 'B 隊仍未有成員，先去招募伙伴。'), 1500); return; }
+    COMBAT.squad = next;
+    saveCombat();
+    toast('◈ ' + squadLabel(next) + ' · ' + members.map(id => CHR[id].name).join(' · '), 1700);
+    renderCharList();
+    syncBurstMeter();
+  }
+
   function cycleWeapon() {
+    const c = CHR[COMBAT.character];
+    if (!c || !c.weapon) return;
+    toast('⚔ ' + c.name + ' is bound to <b>' + (WPN[c.weapon] || WPN.sword).name + '</b> · weapons follow the character', 1600);
+  }
+  function bindCharacterWeapon() {
+    const c = CHR[COMBAT.character];
+    const id = c && c.weapon && WPN[c.weapon] ? c.weapon : (WPN[COMBAT.weapon] ? COMBAT.weapon : 'sword');
+    COMBAT.weapon = id;
+    if (COMBAT.weapons.indexOf(id) < 0) COMBAT.weapons.push(id);
+    if (WORLD.equipWeapon) WORLD.equipWeapon(id);
+  }
+  function unusedCycleWeapon() {
     const owned = COMBAT.weapons;
     if (owned.length < 2) { toast('Unlock more weapons at the shop to swap'); return; }
     const i = owned.indexOf(COMBAT.weapon);
@@ -4360,13 +4692,16 @@ function chemistryDiagram(c, kind) {
     if (k === 'f') { COMBAT.heavyAt = performance.now(); return; }
     if (k === 'shift') { WORLD.dashPlayer(); return; }
     if (k === 'k') { playerAttack('burst'); return; }
+    if (k === 'r') { playerAttack('ult'); return; }
     if (k === 'c') { cycleCharacter(); return; }
-    if (k === 'q') { cycleWeapon(); return; }
+    if (k === 'q') { swapSquad(); return; }
     if (k === 'b') { openShop(); return; }
-    if (k >= '1' && k <= '7') {
-      /* party slot: switch control to the Nth owned character */
-      const idx = Number(k) - 1;
-      const roster = COMBAT.characters;
+    if (k >= '1' && k <= '8') {
+      /* 1-4 are the active squad's four slots, 5-8 the other squad's, so the
+         eight characters split into two squads of four without hiding anyone. */
+      const slot = Number(k) - 1;
+      const roster = slot < 4 ? squadMembers(COMBAT.squad) : squadMembers(COMBAT.squad ? 0 : 1);
+      const idx = slot < 4 ? slot : slot - 4;
       const c = roster[idx];
       /* Switching is silent by design: the beam, the element tint and the HUD
          chip pulse are the feedback. No pop-ups (also no "slot empty" nag). */
@@ -4421,6 +4756,7 @@ function chemistryDiagram(c, kind) {
     const bindAtk = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
     bindAtk('atkBtn', () => playerAttack(false));
     bindAtk('skillBtn', () => playerAttack(true));
+    bindAtk('ultBtn', () => playerAttack('ult'));
     bindAtk('swapBtn', cycleCharacter);
     bindAtk('shopQuickBtn', () => openShop());
     // mute toggle
@@ -4490,7 +4826,11 @@ function chemistryDiagram(c, kind) {
     window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
-      syncParty, applyProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW,
+      syncParty, applyProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,
+    hp: () => ({ hp: COMBAT.hp, maxHp: COMBAT.maxHp }), damagePlayer: damagePlayer, healPlayer: healPlayer,
+      /* Squad / role / bound-weapon debugging for the preview build. */
+      squads: { members: squadMembers, label: squadLabel, swap: swapSquad, size: () => PARTY_RULES.squadSize },
+      boundWeapon: bindCharacterWeapon, roleLabel: ROLE_LABEL,
       tut: { show: tutShow, advance: tutAdvance, complete: tutComplete, step: () => tutStep, hide: tutHide, seen: tutSeen, tick: tickTutorial, look: () => tutLook, moved: () => tutMoved, reset: () => { try { localStorage.removeItem(TUT_KEY); } catch (e) {} } }, getState: () => ({ state, helpOpen, mapOpen, wpOpen }), wp: { list: () => [...unlockedWp], open: openWpList, tp: doTeleport, pop: showTpPop, all: WAYPOINTS, dbg: () => { const c = BM.canvas, r = c.getBoundingClientRect(), wr = $('mapWrap').getBoundingClientRect(); return { cw: c.width, ch: c.height, rw: r.width, rh: r.height, rl: r.left - wr.left, rt: r.top - wr.top, s: bmScale(), zoom: BM.zoom, cx: BM.cx, cz: BM.cz }; } } };
     requestAnimationFrame(loop);
   }
