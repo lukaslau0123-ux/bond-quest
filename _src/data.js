@@ -21,16 +21,19 @@ const ZONES = {
    trap:  optional misconception distractor on a given step
 */
 const COMPOUNDS = [
-  { id:'nacl', f:'NaCl', zh:'氯化鈉', comp:1, ebeh:1, bond:1, tier:1,
+  { id:'nacl', f:'NaCl', zh:'氯化鈉', comp:1, ebeh:1, bond:1, struct:'lattice', tier:1,
+    ions:[['Na',1],['Cl',-1]],
     trap:{ step:3, en:'Covalent — NaCl is made of small molecules.', zh:'共價鍵 — NaCl 由細小分子組成。',
       why:{ en:'NaCl is not molecular — it is a giant ionic lattice of Na⁺ and Cl⁻ ions. The formula only shows the ratio 1:1, not a molecule.',
             zh:'NaCl 唔係分子，而係 Na⁺ 同 Cl⁻ 組成嘅巨型離子晶格。化學式只表示 1:1 比例，唔係一個分子。' } } },
 
-  { id:'na2o', f:'Na₂O', zh:'氧化鈉', comp:1, ebeh:1, bond:1, tier:1 },
+  { id:'na2o', f:'Na₂O', zh:'氧化鈉', comp:1, ebeh:1, bond:1, struct:'lattice', tier:1,
+    ions:[['Na',1],['O',-2]]
+  },
 
   { id:'h2', f:'H₂', zh:'氫氣', comp:2, ebeh:2, bond:2, pairs:{sym:'H', lone:0, bond:1}, tier:1 },
 
-  { id:'fe', f:'Fe', zh:'鐵', comp:3, ebeh:3, bond:3, tier:1 },
+  { id:'fe', f:'Fe', zh:'鐵', comp:3, ebeh:3, bond:3, struct:'metallic', tier:1 },
 
   { id:'o2', f:'O₂', zh:'氧氣', comp:2, ebeh:2, bond:2, pairs:{sym:'O', lone:2, bond:2}, tier:2,
     trap:{ step:3, en:'Covalent — but as two separate single bonds.', zh:'共價鍵 — 但係兩條分開嘅單鍵。',
@@ -39,67 +42,149 @@ const COMPOUNDS = [
 
   { id:'na', f:'Na', zh:'鈉', comp:3, ebeh:3, bond:3, tier:1 },
 
-  { id:'mgcl2', f:'MgCl₂', zh:'氯化鎂', comp:1, ebeh:1, bond:1, tier:2 },
+  { id:'mgo', f:'MgO', zh:'氧化鎂', comp:1, ebeh:1, bond:1, struct:'lattice', tier:2, ions:[['Mg',2],['O',-2]] },
 
-  { id:'cao', f:'CaO', zh:'氧化鈣', comp:1, ebeh:1, bond:1, tier:2 },
+  { id:'mgcl2', f:'MgCl₂', zh:'氯化鎂', comp:1, ebeh:1, bond:1, struct:'lattice', tier:2,
+    ions:[['Mg',2],['Cl',-1]]
+  },
 
-  { id:'h2o', f:'H₂O', zh:'水', comp:2, ebeh:2, bond:2, pairs:{sym:'O', lone:2, bond:2}, tier:2 },
+  { id:'cao', f:'CaO', zh:'氧化鈣', comp:1, ebeh:1, bond:1, tier:2,
+    ions:[['Ca',2],['O',-2]]
+  },
 
-  { id:'co2', f:'CO₂', zh:'二氧化碳', comp:2, ebeh:2, bond:2, pairs:{sym:'C', lone:0, bond:4}, tier:2,
+  { id:'h2o', f:'H₂O', zh:'水', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'O', lone:2, bond:2}, tier:2 },
+
+  { id:'co2', f:'CO₂', zh:'二氧化碳', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'C', lone:0, bond:4}, tier:2,
     trap:{ step:2, en:'The electrons are delocalised, which is why CO₂ conducts.', zh:'電子離域，所以 CO₂ 導電。',
       why:{ en:'Shared electrons in a covalent bond are localised between the two atoms. CO₂ has no free electrons and no ions, so it does NOT conduct.',
             zh:'共價鍵嘅共用電子被局限喺兩粒原子之間。CO₂ 冇自由電子亦冇離子，所以唔導電。' } } },
 
-  { id:'ch4', f:'CH₄', zh:'甲烷', comp:2, ebeh:2, bond:2, pairs:{sym:'C', lone:0, bond:4}, tier:2 },
+  { id:'ch4', f:'CH₄', zh:'甲烷', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'C', lone:0, bond:4}, tier:2 },
 
-  { id:'cl2', f:'Cl₂', zh:'氯氣', comp:2, ebeh:2, bond:2, pairs:{sym:'Cl', lone:3, bond:1}, tier:2 },
+  { id:'cl2', f:'Cl₂', zh:'氯氣', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'Cl', lone:3, bond:1}, tier:2 },
 
-  { id:'hcl', f:'HCl', zh:'氯化氫', comp:2, ebeh:2, bond:2, pairs:{sym:'Cl', lone:3, bond:1}, tier:2 },
+  { id:'hcl', f:'HCl', zh:'氯化氫', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'Cl', lone:3, bond:1}, tier:2 },
 
-  { id:'cu', f:'Cu', zh:'銅', comp:3, ebeh:3, bond:3, tier:2,
+  { id:'cu', f:'Cu', zh:'銅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2,
     trap:{ step:2, en:'Electrons are transferred from Cu atoms to other atoms.', zh:'電子由 Cu 原子轉移去其他原子。',
       why:{ en:'In metallic bonding the valence electrons are delocalised into a "sea of electrons" that attracts the positive metal ions. They are NOT transferred to another atom.',
             zh:'金屬鍵入面，價電子會離域成「電子海」，吸引正金屬離子，而唔係轉移去另一粒原子。' } } },
 
-  { id:'al', f:'Al', zh:'鋁', comp:3, ebeh:3, bond:3, tier:2 },
+  { id:'al', f:'Al', zh:'鋁', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2 },
 
-  { id:'zn', f:'Zn', zh:'鋅', comp:3, ebeh:3, bond:3, tier:2 },
+  { id:'zn', f:'Zn', zh:'鋅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2 },
 
-  { id:'nh3', f:'NH₃', zh:'氨', comp:2, ebeh:2, bond:2, pairs:{sym:'N', lone:1, bond:3}, tier:3,
+  { id:'nh3', f:'NH₃', zh:'氨', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'N', lone:1, bond:3}, tier:3,
     trap:{ step:2, en:'The lone pair on N is shared with the three H atoms.', zh:'N 上面嘅孤對電子同 3 個 H 共用。',
       why:{ en:'A lone pair belongs to ONE atom only and is not shared. Only a bond pair is shared between two atoms. In NH₃, N has 3 bond pairs and 1 lone pair.',
             zh:'孤對電子只屬於一粒原子，唔會共用。只有鍵對先係兩粒原子共用。NH₃ 入面 N 有 3 對鍵對同 1 對孤對。' } } },
 
-  { id:'bf3', f:'BF₃', zh:'三氟化硼', comp:2, ebeh:2, bond:2, pairs:{sym:'B', lone:0, bond:3}, tier:3,
+  { id:'bf3', f:'BF₃', zh:'三氟化硼', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'B', lone:0, bond:3}, tier:3,
     trap:{ step:3, en:'B in BF₃ has a full octet and one lone pair.', zh:'BF₃ 入面 B 有完整八隅體同一對孤對電子。',
       why:{ en:'Boron has only 3 valence electrons. In BF₃ it forms 3 bond pairs (6 electrons) and has NO lone pair — it is electron-deficient.',
             zh:'硼只有 3 粒價電子。BF₃ 入面 B 形成 3 對鍵對（6 粒電子），冇孤對電子，屬缺電子。' } } },
 
   { id:'bcl3', f:'BCl₃', zh:'三氯化硼', comp:2, ebeh:2, bond:2, pairs:{sym:'B', lone:0, bond:3}, tier:3 },
 
-  { id:'so2', f:'SO₂', zh:'二氧化硫', comp:2, ebeh:2, bond:2, tier:3 },
+  { id:'so2', f:'SO₂', zh:'二氧化硫', comp:2, ebeh:2, bond:2, struct:'simplemol', tier:3,
+    pairs:{sym:'S', lone:1, bond:4}
+  },
 
   { id:'ph3', f:'PH₃', zh:'磷化氫', comp:2, ebeh:2, bond:2, pairs:{sym:'P', lone:1, bond:3}, tier:3 },
 
-  { id:'mg3n2', f:'Mg₃N₂', zh:'氮化鎂', comp:1, ebeh:1, bond:1, tier:3 },
+  { id:'mg3n2', f:'Mg₃N₂', zh:'氮化鎂', comp:1, ebeh:1, bond:1, struct:'lattice', tier:3,
+    ions:[['Mg',2],['N',-3]]
+  },
 
   { id:'nh4cl', f:'NH₄Cl', zh:'氯化銨', comp:2, ebeh:1, bond:1, tier:3,
     note:{ en:'NH₄Cl is ionic even though all its elements are non-metals. The NH₄⁺ ion contains covalent N–H bonds. Attraction between NH₄⁺ and Cl⁻ holds the lattice together.',
-           zh:'陷阱題：全部元素都係非金屬，但 NH₄Cl 係離子化合物。NH₄⁺ 係多原子陽離子，電子轉移發生喺 NH₄⁺ 同 Cl⁻ 之間。' } },
+           zh:'陷阱題：全部元素都係非金屬，但 NH₄Cl 係離子化合物。NH₄⁺ 係多原子陽離子，電子轉移發生喺 NH₄⁺ 同 Cl⁻ 之間。' },
+    ions:[['NH4',1],['Cl',-1]]
+  },
 
-  { id:'diamond', f:'diamond', zh:'鑽石', comp:2, ebeh:2, bond:2, pairs:{sym:'C', lone:0, bond:4}, tier:3,
+  { id:'diamond', f:'diamond', zh:'鑽石', comp:2, ebeh:2, bond:2, struct:'giantcov', pairs:{sym:'C', lone:0, bond:4}, tier:3,
     note:{ en:'Giant covalent structure: each C atom shares 4 pairs with 4 neighbours — very high melting point, does not conduct.',
            zh:'巨型共價結構：每粒 C 同 4 個鄰居共用 4 對電子 — 熔點極高、唔導電。' } },
 
-  { id:'graphite', f:'graphite', zh:'石墨', comp:2, ebeh:2, bond:2, tier:3,
+  { id:'graphite', f:'graphite', zh:'石墨', comp:2, ebeh:2, bond:2, struct:'giantcov', tier:3,
     note:{ en:'Graphite has layers. Each carbon bonds to three neighbours. Delocalised electrons can move along the layers and carry charge.',
            zh:'巨型共價但分層：每粒 C 同 3 個鄰居成鍵；第 4 粒電子喺層與層之間離域 — 所以石墨導電。' } },
 
-  { id:'c60', f:'C₆₀', zh:'富勒烯', comp:2, ebeh:2, bond:2, tier:3,
+  { id:'c60', f:'C₆₀', zh:'富勒烯', comp:2, ebeh:2, bond:2, struct:'giantcov', tier:3,
     note:{ en:'Simple molecular: C₆₀ molecules are held by weak forces between molecules — low melting point.',
            zh:'簡單分子：C₆₀ 分子之間只靠微弱作用力 — 熔點低。' } },
 
-  { id:'au', f:'Au', zh:'金', comp:3, ebeh:3, bond:3, tier:3 }
+  { id:'au', f:'Au', zh:'金', comp:3, ebeh:3, bond:3, struct:'metallic', tier:3 },
+
+  /* --- third field pass: every remaining formula the F4E brief lists.
+     Ionic first: the halides and oxides of Na / K / Ca, then Mg itself. --- */
+  { id:'naf', f:'NaF', zh:'氟化鈉', comp:1, ebeh:1, bond:1, tier:1, ions:[['Na',1],['F',-1]] },
+  { id:'nabr', f:'NaBr', zh:'溴化鈉', comp:1, ebeh:1, bond:1, tier:2, ions:[['Na',1],['Br',-1]] },
+  { id:'nai', f:'NaI', zh:'碘化鈉', comp:1, ebeh:1, bond:1, tier:2, ions:[['Na',1],['I',-1]] },
+  { id:'na2s', f:'Na₂S', zh:'硫化鈉', comp:1, ebeh:1, bond:1, tier:2, ions:[['Na',1],['S',-2]] },
+  { id:'kcl', f:'KCl', zh:'氯化鉀', comp:1, ebeh:1, bond:1, tier:1, ions:[['K',1],['Cl',-1]] },
+  { id:'kf', f:'KF', zh:'氟化鉀', comp:1, ebeh:1, bond:1, tier:1, ions:[['K',1],['F',-1]] },
+  { id:'kbr', f:'KBr', zh:'溴化鉀', comp:1, ebeh:1, bond:1, tier:2, ions:[['K',1],['Br',-1]] },
+  { id:'ki', f:'KI', zh:'碘化鉀', comp:1, ebeh:1, bond:1, tier:2, ions:[['K',1],['I',-1]] },
+  { id:'k2o', f:'K₂O', zh:'氧化鉀', comp:1, ebeh:1, bond:1, tier:2, ions:[['K',1],['O',-2]],
+    trap:{ step:3, en:'Covalent — the formula contains only two different elements.', zh:'共價鍵 — 化學式只有兩種元素。',
+      why:{ en:'Counting how many kinds of element a formula contains cannot decide the bond type. K is a metal and O is a non-metal, so electrons are transferred to give K⁺ and O²⁻, and those ions attract throughout a giant lattice.',
+            zh:'數化學式有幾種元素唔可以決定鍵型。K 係金屬、O 係非金屬，電子會轉移成 K⁺ 同 O²⁻，兩個離子喺巨型晶格入面互相靜電吸引。' } } },
+  { id:'k2s', f:'K₂S', zh:'硫化鉀', comp:1, ebeh:1, bond:1, tier:3, ions:[['K',1],['S',-2]] },
+  { id:'mg', f:'Mg', zh:'鎂', comp:3, ebeh:3, bond:3, struct:'metallic', tier:1,
+    trap:{ step:2, en:'Each atom shares its outer electrons with one neighbour, like a covalent bond.', zh:'每粒原子同一個鄰居共用最外層電子，好似共價鍵。',
+      why:{ en:'In a metal every atom releases its outer electrons into ONE shared sea. No pair belongs to two particular atoms, so nothing is "shared between two neighbours" — that picture describes a covalent bond.',
+            zh:'金屬入面每粒原子都把最外層電子放入同一個電子海，冇一對電子專屬兩粒原子，所以唔係「同一個鄰居共用」— 嗰個講法係共價鍵。' } } },
+  { id:'mgs', f:'MgS', zh:'硫化鎂', comp:1, ebeh:1, bond:1, tier:2, ions:[['Mg',2],['S',-2]],
+    note:{ en:'MgS is a giant ionic lattice: each Mg²⁺ is surrounded by S²⁻ and each S²⁻ by Mg²⁺. The formula gives the 1:1 ratio, not a molecule.',
+           zh:'MgS 係巨型離子晶格：每個 Mg²⁺ 周圍都係 S²⁻，反之亦然。化學式只表示 1:1 比例，唔係一個分子。' } },
+  { id:'cacl2', f:'CaCl₂', zh:'氯化鈣', comp:1, ebeh:1, bond:1, tier:2, ions:[['Ca',2],['Cl',-1]],
+    trap:{ step:2, en:'Ca gives both of its outer electrons to one Cl, making Cl²⁻.', zh:'Ca 把兩粒最外層電子全部給同一個 Cl，變成 Cl²⁻。',
+      why:{ en:'Chlorine needs only ONE more electron to complete its outer shell, so each Cl gains one electron and becomes Cl⁻. Two Cl⁻ balance one Ca²⁺, which is why the formula is CaCl₂.',
+            zh:'氯只要多 1 粒電子就填滿最外層，所以每個 Cl 只收 1 粒，變成 Cl⁻。要兩個 Cl⁻ 才平衡一個 Ca²⁺，所以化學式係 CaCl₂。' } } },
+  { id:'caf2', f:'CaF₂', zh:'氟化鈣', comp:1, ebeh:1, bond:1, tier:3, ions:[['Ca',2],['F',-1]] },
+  { id:'cabr2', f:'CaBr₂', zh:'溴化鈣', comp:1, ebeh:1, bond:1, tier:3, ions:[['Ca',2],['Br',-1]] },
+  { id:'cai2', f:'CaI₂', zh:'碘化鈣', comp:1, ebeh:1, bond:1, tier:3, ions:[['Ca',2],['I',-1]] },
+  { id:'cas', f:'CaS', zh:'硫化鈣', comp:1, ebeh:1, bond:1, tier:3, ions:[['Ca',2],['S',-2]] },
+
+  /* --- covalent group: halogens, hydrogen halides, and the unfamiliar
+     molecules the brief names (N₂, C₂H₆, C₂H₄, BH₃, H₂O₂, H₂S). --- */
+  { id:'br2', f:'Br₂', zh:'溴', comp:2, ebeh:2, bond:2, tier:2, pairs:{sym:'Br', lone:3, bond:1} },
+  { id:'i2', f:'I₂', zh:'碘', comp:2, ebeh:2, bond:2, tier:2, pairs:{sym:'I', lone:3, bond:1} },
+  { id:'n2', f:'N₂', zh:'氮氣', comp:2, ebeh:2, bond:2, struct:'simplemol', tier:3, pairs:{sym:'N', lone:1, bond:3},
+    trap:{ step:3, en:'Covalent — with no lone pairs, because every outer electron is shared.', zh:'共價鍵 — 冇孤對，因為所有最外層電子都共用咗。',
+      why:{ en:'Each N starts with 5 outer electrons. Sharing three pairs completes the octet, which still leaves 1 lone pair on each N — not zero.',
+            zh:'每個 N 本身有 5 粒最外層電子。共用 3 對之後達到八隅體，每個 N 仍然剩 1 對孤對，唔係零。' } },
+    note:{ en:'N≡N is one triple bond: three shared pairs in the same region. It is shorter and much stronger than a single bond.',
+           zh:'N≡N 係一條三鍵：同一區域內共用 3 對電子。它比單鍵更短、強得多。' } },
+  { id:'c2h6', f:'C₂H₆', zh:'乙烷', comp:2, ebeh:2, bond:2, tier:3, pairs:{sym:'C', lone:0, bond:4},
+    note:{ en:'Each C forms 4 bond pairs: one to the other C and three to H atoms. No lone pairs on carbon.',
+           zh:'每個 C 都形成 4 對鍵對：一對連另一個 C，三對連 H。碳上面冇孤對。' } },
+  { id:'c2h4', f:'C₂H₄', zh:'乙烯', comp:2, ebeh:2, bond:2, tier:3, pairs:{sym:'C', lone:0, bond:4},
+    note:{ en:'Ethene has a C=C double bond. Each C still ends with 4 bond pairs and no lone pair.',
+           zh:'乙烯有一條 C=C 雙鍵。每個 C 最後仍然有 4 對鍵對、冇孤對。' } },
+  { id:'hf', f:'HF', zh:'氟化氫', comp:2, ebeh:2, bond:2, tier:2, pairs:{sym:'F', lone:3, bond:1} },
+  { id:'hbr', f:'HBr', zh:'溴化氫', comp:2, ebeh:2, bond:2, tier:2, pairs:{sym:'Br', lone:3, bond:1} },
+  { id:'hi', f:'HI', zh:'碘化氫', comp:2, ebeh:2, bond:2, tier:3, pairs:{sym:'I', lone:3, bond:1} },
+  { id:'h2s', f:'H₂S', zh:'硫化氫', comp:2, ebeh:2, bond:2, tier:2, pairs:{sym:'S', lone:2, bond:2} },
+  { id:'h2o2', f:'H₂O₂', zh:'過氧化氫', comp:2, ebeh:2, bond:2, tier:3, pairs:{sym:'O', lone:2, bond:2},
+    note:{ en:'Each O has 2 bond pairs (one to H, one to the other O) and 2 lone pairs. The O–O single bond is what makes H₂O₂ different from water.',
+           zh:'每個 O 有 2 對鍵對（一對連 H、一對連另一個 O）同 2 對孤對。正是這條 O–O 單鍵令 H₂O₂ 不同於水。' } },
+  { id:'bh3', f:'BH₃', zh:'硼烷', comp:2, ebeh:2, bond:2, tier:3, pairs:{sym:'B', lone:0, bond:3},
+    note:{ en:'Boron has only 3 outer electrons, so BH₃ has 3 bond pairs and a vacant orbital — like BF₃ it breaks the octet rule.',
+           zh:'硼只有 3 粒最外層電子，所以 BH₃ 只有 3 對鍵對同一個空軌道 — 同 BF₃ 一樣不守八隅體規則。' } },
+
+  /* --- metallic group: the rest of the brief's metal list. --- */
+  { id:'k',  f:'K',  zh:'鉀', comp:3, ebeh:3, bond:3, tier:1 },
+  { id:'ca', f:'Ca', zh:'鈣', comp:3, ebeh:3, bond:3, tier:1 },
+  { id:'li', f:'Li', zh:'鋰', comp:3, ebeh:3, bond:3, tier:1 },
+  { id:'be', f:'Be', zh:'鈹', comp:3, ebeh:3, bond:3, tier:2 },
+  { id:'sn', f:'Sn', zh:'錫', comp:3, ebeh:3, bond:3, tier:2 },
+  { id:'pb', f:'Pb', zh:'鉛', comp:3, ebeh:3, bond:3, tier:2 },
+  { id:'ag', f:'Ag', zh:'銀', comp:3, ebeh:3, bond:3, tier:2 },
+  { id:'hg', f:'Hg', zh:'汞', comp:3, ebeh:3, bond:3, tier:3 },
+  { id:'pt', f:'Pt', zh:'鉑', comp:3, ebeh:3, bond:3, tier:3 },
+  { id:'mn', f:'Mn', zh:'錳', comp:3, ebeh:3, bond:3, tier:3 }
 ];
 
 /* ---------- dot-and-cross questions ----------
@@ -175,7 +260,80 @@ const DOTCROSS = [
       { sym:'H', x:550, y:370, r:54, lonePairs:0, bondPairs:1 }
     ], bonds:[{a:0,b:1,pairs:1},{a:0,b:2,pairs:1},{a:0,b:3,pairs:1},{a:0,b:4,pairs:1}],
     hint:{ en:'C has 4 outer electrons and forms 4 bond pairs with 4 H atoms — no lone pairs on C.',
-           zh:'C 有 4 粒最外層電子，同 4 粒 H 形成 4 對鍵對 — C 上面冇孤對。' } }
+           zh:'C 有 4 粒最外層電子，同 4 粒 H 形成 4 對鍵對 — C 上面冇孤對。' } },
+
+  /* --- second chemistry pass: the cases the first eight could not teach.
+     Multi-ion formulae (2 Na⁺ to 1 O²⁻, 1 Ca²⁺ to 2 Cl⁻, 3 Mg²⁺ to
+     2 N³⁻) force a genuine charge balance; the covalent ones carry
+     double and triple bonds and real lone pairs, so "shared pairs
+     only" stops working as a shortcut. --- */
+
+  { id:'dc-na2o', compound:'Na₂O', type:'ionic', tier:2,
+    atoms:[
+      { sym:'Na', x:170, y:250, r:72, charge:1,  lonePairs:0, bondPairs:0 },
+      { sym:'Na', x:340, y:250, r:72, charge:1,  lonePairs:0, bondPairs:0 },
+      { sym:'O',  x:610, y:250, r:80, charge:-2, lonePairs:4, bondPairs:0 }
+    ], bonds:[],
+    hint:{ en:'Two Na atoms each lose 1 electron, giving 2 × Na⁺. O gains those 2 electrons to become O²⁻, which leaves 4 lone pairs. 2 × (+1) + (−2) = 0.',
+           zh:'兩粒 Na 各失 1 粒電子，得 2 × Na⁺。O 得到這 2 粒電子變成 O²⁻，就剩下 4 對孤對。2 × (+1) + (−2) = 0。' } },
+
+  { id:'dc-cacl2', compound:'CaCl₂', type:'ionic', tier:2,
+    atoms:[
+      { sym:'Ca', x:400, y:250, r:82, charge:2,  lonePairs:0, bondPairs:0 },
+      { sym:'Cl', x:190, y:250, r:74, charge:-1, lonePairs:4, bondPairs:0 },
+      { sym:'Cl', x:620, y:250, r:74, charge:-1, lonePairs:4, bondPairs:0 }
+    ], bonds:[],
+    hint:{ en:'Ca loses 2 electrons and each Cl gains exactly 1, so you need 2 × Cl⁻ for one Ca²⁺. Every Cl⁻ still has 4 lone pairs.',
+           zh:'Ca 失 2 粒電子，每粒 Cl 只得 1 粒，所以一粒 Ca²⁺ 要配 2 × Cl⁻。每粒 Cl⁻ 仍然有 4 對孤對。' } },
+
+  { id:'dc-mg3n2', compound:'Mg₃N₂', type:'ionic', tier:3,
+    atoms:[
+      { sym:'Mg', x:100, y:250, r:66, charge:2, lonePairs:0, bondPairs:0 },
+      { sym:'Mg', x:250, y:250, r:66, charge:2, lonePairs:0, bondPairs:0 },
+      { sym:'Mg', x:400, y:250, r:66, charge:2, lonePairs:0, bondPairs:0 },
+      { sym:'N',  x:570, y:250, r:74, charge:-3, lonePairs:4, bondPairs:0 },
+      { sym:'N',  x:720, y:250, r:74, charge:-3, lonePairs:4, bondPairs:0 }
+    ], bonds:[],
+    hint:{ en:'This is the hardest charge balance in the course: 3 × Mg²⁺ gives +6, so each N must be N³⁻ to reach −6. Nitrogen gains 3 electrons, so it keeps 4 lone pairs.',
+           zh:'這是課程裡最難的電荷平衡：3 × Mg²⁺ 共 +6，所以每粒 N 必須是 N³⁻ 才能達 −6。N 得 3 粒電子，保留 4 對孤對。' } },
+
+  { id:'dc-n2', compound:'N₂', type:'covalent', tier:3,
+    atoms:[
+      { sym:'N', x:300, y:250, r:78, lonePairs:1, bondPairs:3 },
+      { sym:'N', x:520, y:250, r:78, lonePairs:1, bondPairs:3 }
+    ], bonds:[{a:0,b:1,pairs:3}],
+    hint:{ en:'Each N has 5 outer electrons: 3 are shared to make a triple bond, the other 2 stay as one lone pair. Never forget the lone pair — N₂ has one on each atom.',
+           zh:'每粒 N 有 5 粒最外層電子：3 粒共用形成参鍵，剩下 2 粒成一對孤對。千萬別忘記孤對 — N₂ 兩粒 N 各有一對。' } },
+
+  { id:'dc-co2', compound:'CO₂', type:'covalent', tier:3,
+    atoms:[
+      { sym:'C', x:400, y:250, r:74, lonePairs:0, bondPairs:4 },
+      { sym:'O', x:180, y:250, r:78, lonePairs:2, bondPairs:2 },
+      { sym:'O', x:620, y:250, r:78, lonePairs:2, bondPairs:2 }
+    ], bonds:[{a:0,b:1,pairs:2},{a:0,b:2,pairs:2}],
+    hint:{ en:'CO₂ is not two single bonds: each C=O is a double bond, so C shares 4 pairs in total. Each O also keeps 2 lone pairs.',
+           zh:'CO₂ 不是兩條單鍵：每個 C=O 都是雙鍵，所以 C 共共用 4 對。每粒 O 另外保留 2 對孤對。' } },
+
+  { id:'dc-c2h4', compound:'C₂H₄', type:'covalent', tier:3,
+    atoms:[
+      { sym:'C', x:330, y:250, r:72, lonePairs:0, bondPairs:4 },
+      { sym:'C', x:490, y:250, r:72, lonePairs:0, bondPairs:4 },
+      { sym:'H', x:200, y:150, r:50, lonePairs:0, bondPairs:1 },
+      { sym:'H', x:200, y:350, r:50, lonePairs:0, bondPairs:1 },
+      { sym:'H', x:620, y:150, r:50, lonePairs:0, bondPairs:1 },
+      { sym:'H', x:620, y:350, r:50, lonePairs:0, bondPairs:1 }
+    ], bonds:[{a:0,b:1,pairs:2},{a:0,b:2,pairs:1},{a:0,b:3,pairs:1},{a:1,b:4,pairs:1},{a:1,b:5,pairs:1}],
+    hint:{ en:'Ethene has a C=C double bond: 2 shared pairs between the two carbons. Each carbon also shares 1 pair with each of its 2 H atoms, so each C has 4 bond pairs and no lone pair.',
+           zh:'乙烯有 C=C 雙鍵：兩粒 C 之間共用 2 對。每粒 C 另外同它的 2 粒 H 各共用 1 對，所以每粒 C 都有 4 對鍵對、冇孤對。' } },
+
+  { id:'dc-so2', compound:'SO₂', type:'covalent', tier:3,
+    atoms:[
+      { sym:'S', x:400, y:230, r:80, lonePairs:1, bondPairs:4 },
+      { sym:'O', x:200, y:330, r:78, lonePairs:2, bondPairs:2 },
+      { sym:'O', x:600, y:330, r:78, lonePairs:2, bondPairs:2 }
+    ], bonds:[{a:0,b:1,pairs:2},{a:0,b:2,pairs:2}],
+    hint:{ en:'S has 6 outer electrons: 4 are shared in two S=O double bonds, leaving 1 lone pair on S. Each O keeps 2 lone pairs.',
+           zh:'S 有 6 粒最外層電子：4 粒在兩條 S=O 雙鍵裡共用，S 上剩 1 對孤對。每粒 O 保留 2 對孤對。' } }
 ];
 
 /* ---------- glossary ---------- */
@@ -253,6 +411,80 @@ const NODES = [
   { id:'s11',type:'npc',     zone:'A', x:-70, z:-58, compound:'nh3',    main:0, label:{en:'Sharp Wind', zh:'刺風'} },
   { id:'s12',type:'npc',     zone:'C', x:-92, z: 62, compound:'diamond',main:0, label:{en:'Hard Gem', zh:'硬寶石'} },
   { id:'s13',type:'npc',     zone:'D', x: 66, z: 78, compound:'c60',    main:0, label:{en:'Round Cage', zh:'圓籠'} },
+
+  /* --- second field pass: the nine formulae the F4E brief lists that had no
+         node, so they could never be met in play. Spread across all four
+         zones, one per short walk, so coverage grows without lengthening the
+         guided path (the nine mains are untouched). --- */
+  { id:'s14',type:'npc',     zone:'A', x:-96, z:-44, compound:'zn',      main:0, label:{en:'Galvaniser', zh:'鍍鋅匠'} },
+  { id:'s15',type:'chest',   zone:'A', x:-34, z:-16, dc:'dc-cl2',        main:0, label:{en:'Bleach Chest', zh:'漂白寶箱'} },
+  { id:'s16',type:'npc',     zone:'B', x: 84, z:-84, compound:'so2',     main:0, label:{en:'Sulphur Haze', zh:'硫霧'} },
+  { id:'s17',type:'npc',     zone:'B', x: 12, z:-84, compound:'ph3',     main:0, label:{en:'Marsh Lantern', zh:'沼燈'} },
+  { id:'s18',type:'npc',     zone:'C', x:-56, z: 84, compound:'graphite',main:0, label:{en:'Soft Vein', zh:'軟礦脈'} },
+  { id:'s19',type:'npc',     zone:'C', x:-96, z: 24, compound:'mg3n2',   main:0, label:{en:'Nitride Kiln', zh:'氮化窯'} },
+  { id:'s20',type:'chest',   zone:'C', x:-30, z: 62, dc:'dc-h2',         main:0, label:{en:'Lift Chest', zh:'升空寶箱'} },
+  { id:'s21',type:'npc',     zone:'D', x: 92, z: 30, compound:'cao',     main:0, label:{en:'Lime Burner', zh:'石灰匠'} },
+  { id:'s22',type:'npc',     zone:'D', x: 22, z: 92, compound:'bcl3',    main:0, label:{en:'Fuming Flask', zh:'發煙瓶'} },
+  { id:'s23',type:'npc',     zone:'D', x: 96, z: 96, compound:'au',      main:0, label:{en:'Gilded Vault', zh:'鎏金庫'} },
+  { id:'s24',type:'npc',     zone:'C', x:-20, z: 24, compound:'na',      main:0, label:{en:'Sodium Cellar', zh:'鈉窖'} },
+
+
+  /* --- third field pass: every remaining formula the F4E brief lists.
+         The brief names 63 formulae; after the first two passes 41 of
+         them still had no node at all, so a player could never meet
+         them.  All optional side content (main:0) so the nine-stop
+         guided path keeps its 6-10 minute length. --- */
+  { id:'s25',type:'npc',     zone:'A', x:-108, z:-22, compound:'naf', main:0, label:{en:'Fluoride Font', zh:'氟泉'} },
+  { id:'s26',type:'npc',     zone:'A', x:-70, z:-110, compound:'nabr', main:0, label:{en:'Bromide Tide', zh:'溴潮'} },
+  { id:'s27',type:'npc',     zone:'A', x:-112, z:-66, compound:'nai', main:0, label:{en:'Iodide Lamp', zh:'碘燈'} },
+  { id:'s28',type:'npc',     zone:'A', x:-140, z:-30, compound:'kcl', main:0, label:{en:'Potash Pillar', zh:'鉀鹽柱'} },
+  { id:'s29',type:'npc',     zone:'A', x:-166, z:-104, compound:'kf', main:0, label:{en:'Fluorine Crucible', zh:'氟坳埚'} },
+  { id:'s30',type:'npc',     zone:'A', x:-152, z:-72, compound:'kbr', main:0, label:{en:'Bromine Vault', zh:'溴庫'} },
+  { id:'s31',type:'npc',     zone:'A', x:-36, z:-110, compound:'ki', main:0, label:{en:'Iodide Shrine', zh:'碘祠'} },
+  { id:'s32',type:'npc',     zone:'A', x:-88, z:-140, compound:'mgs', main:0, label:{en:'Sulphide Pit', zh:'硫化物坑'} },
+  { id:'s33',type:'npc',     zone:'A', x:-140, z:-140, compound:'caf2', main:0, label:{en:'Fluorspar Glow', zh:'螢石光'} },
+  { id:'s34',type:'npc',     zone:'A', x:-30, z:-78, compound:'mgo', main:0, label:{en:'Magnesia Beacon', zh:'鏁光燈塔'} },
+  { id:'s35',type:'npc',     zone:'A', x:-170, z:-20, compound:'ch4', main:0, label:{en:'Marsh Flame', zh:'沼氣焰'} },
+  { id:'s36',type:'npc',     zone:'B', x:30, z:-120, compound:'br2', main:0, label:{en:'Red Vapour', zh:'紅氣'} },
+  { id:'s37',type:'npc',     zone:'B', x:54, z:-148, compound:'i2', main:0, label:{en:'Violet Shard', zh:'紫晶片'} },
+  { id:'s38',type:'npc',     zone:'B', x:8, z:-146, compound:'n2', main:0, label:{en:'Still Air', zh:'靜氣'} },
+  { id:'s39',type:'npc',     zone:'B', x:118, z:-38, compound:'c2h6', main:0, label:{en:'Lamp Fuel', zh:'燈油'} },
+  { id:'s40',type:'npc',     zone:'B', x:148, z:-72, compound:'c2h4', main:0, label:{en:'Ripening Wind', zh:'催熟風'} },
+  { id:'s41',type:'npc',     zone:'B', x:150, z:-18, compound:'hf', main:0, label:{en:'Acid Etch', zh:'酸蝕'} },
+  { id:'s42',type:'npc',     zone:'B', x:96, z:-142, compound:'hbr', main:0, label:{en:'Bromine Acid', zh:'溴酸'} },
+  { id:'s43',type:'npc',     zone:'B', x:148, z:-116, compound:'hi', main:0, label:{en:'Iodine Acid', zh:'碘酸'} },
+  { id:'s44',type:'npc',     zone:'B', x:16, z:-108, compound:'h2s', main:0, label:{en:'Rotten Spring', zh:'臭泉'} },
+  { id:'s45',type:'npc',     zone:'B', x:128, z:-100, compound:'h2o2', main:0, label:{en:'Bleach Drop', zh:'漂白滴'} },
+  { id:'s46',type:'npc',     zone:'B', x:62, z:-112, compound:'bh3', main:0, label:{en:'Boron Spark', zh:'硼火花'} },
+  { id:'s47',type:'npc',     zone:'B', x:100, z:-60, compound:'hcl', main:0, label:{en:'Acid Mist', zh:'酸霧'} },
+  { id:'s48',type:'npc',     zone:'C', x:-130, z:40, compound:'na2s', main:0, label:{en:'Sulphide Vein', zh:'硫脈'} },
+  { id:'s49',type:'npc',     zone:'C', x:-150, z:80, compound:'k2o', main:0, label:{en:'Potash Ember', zh:'鉀餘燼'} },
+  { id:'s50',type:'npc',     zone:'C', x:-110, z:110, compound:'k2s', main:0, label:{en:'Sulphur Kiln', zh:'硫窯'} },
+  { id:'s51',type:'npc',     zone:'C', x:-40, z:130, compound:'k', main:0, label:{en:'Potassium Cell', zh:'鉀電池'} },
+  { id:'s52',type:'npc',     zone:'C', x:-90, z:150, compound:'ca', main:0, label:{en:'Lime Cellar', zh:'鉅窖'} },
+  { id:'s53',type:'npc',     zone:'C', x:-10, z:80, compound:'li', main:0, label:{en:'Battery Shrine', zh:'鋁祠'} },
+  { id:'s54',type:'npc',     zone:'C', x:-30, z:150, compound:'be', main:0, label:{en:'Light Gate', zh:'輕門'} },
+  { id:'s55',type:'npc',     zone:'C', x:-140, z:20, compound:'sn', main:0, label:{en:'Tin Foundry', zh:'錫鑄坊'} },
+  { id:'s56',type:'npc',     zone:'C', x:10, z:128, compound:'pb', main:0, label:{en:'Lead Weight', zh:'鉛錘'} },
+  { id:'s57',type:'npc',     zone:'D', x:40, z:130, compound:'cacl2', main:0, label:{en:'Brine Works', zh:'鹽水坊'} },
+  { id:'s58',type:'npc',     zone:'D', x:80, z:140, compound:'cabr2', main:0, label:{en:'Calcium Bromide Well', zh:'鉅溴井'} },
+  { id:'s59',type:'npc',     zone:'D', x:120, z:100, compound:'cai2', main:0, label:{en:'Iodide Spring', zh:'碘泉'} },
+  { id:'s60',type:'npc',     zone:'D', x:140, z:60, compound:'cas', main:0, label:{en:'Gypsum Hearth', zh:'石膏爐'} },
+  { id:'s61',type:'npc',     zone:'D', x:150, z:20, compound:'ag', main:0, label:{en:'Silver Hall', zh:'銀廳'} },
+  { id:'s62',type:'npc',     zone:'D', x:130, z:150, compound:'hg', main:0, label:{en:'Quicksilver Pool', zh:'水銀池'} },
+  { id:'s63',type:'npc',     zone:'D', x:58, z:160, compound:'pt', main:0, label:{en:'Platinum Altar', zh:'鉑祭壇'} },
+  { id:'s64',type:'npc',     zone:'D', x:100, z:168, compound:'mn', main:0, label:{en:'Manganese Forge', zh:'錳鍛'} },
+  { id:'s65',type:'npc',     zone:'D', x:170, z:100, compound:'mg', main:0, label:{en:'Magnesium Forge', zh:'鏁鍛'} },
+
+  /* --- dot-and-cross chests for the harder cases: multi-ion
+         formulae, double and triple bonds, and lone pairs. --- */
+  { id:'s66',type:'chest',   zone:'B', x:44, z:-136, dc:'dc-n2', main:0, label:{en:'Nitrogen Chest', zh:'氣寐'} },
+  { id:'s67',type:'chest',   zone:'B', x:112, z:-150, dc:'dc-co2', main:0, label:{en:'Dry Ice Chest', zh:'幹冰寐'} },
+  { id:'s68',type:'chest',   zone:'B', x:78, z:-126, dc:'dc-c2h4', main:0, label:{en:'Ethene Chest', zh:'乙烯寐'} },
+  { id:'s69',type:'chest',   zone:'C', x:-60, z:120, dc:'dc-na2o', main:0, label:{en:'Soda Chest', zh:'蘇打寐'} },
+  { id:'s70',type:'chest',   zone:'C', x:-160, z:46, dc:'dc-cacl2', main:0, label:{en:'Brine Chest', zh:'鹽水寐'} },
+  { id:'s71',type:'chest',   zone:'D', x:104, z:132, dc:'dc-mg3n2', main:0, label:{en:'Nitride Chest', zh:'氮化寐'} },
+  { id:'s72',type:'chest',   zone:'D', x:156, z:78, dc:'dc-so2', main:0, label:{en:'Sulphite Chest', zh:'亞硫寐'} },
 
   { id:'g1', type:'guild', zone:'A', x: 11, z:-17, ir:7.5, colliderR:4.6, main:0, label:{en:"Adventurers' Guild", zh:'冒險者公會'} },
   { id:'sh1',type:'shop',  zone:'A', x:-10, z:-18, ir:6.5, colliderR:3.4, main:0, label:{en:'Chem Supply Shop', zh:'化學商店'} },
@@ -416,6 +648,43 @@ const BOSS = {
   scale:2.6, radius:3.2, x:84, z:70,
   desc:'The broken covenant given form. It waits where the realm\'s bonds frayed first.'
 };
+
+/* Six guardians, two per bond family. Each answers the same question — what
+   holds this substance together — with a different attack shape, so beating
+   one does not teach you the next. `atk` must match a branch in
+   fireBossAttack() in _src/world.js. */
+const BOSSES = [
+  { id:'golem',    name:'Ionic Golem',        zh:'離子魔像',     family:'ionic',    atk:'slam',
+    tell:'Shockwave — step out of the ring',        tellZh:'震波 — 走出光環',
+    hint:'Ionic: a lattice of + and − ions held by electrostatic attraction. It slams the ground; the whole ring hurts, so leave it.',
+    hintZh:'離子鍵：正負離子靠靜電引力排成晶格。它砸地，整個光環都會受傷，要走出去。',
+    x:-76, z:82 },
+  { id:'warden',   name:'Lattice Warden',     zh:'晶格守衛',     family:'ionic',    atk:'cage',
+    tell:'Ionic cage — leave before it closes',     tellZh:'離子牢籠 — 收攏前離開',
+    hint:'Same ionic lattice, new trick: it seals a cage where you stand. Keep moving after every attack.',
+    hintZh:'同樣是離子晶格，但換了招式：它在你站的地方封出牢籠。每次攻擊後都要移動。',
+    x:-132, z:-118 },
+  { id:'hydra',    name:'Covalent Hydra',     zh:'共價九頭蛇',   family:'covalent', atk:'volley',
+    tell:'Bolt volley — sidestep the fan',          tellZh:'三連射 — 側移避開扇形',
+    hint:'Covalent: shared electron pairs. It fires three bolts in a fan — dodge sideways, never straight back.',
+    hintZh:'共價鍵：共用電子對。它扇形射三發 — 要側移，直線後退一定中。',
+    x:74, z:-92 },
+  { id:'colossus', name:'Molecular Colossus', zh:'分子巨像',     family:'covalent', atk:'summon',
+    tell:'Splits into molecules — clear the adds',  tellZh:'分裂成分子 — 先清小兵',
+    hint:'Simple molecular substances are small and separate. It literally splits off molecules: kill the adds, then hit the body.',
+    hintZh:'簡單分子物質是分離的小分子。它會分裂出分子：先清小兵，再打本體。',
+    x:-130, z:126 },
+  { id:'tyrant',   name:'Rift Tyrant',        zh:'裂隙暴君',     family:'metallic', atk:'charge',
+    tell:'Gore charge — dash through it',           tellZh:'衝撞 — 用衝刺穿過',
+    hint:'Metallic: a lattice of cations in a sea of delocalised electrons. It locks a line and charges — dash ACROSS the line.',
+    hintZh:'金屬鍵：陽離子浸在離域電子海。它鎖定一條直線衝撞 — 要橫向衝刺穿過。',
+    x:84, z:70 },
+  { id:'chimera',  name:'Delocalised Chimera', zh:'離域嵌合獸',  family:'metallic', atk:'spiral',
+    tell:'Electron sea — weave between the orbs',    tellZh:'電子海 — 在光球之間穿插',
+    hint:'The same electron sea, spun out: it sprays orbs in a spiral. Weave between them instead of running away.',
+    hintZh:'同樣的電子海，換成旋轉噴發：光球呈螺旋飛出。要在空隙間穿插，而不是一味逃跑。',
+    x:124, z:-124 }
+];
 
 /* Party rules — collected companions follow the active character;
    keys 1-5 switch control between owned party members. */

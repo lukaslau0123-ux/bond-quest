@@ -30,7 +30,15 @@ const WORLD = (function () {
   const BOSS_ARENAS = [
     { id: 'golem', x: -76, z: 82, r: 17 },
     { id: 'hydra', x: 74, z: -92, r: 17 },
-    { id: 'tyrant', x: 84, z: 70, r: 17 }
+    /* Nudged off the wp6 altar crystal at (84,66): the boss is 1.8 m wide and
+       used to get stuck behind that collider, so it never closed to melee range
+       and its charge attack never fired. */
+    { id: 'tyrant', x: 90, z: 74, r: 17 },
+    /* Three more guardians, one pair per bond family, each in its own clearing
+       at the far corner of the zone it belongs to. */
+    { id: 'warden', x: -132, z: -118, r: 17 },
+    { id: 'chimera', x: 124, z: -124, r: 17 },
+    { id: 'colossus', x: -130, z: 126, r: 17 }
   ];
   const nodeMeshes = new Map();
   let windmillRotor;
@@ -1544,8 +1552,66 @@ const WORLD = (function () {
     s10: { robe: 0x3f7fa8, robe2: 0x27586f, trim: 0xd8f0ff, hair: 0x7fc0e0, helm: 'none',   prop: 'orb',     aura: 0x6fd8ff, eye: 0xe8faff, cape: true, veil: true },
     s11: { robe: 0x6a8f9c, robe2: 0x445f6b, trim: 0xe0f2f6, hair: 0x8fb8c4, helm: 'none',   prop: 'staff',   aura: 0x8fe0f0, eye: 0xf0ffff, cape: true, spiky: true },
     s12: { robe: 0xb9c2cc, robe2: 0x8a96a4, trim: 0xffffff, hair: 0xdfe8f2, helm: 'crown',  prop: 'crystal', aura: 0xc8e8ff, eye: 0xffffff, metal: 0xdfe8f2 },
-    s13: { robe: 0x5a4a70, robe2: 0x3b2f4d, trim: 0xcbbce0, hair: 0x2e2440, helm: 'hood',   prop: 'cage',    aura: 0xa88fe0, eye: 0xd8c8ff, cape: true }
+    s13: { robe: 0x5a4a70, robe2: 0x3b2f4d, trim: 0xcbbce0, hair: 0x2e2440, helm: 'hood',   prop: 'cage',    aura: 0xa88fe0, eye: 0xd8c8ff, cape: true },
+    /* ---- second field pass (the nine formulae that had no node) ---- */
+    s14: { robe: 0x7d8894, robe2: 0x525b66, trim: 0xe4ecf4, hair: 0x9aa6b2, helm: 'helm',   prop: 'hammer',  aura: 0xb8cfe0, eye: 0xdff0ff, metal: 0xb0bcc8, trousers: true },
+    s16: { robe: 0x8a7a3c, robe2: 0x5e5226, trim: 0xf0e6b8, hair: 0xd8c878, helm: 'none',   prop: 'orb',     aura: 0xe8d060, eye: 0xfff4b0, cape: true, veil: true },
+    s17: { robe: 0x4a6b52, robe2: 0x2d4633, trim: 0xc8e8cc, hair: 0x88b890, helm: 'hood',   prop: 'lantern', aura: 0x9fe8a8, eye: 0xe0ffe4, cape: true },
+    s18: { robe: 0x35363c, robe2: 0x1f2026, trim: 0x9aa0ab, hair: 0x2a2b31, helm: 'hood',   prop: 'pick',    aura: 0x8f96a4, eye: 0xd8dde6, cape: true },
+    s19: { robe: 0x6b5a8a, robe2: 0x453a5c, trim: 0xe0d4f4, hair: 0xa894c8, helm: 'helm',   prop: 'hammer',  aura: 0xb8a0e8, eye: 0xe8dcff, metal: 0x9a8ac0, trousers: true },
+    s21: { robe: 0xb08a62, robe2: 0x7a5e40, trim: 0xf4e8d4, hair: 0x8a6a44, helm: 'none',   prop: 'staff',   aura: 0xffc890, eye: 0xffe8c8, cape: true },
+    s22: { robe: 0x8a9aa2, robe2: 0x5c6a72, trim: 0xe8f2f6, hair: 0xb8c8d0, helm: 'hood',   prop: 'book',    aura: 0xc0e8f0, eye: 0xe8ffff, cape: true },
+    s23: { robe: 0xd4a83c, robe2: 0x9a7620, trim: 0xfff4c8, hair: 0xffe788, helm: 'crown',  prop: 'crystal', aura: 0xffd75a, eye: 0xfffbe0, metal: 0xffe27a, cape: true },
+    s24: { robe: 0xc0c8d0, robe2: 0x8a929a, trim: 0xf4f8fb, hair: 0x9aa2aa, helm: 'none',   prop: 'orb',     aura: 0xd8e8f4, eye: 0xffffff, metal: 0xc8d0d8 }
   };
+
+  /* ---- deterministic stand-ins for the third field pass (s25-s65) ----------
+     Those 41 side nodes exist so every formula the brief lists is reachable, and
+     hand-authoring 41 more looks would be 41 chances to make a typo. Instead each
+     unseen id is hashed into a look, so the fallback is stable across reloads (the
+     same NPC always looks the same), distinct from its neighbours, and still drawn
+     with the same toon-banded plMat materials as the hand-authored ones. Hand-
+     authored entries above always win. */
+  const NPC_PALETTE = [
+    { robe: 0x3f6a9c, robe2: 0x27455f, trim: 0xdfeaf6, hair: 0x2f3a46, aura: 0x7fc0ff, eye: 0xd8f0ff },
+    { robe: 0x3c7f74, robe2: 0x24564f, trim: 0xcdf3e6, hair: 0x8fd0c0, aura: 0x5fe0c0, eye: 0xc8fff2 },
+    { robe: 0x8a6a3c, robe2: 0x5c4726, trim: 0xf2e4c4, hair: 0x4a3524, aura: 0xe0b060, eye: 0xffe4b0 },
+    { robe: 0x6a5a8a, robe2: 0x453a5c, trim: 0xe0d4f4, hair: 0xa894c8, aura: 0xb8a0e8, eye: 0xe8dcff },
+    { robe: 0x7a4a4a, robe2: 0x522f2f, trim: 0xf0d8d8, hair: 0x8a5a5a, aura: 0xff9a9a, eye: 0xffd8d8 },
+    { robe: 0x4a7a4a, robe2: 0x2f522f, trim: 0xd8f0c8, hair: 0x7fc07a, aura: 0x9fe07a, eye: 0xe4ffc8 },
+    { robe: 0x4a6a7a, robe2: 0x2f4552, trim: 0xd8ecf6, hair: 0x7fa8c0, aura: 0x8fd0e8, eye: 0xe0f8ff },
+    { robe: 0x8a7a5a, robe2: 0x5c5238, trim: 0xf0e8d4, hair: 0xb8a888, aura: 0xd8c890, eye: 0xfff0c8 }
+  ];
+  const NPC_HELMS = ['hood', 'none', 'helm', 'none', 'hood', 'crown'];
+  const NPC_PROPS = ['orb', 'crystal', 'book', 'staff', 'lantern', 'none', 'cage'];
+
+  function hashId(id) {
+    let h = 2166136261;
+    for (let i = 0; i < id.length; i++) {
+      h ^= id.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return h;
+  }
+  function autoLook(id) {
+    const h = hashId(id);
+    const pal = NPC_PALETTE[h % NPC_PALETTE.length];
+    const look = {
+      robe: pal.robe, robe2: pal.robe2, trim: pal.trim, hair: pal.hair,
+      helm: NPC_HELMS[(h >>> 3) % NPC_HELMS.length],
+      prop: NPC_PROPS[(h >>> 6) % NPC_PROPS.length],
+      aura: pal.aura, eye: pal.eye
+    };
+    /* vary the silhouette too, or 41 recoloured copies still read as one NPC */
+    if ((h >>> 9) % 3 === 0) look.cape = true;
+    if ((h >>> 11) % 4 === 0) look.trousers = true;
+    if ((h >>> 13) % 4 === 0) look.veil = true;
+    if ((h >>> 15) % 5 === 0) look.hairLong = true;
+    if ((h >>> 17) % 6 === 0) look.spiky = true;
+    if (look.helm === 'helm' || look.helm === 'crown') look.metal = pal.trim;
+    return look;
+  }
+  function lookFor(id) { return NPC_LOOK[id] || autoLook(id); }
 
   function npcFigure(s) {
     const g = new THREE.Group();
@@ -1770,12 +1836,12 @@ const WORLD = (function () {
 
       if (n.type === 'npc') {
         if (n.id === 'n4') { g.add(buildNunKeeper()); }
-        else { g.add(npcFigure(NPC_LOOK[n.id] || NPC_LOOK.n1)); }
+        else { g.add(npcFigure(lookFor(n.id))); }
         /* 每位 NPC 腳下加一個柔光地貼，令佢喺場景中更突出 */
         const pad = new THREE.Mesh(
           new THREE.CircleGeometry(1.05, 24),
           new THREE.MeshBasicMaterial({
-            color: (NPC_LOOK[n.id] || NPC_LOOK.n1).aura, transparent: true,
+            color: lookFor(n.id).aura, transparent: true,
             opacity: 0.10, depthWrite: false, side: THREE.DoubleSide
           })
         );
@@ -4273,9 +4339,15 @@ const WORLD = (function () {
         placed++;
       }
     }
-    /* Optional encounters sit far from the academy and never gate chemistry. */
+    /* Six guardians, two per bond family, all far from the academy and none
+       gating the chemistry path. The Rift Tyrant still only manifests once the
+       nine main stops are done (game.js spawns it), so the endgame beat is
+       unchanged — the other five are optional field bosses. */
     spawnBoss('golem');
     spawnBoss('hydra');
+    spawnBoss('warden');
+    spawnBoss('chimera');
+    spawnBoss('colossus');
   }
 
   /* ---------- 60-second bond trial ---------- */
@@ -5403,7 +5475,7 @@ const WORLD = (function () {
     enemies.forEach(en => {
       if (!en.alive) {
         if (en.dying > 0) { en.dying -= dt; const k = Math.max(0, en.dying / 0.45); en.group.rotation.x = -(1 - k) * 1.45; en.group.scale.setScalar(en.type.scale * Math.max(0.05, k)); if (en.dying <= 0) { en.group.visible = false; en.group.rotation.x = 0; } }
-        if (en.trial || en.boss) return;
+        if (en.trial || en.boss || en.add) return;
         en.respawn -= dt; if (en.respawn <= 0) { en.alive = true; en.hp = en.maxHp; en.group.visible = true; en.group.rotation.x = 0; en.group.scale.setScalar(en.type.scale); en.group.position.set(en.homeX, heightAt(en.homeX, en.homeZ), en.homeZ); }
         return;
       }
@@ -5486,6 +5558,7 @@ const WORLD = (function () {
     });
     updateCompanions(dt);
     updateBoss(dt);
+    updateBossHazards(dt);
     applyAttackPose(dt);
   }
 
@@ -5720,9 +5793,13 @@ const WORLD = (function () {
   function buildRiftTyrant() {
     const g = new THREE.Group();
     const R2 = plRamps().G2, R3 = plRamps().G3, R4 = plRamps().G4;
-    const plate  = plMat(0x2b2433, R3, { rimStrength: 0.55, rimColor: 0xff8a70 });
-    const plate2 = plMat(0x191520, R2, { rimStrength: 0.42, rimColor: 0xff8a70 });
-    const bone   = plMat(0xd8c9b2, R4,  { rimStrength: 0.30 });
+    /* plMat() converts sRGB to linear, so a hex that looks mid-dark in a colour
+       picker renders almost black here. The first two passes (0x2b2433 and
+       0x453d55) both came out as one flat silhouette against the Crystal Cavern
+       floor, so the plates are set far lighter than they read as source values. */
+    const plate  = plMat(0x6d6183, R3, { rimStrength: 0.82, rimColor: 0xffc9b4 });
+    const plate2 = plMat(0x4b4160, R2, { rimStrength: 0.70, rimColor: 0xffc9b4 });
+    const bone   = plMat(0xe2d5c0, R4,  { rimStrength: 0.34 });
     const rift   = new THREE.MeshBasicMaterial({ color: 0xff5b45 });
     const rift2  = new THREE.MeshBasicMaterial({ color: 0xffa07a });
     const legs = [], parts = { legs: legs, body: null };
@@ -5833,11 +5910,27 @@ const WORLD = (function () {
     return g;
   }
 
+  /* Six guardians, two per bond family. `atk` names the attack SHAPE, so the
+     player has to read the telegraph differently for each one instead of
+     learning a single dodge and reusing it.
+     Display copy (name, zh, tell, hint) lives in data.js BOSSES so the HUD, the
+     bestiary and this table never drift apart; only combat numbers live here. */
   const BOSS_VARIANTS = {
-    tyrant: { id:'tyrant', name:'Rift Tyrant', hp:420, speed:2.4, damage:22, score:280, gold:180, scale:2.6, color:0xff5b45, x:84, z:70, reach:3.6, range:26 },
-    golem: { id:'golem', name:'Ionic Golem', hp:330, speed:1.8, damage:18, score:180, gold:110, scale:2.05, color:0x72cfff, x:-76, z:82, reach:4.6, range:28 },
-    hydra: { id:'hydra', name:'Covalent Hydra', hp:270, speed:2.7, damage:14, score:200, gold:125, scale:1.75, color:0x66efb2, x:74, z:-92, reach:3.0, range:34 }
+    golem:    { id:'golem',    hp:330, speed:1.8, damage:18, score:180, gold:110, scale:2.05, color:0x72cfff, x:-76,  z:82,   reach:4.6, range:28, family:'ionic',    atk:'slam',   tel:0.95, rec:2.4 },
+    hydra:    { id:'hydra',    hp:270, speed:2.7, damage:14, score:200, gold:125, scale:1.75, color:0x66efb2, x:74,   z:-92,  reach:3.0, range:34, family:'covalent', atk:'volley', tel:0.72, rec:1.9, float:0.18 },
+    tyrant:   { id:'tyrant',   hp:420, speed:2.4, damage:22, score:280, gold:180, scale:2.6,  color:0xff5b45, x:90,   z:74,   reach:3.6, range:26, family:'metallic', atk:'charge', tel:0.78, rec:2.6 },
+    warden:   { id:'warden',   hp:300, speed:1.5, damage:16, score:210, gold:130, scale:2.15, color:0x8fc6ff, x:-132, z:-118, reach:4.0, range:30, family:'ionic',    atk:'cage',   tel:1.05, rec:2.5, float:0.35 },
+    chimera:  { id:'chimera',  hp:360, speed:2.2, damage:15, score:230, gold:145, scale:2.3,  color:0xffd35a, x:124,  z:-124, reach:3.4, range:32, family:'metallic', atk:'spiral', tel:0.86, rec:2.2 },
+    colossus: { id:'colossus', hp:480, speed:1.6, damage:24, score:260, gold:170, scale:2.5,  color:0x9be86a, x:-130, z:126,  reach:5.0, range:30, family:'covalent', atk:'summon', tel:1.15, rec:2.8 }
   };
+  /* Lazily read the display copy out of data.js so this module never has to
+     duplicate the strings (and never trips over script order). */
+  function bossCopy(id) {
+    const fallback = { name: id, zh: id, tell: '', tellZh: '' };
+    if (typeof BOSSES === 'undefined') return fallback;
+    const row = BOSSES.find(b => b.id === id);
+    return row ? { name: row.name, zh: row.zh, tell: row.tell, tellZh: row.tellZh, family: row.family } : fallback;
+  }
   function bossMat(color, emissive) {
     return new THREE.MeshToonMaterial({ color:color, gradientMap:TOON, emissive:emissive || 0x000000, emissiveIntensity:0.55 });
   }
@@ -5885,39 +5978,277 @@ const WORLD = (function () {
     const ring=new THREE.Mesh(new THREE.RingGeometry(.82,.91,48),new THREE.MeshBasicMaterial({color:0x66efb2,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
     g.userData={parts:parts,heads:heads,ring:ring,height:2.0};return g;
   }
+  function buildLatticeWarden() {
+    /* Ionic cage guardian: a real cube-shaped lattice of eight ions with the
+       twelve cube edges drawn in, alternating cations (bar) and anions (cage),
+       and a small dim nucleus where the body would be. The first pass scattered
+       the ions on a ring and drew eight radial spokes, which read as a plus sign
+       rather than a crystal. Reading as a structure is the whole point: it must
+       not look like the Golem at a distance. */
+    const g=new THREE.Group(),cage=bossMat(0x1d4a75),bar=bossMat(0x8fd2f5),glow=bossMat(0xbfeaff,0x2e8fd0),core=bossMat(0xeaf9ff,0x1f6f9e);
+    function M(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;(parent||g).add(m);return m;}
+    const shell=new THREE.Group();shell.position.y=1.62;g.add(shell);
+    /* eight cube corners; half sit forward, half back, so the cube reads in 3D */
+    const S=.86, C=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]];
+    const ions=[];
+    C.forEach((c,i)=>{
+      const ion=new THREE.Group();
+      ion.position.set(c[0]*S,c[1]*S,c[2]*S);
+      ion.userData.baseY=c[1]*S;   /* updateBoss bobs around this, not a flat ±.72 */
+      shell.add(ion);ions.push(ion);
+      const box=new THREE.Mesh(new THREE.BoxGeometry(.38,.38,.38),i%2?cage:bar);
+      box.castShadow=true;ion.add(box);
+      const dot=new THREE.Mesh(new THREE.OctahedronGeometry(.105,0),glow);
+      dot.position.set(c[0]*.20,c[1]*.20,c[2]*.20);ion.add(dot);
+    });
+    /* the twelve edges: four along x, four along y, four along z */
+    const EDGES=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+    EDGES.forEach(e=>{
+      const a=C[e[0]], b=C[e[1]];
+      const ax=a[0]*S, ay=a[1]*S, az=a[2]*S, bx=b[0]*S, by=b[1]*S, bz=b[2]*S;
+      const len=Math.hypot(bx-ax,by-ay,bz-az);
+      const mid=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,len*.98,5),bar);
+      mid.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2);
+      /* aim the cylinder (default +Y) along the edge */
+      mid.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+        new THREE.Vector3(bx-ax,by-ay,bz-az).normalize());
+      mid.castShadow=true;shell.add(mid);
+    });
+    /* A bare cage of eight ions photographed as empty scaffolding. A solid inner
+       block gives the guardian mass, and the ions ring it the way anions ring a
+       cation in a real lattice. Kept inside the cube so it never hides an ion. */
+    const block=new THREE.Mesh(new THREE.BoxGeometry(.58,.58,.58),cage);
+    block.castShadow=true;block.position.y=1.62;g.add(block);
+    /* the glowing nucleus pokes out of the front face; parked at dead centre it
+       would sit inside the block and never be drawn */
+    const nucleus=M(new THREE.IcosahedronGeometry(.20,1),core,0,1.62,.30);
+    /* No horizontal halo torus here: rotated flat it read as a flying-saucer
+       disc cutting across the cube and hiding the front ions. The cube edges
+       are the shape the player is meant to read. */
+    const parts={legs:[],arms:[]};
+    [-1,1].forEach(sd=>{
+      const leg=new THREE.Group();leg.position.set(sd*.44,.92,0);g.add(leg);parts.legs.push(leg);
+      M(new THREE.CylinderGeometry(.14,.20,.62,6),cage,0,-.30,0,leg);
+      M(new THREE.BoxGeometry(.42,.20,.52),bar,0,-.68,.06,leg);
+      const arm=new THREE.Group();arm.position.set(sd*.96,1.62,0);g.add(arm);parts.arms.push(arm);
+      M(new THREE.CylinderGeometry(.11,.14,.86,6),cage,sd*.10,-.34,0,arm);
+      const hand=M(new THREE.IcosahedronGeometry(.24,0),glow,sd*.14,-.82,0,arm);
+      hand.scale.set(1,.8,1);
+    });
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.92,.99,48),new THREE.MeshBasicMaterial({color:0x8fc6ff,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
+    g.userData={parts:parts,shell:shell,ions:ions,nucleus:nucleus,ring:ring,height:2.7};return g;
+  }
+  function buildDelocalisedChimera() {
+    /* Metallic guardian: a lean iron core trailed by a cloud of drifting
+       electron orbs — the sea itself is the weapon. */
+    const g=new THREE.Group(),steel=bossMat(0x4a5560),edge=bossMat(0x8d9aa8),glow=bossMat(0xffe27a,0xc9a233),eye=bossMat(0xfff8d0,0xffe066);
+    function M(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;(parent||g).add(m);return m;}
+    const torso=M(new THREE.CylinderGeometry(.52,.72,.92,8),steel,0,1.50,0);
+    torso.rotation.z=Math.PI/2;torso.rotation.y=Math.PI/2;torso.rotation.order='YZX';
+    M(new THREE.SphereGeometry(.44,10,8),edge,0,1.60,.10).scale.set(1,.92,1.05);
+    M(new THREE.BoxGeometry(.86,.16,.30),steel,0,1.98,0);
+    const head=M(new THREE.DodecahedronGeometry(.34,0),steel,0,2.28,.06);
+    head.scale.set(1,.86,1.1);
+    [-1,1].forEach(sd=>M(new THREE.SphereGeometry(.055,6,5),eye,sd*.13,2.31,.30));
+    [-1,1].forEach(sd=>{const h=M(new THREE.ConeGeometry(.075,.42,5),edge,sd*.20,2.55,-.04);h.rotation.z=-sd*.30;});
+    const parts={legs:[],arms:[]};
+    [-1,1].forEach(sd=>{
+      const leg=new THREE.Group();leg.position.set(sd*.34,1.02,0);g.add(leg);parts.legs.push(leg);
+      M(new THREE.CylinderGeometry(.135,.10,.60,6),steel,0,-.30,0,leg);
+      M(new THREE.BoxGeometry(.34,.16,.56),edge,0,-.62,.10,leg);
+      const arm=new THREE.Group();arm.position.set(sd*.62,1.78,0);g.add(arm);parts.arms.push(arm);
+      M(new THREE.CylinderGeometry(.10,.12,.88,6),steel,sd*.16,-.36,0,arm);
+      const claw=M(new THREE.ConeGeometry(.13,.40,5),edge,sd*.22,-.86,.06,arm);claw.rotation.x=Math.PI;
+    });
+    /* the delocalised electron sea: orbs orbiting the torso */
+    const sea=new THREE.Group();sea.position.y=1.55;g.add(sea);
+    const orbs=[];
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI*2/10, r=.95+((i%3)*.22);
+      const m=new THREE.Mesh(new THREE.SphereGeometry(.105,7,6),glow);
+      m.position.set(Math.cos(a)*r, Math.sin(i*1.7)*.38, Math.sin(a)*r);
+      sea.add(m);orbs.push(m);
+    }
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.86,.94,48),new THREE.MeshBasicMaterial({color:0xffd35a,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
+    g.userData={parts:parts,sea:sea,orbs:orbs,ring:ring,height:2.9};return g;
+  }
+  function buildMolecularColossus() {
+    /* Covalent guardian: a heavy body studded with shared-pair dumbbells that
+       visibly detach when it splits into molecules. */
+    const g=new THREE.Group(),mass=bossMat(0x3f6b3a),bark=bossMat(0x6f9a5c),glow=bossMat(0xd6ff9a,0x74bc3f),pairMat=bossMat(0xeaffd0,0xa8e861);
+    function M(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;(parent||g).add(m);return m;}
+    const trunk=M(new THREE.SphereGeometry(.86,12,10),mass,0,1.42,0);trunk.scale.set(1.05,1.12,.92);
+    M(new THREE.CylinderGeometry(.62,.78,.50,9),bark,0,2.10,0);
+    const head=M(new THREE.DodecahedronGeometry(.46,0),mass,0,2.52,.04);
+    head.scale.set(1,.9,1.02);
+    [-1,1].forEach(sd=>M(new THREE.SphereGeometry(.07,6,5),glow,sd*.17,2.57,.36));
+    M(new THREE.BoxGeometry(.30,.09,.10),glow,0,2.40,.40);
+    const parts={legs:[],arms:[]};
+    [-1,1].forEach(sd=>{
+      const leg=new THREE.Group();leg.position.set(sd*.46,.98,0);g.add(leg);parts.legs.push(leg);
+      M(new THREE.CylinderGeometry(.20,.26,.70,7),mass,0,-.34,0,leg);
+      M(new THREE.BoxGeometry(.50,.24,.66),bark,0,-.74,.10,leg);
+      const arm=new THREE.Group();arm.position.set(sd*.94,1.86,0);g.add(arm);parts.arms.push(arm);
+      M(new THREE.CylinderGeometry(.16,.20,1.02,7),mass,sd*.16,-.42,0,arm);
+      M(new THREE.DodecahedronGeometry(.30,0),bark,sd*.24,-.98,.04,arm);
+    });
+    /* shared-pair dumbbells: two lobes and the bond between them */
+    const dumbbells=[];
+    [[0,3.04,0,1],[-.72,2.30,-.30,.75],[.74,2.26,.28,.75],[0,1.30,-.86,.9],[0,1.24,.90,.9]].forEach(cfg=>{
+      const hold=new THREE.Group();hold.position.set(cfg[0],cfg[1],cfg[2]);hold.scale.setScalar(cfg[3]);g.add(hold);
+      const a=new THREE.Mesh(new THREE.SphereGeometry(.20,8,7),pairMat);a.position.x=-.24;a.castShadow=true;hold.add(a);
+      const b=new THREE.Mesh(new THREE.SphereGeometry(.20,8,7),pairMat);b.position.x=.24;b.castShadow=true;hold.add(b);
+      const link=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.30,6),glow);link.rotation.z=Math.PI/2;hold.add(link);
+      dumbbells.push(hold);
+    });
+    const ring=new THREE.Mesh(new THREE.RingGeometry(.96,1.06,48),new THREE.MeshBasicMaterial({color:0x9be86a,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
+    g.userData={parts:parts,dumbbells:dumbbells,ring:ring,height:3.0};return g;
+  }
+  function buildBossModel(id) {
+    if (id === 'golem') return buildIonicGolem();
+    if (id === 'hydra') return buildCovalentHydra();
+    if (id === 'warden') return buildLatticeWarden();
+    if (id === 'chimera') return buildDelocalisedChimera();
+    if (id === 'colossus') return buildMolecularColossus();
+    return buildRiftTyrant();
+  }
   function spawnBoss(variant, x, z) {
     const id = variant || 'tyrant';
-    const existing=bossEnemies.find(e=>e.bossId===id);
+    const existing=bossEnemies.find(e=>e.bossId===id&&e.alive);
     if(existing)return existing;
     if(id==='tyrant' && bossEnemy && bossEnemy.bossId==='tyrant')return bossEnemy;
+    /* A reprised guardian must not leave its dead twin in the roster or the HUD
+       would list the same boss twice. */
+    for(let i=bossEnemies.length-1;i>=0;i--){ if(bossEnemies[i].bossId===id && !bossEnemies[i].alive) bossEnemies.splice(i,1); }
     const D=BOSS_VARIANTS[id]||BOSS_VARIANTS.tyrant;
-    const group=id==='golem'?buildIonicGolem():id==='hydra'?buildCovalentHydra():buildRiftTyrant();
+    const CP=bossCopy(id);
+    const group=buildBossModel(id);
     group.scale.setScalar(D.scale);
     const bx=Number.isFinite(x)?x:D.x,bz=Number.isFinite(z)?z:D.z;
     group.position.set(bx,heightAt(bx,bz),bz);scene.add(group);
-    const en={id:'boss-'+id,boss:true,bossId:id,trialFamily:id==='hydra'?'covalent':id==='golem'?'ionic':'metallic',trialColor:D.color,
-      type:{id:'boss-'+id,name:D.name,hp:D.hp,speed:D.speed,damage:D.damage,score:D.score,gold:D.gold,scale:D.scale},
-      group:group,hp:D.hp,maxHp:D.hp,alive:true,respawn:0,hitFlash:0,bob:Math.random()*6.28,homeX:bx,homeZ:bz,state:'idle',atkCd:1.5,telegraph:0,cast:0,phase:0,bodyRadius:1.15};
+    const en={id:'boss-'+id,boss:true,bossId:id,trialFamily:D.family||'ionic',trialColor:D.color,
+      type:{id:'boss-'+id,name:CP.name,zh:CP.zh,hp:D.hp,speed:D.speed,damage:D.damage,score:D.score,gold:D.gold,scale:D.scale},
+      group:group,hp:D.hp,maxHp:D.hp,alive:true,respawn:0,hitFlash:0,bob:Math.random()*6.28,homeX:bx,homeZ:bz,state:'idle',atkCd:1.5,telegraph:0,cast:0,phase:0,bodyRadius:1.15*D.scale*0.6,
+      charge:{t:0,dx:0,dz:0}, spiral:{left:0,t:0,ang:0}};
     enemies.push(en);bossEnemies.push(en);if(id==='tyrant'||!bossEnemy)bossEnemy=en;return en;
   }
   function spawnBossEncounter(variant,x,z){return spawnBoss(variant,x,z);}
   function bossAlive() { return bossEnemies.some(e=>e.bossId==='tyrant'&&e.alive); }
+
+  /* ---------- boss hazards: delayed ground damage that the player must leave ---------- */
+  const bossHazards = [];
+  function bossHazard(x, z, radius, delay, dmg, color) {
+    bossHazards.push({ x: x, z: z, r: radius, t: delay, delay: delay, dmg: dmg, color: color });
+    addFxRing(x, heightAt(x, z) + 0.05, z, color, radius, delay);
+  }
+  function updateBossHazards(dt) {
+    for (let i = bossHazards.length - 1; i >= 0; i--) {
+      const h = bossHazards[i];
+      h.t -= dt;
+      if (h.t > 0) continue;
+      const d = Math.hypot(player.position.x - h.x, player.position.z - h.z);
+      if (d <= h.r && dashIFrames <= 0 && combatHooks.onHurt) combatHooks.onHurt({ type: { damage: h.dmg } }, h.dmg);
+      for (let k = 0; k < 10; k++) {
+        const a = k * Math.PI / 5;
+        addFxSpark(h.x + Math.cos(a) * h.r * 0.7, heightAt(h.x, h.z) + 0.4, h.z + Math.sin(a) * h.r * 0.7, h.color, 2.0);
+      }
+      bossHazards.splice(i, 1);
+    }
+  }
+  /* A shot in an arbitrary direction, so a boss can fan or spiral instead of
+     always aiming dead at the player. Same array and collision path as the
+     regular enemy shots, so it is blocked by walls just the same. */
+  function spawnBossShot(g, ang, dmg, color, speed, life) {
+    const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.19, 0), new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.95, toneMapped: false }));
+    mesh.position.set(g.position.x, g.position.y + 1.35, g.position.z);
+    scene.add(mesh);
+    const sp = speed || 11.0;
+    enemyShots.push({ mesh: mesh, vx: Math.sin(ang) * sp, vz: Math.cos(ang) * sp, life: life || 2.4, damage: dmg, owner: 'boss' });
+  }
+  /* Colossus adds: a couple of real field enemies so the summon is a fight,
+     not decoration. They count as ordinary kills for rewards. */
+  function spawnBossAdd(x, z) {
+    if (typeof ENEMY_TYPES === 'undefined' || !combatEnabled) return;
+    const pick = ['wisp', 'stalker', 'husk'][Math.floor(Math.random() * 3)];
+    const type = ENEMY_TYPES.find(t => t.id === pick) || ENEMY_TYPES[0];
+    const group = buildEnemy(type.id);
+    group.position.set(x, heightAt(x, z), z);
+    scene.add(group);
+    enemies.push({ id: 'add' + Math.floor(Math.random() * 1e6), add: true, type: type, group: group, hp: type.hp, maxHp: type.hp, alive: true, respawn: 0, hitFlash: 0, bob: Math.random() * 6.28, bodyRadius: 0.52 * (type.scale || 1), bodyScale: type.scale || 1, homeX: x, homeZ: z, state: 'chase', atkCd: 0.5 + Math.random() * 0.5 });
+    addFxRing(x, heightAt(x, z) + 0.05, z, 0x9be86a, 2.2, 0.45);
+  }
+
+  /* Each guardian resolves its telegraph into a DIFFERENT attack. This is the
+     whole point of having six: the player learns six answers, not one dodge. */
+  function fireBossAttack(en, D, dx, dz, dist) {
+    const g = en.group, ang = Math.atan2(dx, dz);
+    const dmg = en.type && en.type.damage ? en.type.damage : 18;
+    if (D.atk === 'slam') {
+      /* GOLEM — radial shockwave at its feet. Answer: walk out of the ring. */
+      const radius = D.reach;
+      addFxRing(g.position.x, g.position.y + .05, g.position.z, D.color, radius, .5);
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; addFxSpark(g.position.x + Math.cos(a) * radius * .55, g.position.y + .35, g.position.z + Math.sin(a) * radius * .55, D.color, 1.6); }
+      if (dist <= radius && dashIFrames <= 0 && combatHooks.onHurt) combatHooks.onHurt(en, dmg);
+    } else if (D.atk === 'volley') {
+      /* HYDRA — three travelling bolts in a fan. Answer: strafe sideways. */
+      for (let i = -1; i <= 1; i++) spawnBossShot(g, ang + i * 0.26, Math.round(dmg * 0.8), D.color, 12.0, 2.2);
+      for (let i = 0; i < 3; i++) addFxBolt(g.position.x, g.position.y + 2.3, g.position.z, g.position.x + Math.sin(ang + (i - 1) * .26) * Math.min(dist, 9), g.position.y + 1, g.position.z + Math.cos(ang + (i - 1) * .26) * Math.min(dist, 9), D.color);
+    } else if (D.atk === 'charge') {
+      /* TYRANT — locks a line and gores through it. Answer: dash across it. */
+      en.charge.t = 0.9; en.charge.dx = dx / dist; en.charge.dz = dz / dist;
+      addFxBolt(g.position.x, g.position.y + 1.4, g.position.z, g.position.x + en.charge.dx * 12, g.position.y + 1.4, g.position.z + en.charge.dz * 12, D.color);
+    } else if (D.atk === 'cage') {
+      /* WARDEN — seals a shrinking cell around the player. Answer: break out
+         before it closes; the damage lands where the player STOOD. */
+      bossHazard(player.position.x, player.position.z, 3.4, 0.85, Math.round(dmg * 1.1), D.color);
+      g.userData.ring && (g.userData.ring.visible = true);
+    } else if (D.atk === 'spiral') {
+      /* CHIMERA — a rotating spray of electron orbs. Answer: weave between
+         them rather than backing straight off. */
+      en.spiral.left = 10; en.spiral.t = 0; en.spiral.ang = ang;
+    } else if (D.atk === 'summon') {
+      /* COLOSSUS — splits off two molecules and stomps. Answer: clear the adds
+         (they are the chemistry lesson) instead of face-tanking. */
+      const ring = 3.2;
+      for (let i = 0; i < 2; i++) { const a = ang + Math.PI * (i ? 1.5 : 0.5); spawnBossAdd(g.position.x + Math.sin(a) * ring, g.position.z + Math.cos(a) * ring); }
+      bossHazard(g.position.x, g.position.z, D.reach * 0.9, 0.5, Math.round(dmg * 0.85), D.color);
+    }
+  }
+
   function updateBoss(dt) {
     bossEnemies.forEach(en=>{
       if(!en.alive)return;
       const g=en.group,D=BOSS_VARIANTS[en.bossId]||BOSS_VARIANTS.tyrant,px=player.position.x,pz=player.position.z;
       const dx=px-g.position.x,dz=pz-g.position.z,dist=Math.hypot(dx,dz)||.001;
+      /* travelling attacks that outlive the telegraph */
+      if(en.spiral.left>0){
+        en.spiral.t-=dt;
+        if(en.spiral.t<=0){
+          en.spiral.t=0.11;en.spiral.left--;
+          /* Fire on the current angle FIRST, then advance the sweep. Advancing
+             before firing sent the opening orb 24 degrees wide, so at six metres
+             the whole volley sailed past the player and the attack did nothing. */
+          spawnBossShot(g,en.spiral.ang,Math.round((en.type.damage||15)*0.6),D.color,9.5,2.0);
+          en.spiral.ang+=0.42;
+        }
+      }
+      if(en.charge.t>0){
+        en.charge.t-=dt;
+        const step=D.speed*3.4*dt;
+        const safe=moveMob(en,g.position.x+en.charge.dx*step,g.position.z+en.charge.dz*step);
+        if(townDistance(safe[0],safe[1])>1){g.position.x=safe[0];g.position.z=safe[1];}
+        if(en.charge.t%0.08<dt)addFxSpark(g.position.x,g.position.y+1.2,g.position.z,D.color,1.4);
+        if(dist<2.0&&dashIFrames<=0&&combatHooks.onHurt){combatHooks.onHurt(en,Math.round(en.type.damage*1.3));en.charge.t=0;}
+      }
       if(en.state==='telegraph'){
         en.cast-=dt;en.phase+=dt;
         if(g.userData.ring){g.userData.ring.visible=true;g.userData.ring.material.opacity=.35+Math.abs(Math.sin(elapsed*20))*.55;g.userData.ring.scale.setScalar(1+(1-en.cast/en.telegraph)*1.8);}
-        if(en.bossId==='golem'&&g.userData.parts)g.userData.parts.arms.forEach(a=>a.rotation.x=-1.4*Math.min(1,en.phase/.65));
+        if(g.userData.parts&&g.userData.parts.arms)g.userData.parts.arms.forEach(a=>a.rotation.x=-1.4*Math.min(1,en.phase/Math.max(.3,en.telegraph*.7)));
+        if(g.userData.shell)g.userData.shell.rotation.y+=dt*2.4;
+        if(g.userData.sea)g.userData.sea.rotation.y+=dt*3.2;
         if(en.cast<=0){
-          en.state='recover';en.atkCd=en.bossId==='hydra'?1.9:2.4;en.phase=0;
-          const radius=D.reach;
-          addFxRing(g.position.x,g.position.y+.05,g.position.z,D.color,radius,.5);
-          for(let i=0;i<12;i++){const a=i*Math.PI/6;addFxSpark(g.position.x+Math.cos(a)*radius*.55,g.position.y+.35,g.position.z+Math.sin(a)*radius*.55,D.color,1.6);}
-          if(en.bossId==='hydra')for(let i=0;i<3;i++){const a=Math.atan2(dx,dz)+(i-1)*.22;addFxBolt(g.position.x,g.position.y+2.3,g.position.z,g.position.x+Math.sin(a)*dist,g.position.y+1,g.position.z+Math.cos(a)*dist,D.color);}
-          if(dist<=radius&&dashIFrames<=0&&combatHooks.onHurt)combatHooks.onHurt(en,en.type&&en.type.damage?en.type.damage:22);
+          en.state='recover';en.atkCd=D.rec||2.4;en.phase=0;
+          fireBossAttack(en,D,dx,dz,dist);
           if(g.userData.parts&&g.userData.parts.arms)g.userData.parts.arms.forEach(a=>a.rotation.x=0);
         }
       }else if(en.state==='recover'){
@@ -5926,20 +6257,31 @@ const WORLD = (function () {
       }else if(dist<D.range){
         g.rotation.y=Math.atan2(dx,dz);en.atkCd-=dt;
         if(dist>D.reach*.72){en.state='chase';const sp=D.speed*(en.bindTimer>0?.32:1)*dt;const safe=moveMob(en,g.position.x+dx/dist*sp,g.position.z+dz/dist*sp);if(townDistance(safe[0],safe[1])>1){g.position.x=safe[0];g.position.z=safe[1];}}
-        else {en.state='attack';if(en.atkCd<=0){en.state='telegraph';en.telegraph=en.bossId==='golem'?.95:en.bossId==='hydra'?.72:.82;en.cast=en.telegraph;en.phase=0;addFxRing(g.position.x,g.position.y+.06,g.position.z,D.color,1.2,.3);}}
+        else {en.state='attack';if(en.atkCd<=0){en.state='telegraph';en.telegraph=D.tel||.82;en.cast=en.telegraph;en.phase=0;addFxRing(g.position.x,g.position.y+.06,g.position.z,D.color,1.2,.3);}}
       }else en.state='idle';
-      g.position.y=heightAt(g.position.x,g.position.z)+(en.bossId==='hydra'?.18:0);
+      g.position.y=heightAt(g.position.x,g.position.z)+(D.float||0);
       if(g.userData.shards){g.userData.shards.rotation.y+=dt*.9;g.userData.shards.position.y=Math.sin(elapsed*1.6)*.1;}
       if(g.userData.orbit)g.userData.orbit.rotation.y+=dt*.8;
+      if(g.userData.sea)g.userData.sea.rotation.y+=dt*1.1;
+      if(g.userData.ions)g.userData.ions.forEach((io,i)=>{io.position.y=(io.userData.baseY||0)+Math.sin(elapsed*1.5+i)*.06;});
+      if(g.userData.dumbbells)g.userData.dumbbells.forEach((db,i)=>{db.rotation.y+=dt*(.5+i*.18);db.rotation.z=Math.sin(elapsed*1.1+i)*.18;});
       if(g.userData.heads)g.userData.heads.forEach((h,i)=>{h.rotation.z=Math.sin(elapsed*1.8+i*1.9)*.12;h.rotation.x=Math.sin(elapsed*2.1+i)*.08;});
-      const moving=en.state==='chase';(g.userData.parts&&g.userData.parts.legs||[]).forEach((leg,i)=>{leg.rotation.x=moving?Math.sin(elapsed*6+i*Math.PI)*.35:leg.rotation.x*.88;});
+      const moving=en.state==='chase'||en.charge.t>0;(g.userData.parts&&g.userData.parts.legs||[]).forEach((leg,i)=>{leg.rotation.x=moving?Math.sin(elapsed*6+i*Math.PI)*.35:leg.rotation.x*.88;});
     });
   }
   function bossInfo() {
     const active=bossEnemy||bossEnemies[0];if(!active)return null;
     return {name:active.type.name,hp:Math.max(0,active.hp),maxHp:active.maxHp,alive:active.alive,x:active.group.position.x,z:active.group.position.z,state:active.state,variant:active.bossId,total:bossEnemies.length};
   }
-  function getBosses(){return bossEnemies.map(e=>({id:e.bossId,name:e.type.name,hp:Math.max(0,e.hp),maxHp:e.maxHp,alive:e.alive,state:e.state,cast:e.cast||0,x:e.group.position.x,z:e.group.position.z}));}
+  function getBosses(){
+    return bossEnemies.map(e=>{
+      const D=BOSS_VARIANTS[e.bossId]||BOSS_VARIANTS.tyrant;
+      const CP=bossCopy(e.bossId);
+      return {id:e.bossId,name:CP.name,zh:CP.zh,hp:Math.max(0,e.hp),maxHp:e.maxHp,alive:e.alive,state:e.state,cast:e.cast||0,x:e.group.position.x,z:e.group.position.z,
+        family:D.family||'ionic',tel:D.tel||0.82,atk:D.atk||'slam',
+        tell:CP.tell?{en:CP.tell,zh:CP.tellZh}:null};
+    });
+  }
 
   /* ---------- combat public helpers ---------- */
   function setCombatEnabled(enabled) {
@@ -5953,7 +6295,7 @@ const WORLD = (function () {
     }
   }
   function setCombatHooks(h) { combatHooks = h || {}; }
-  function getEnemies() { return enemies.map(e => ({ id: e.id, type: e.type.id, family: e.trialFamily || null, hp: e.hp, maxHp: e.maxHp, alive: e.alive, bind: e.bindTimer || 0, telegraph: e.telegraph || 0, x: e.group.position.x, z: e.group.position.z })); }
+  function getEnemies() { return enemies.map(e => ({ id: e.id, type: e.type.id, family: e.trialFamily || null, hp: e.hp, maxHp: e.maxHp, alive: e.alive, bind: e.bindTimer || 0, telegraph: e.telegraph || 0, add: !!e.add, x: e.group.position.x, z: e.group.position.z })); }
 
   /* ---------- minimap ---------- */
   /* 以玩家為中心的局部地圖：解決「全世界壓縮太多、要手動放大先睇到」嘅問題。
@@ -6126,6 +6468,9 @@ const WORLD = (function () {
     setLocked, isLocked, setNodeState, clearKeys, requestLock, relock, setBeacon, BEACON_CFG,
     setInteractHandler, setPrimaryHandler, isTouchMode: function () { return touchMode; },
     setWaypointState, teleportTo,
+  /* QA hook: the same look the mesh builder uses, so a probe can prove the 41
+     third-pass NPCs are not all clones of n1. */
+  nodeLook: lookFor,
     /* combat API */
     setCombatEnabled, setCombatHooks, spawnEnemies, getEnemies,
     performAttack, performSkill, dashPlayer, equipWeapon, applyCharacterLook, characterSwitchFlare,
@@ -6165,6 +6510,8 @@ const WORLD = (function () {
     get zoneNow() { return zoneNow; },
     get companions() { return companions; },
     /* debug/QA: lets a probe measure that effects actually spawned */
+    /* debug/QA: lets a probe confirm each guardian fires its own hazard shape */
+    get bossHazards() { return bossHazards.map(h => ({ x: h.x, z: h.z, r: h.r, t: h.t })); },
     get fxCount() { return fx.length; },
     get projectileCount() { return projectiles.length; },
     get arrowCount() { return arrows.length; },

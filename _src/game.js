@@ -900,6 +900,7 @@
     const mains = NODES.filter(n => n.main);
     if (mains.length && mains.every(n => done.has(n.id)) && typeof BOSS !== 'undefined' && WORLD.spawnBoss) {
       WORLD.spawnBoss('tyrant'); WORLD.spawnBoss('golem'); WORLD.spawnBoss('hydra');
+      WORLD.spawnBoss('warden'); WORLD.spawnBoss('chimera'); WORLD.spawnBoss('colossus');
     }
     syncParty();
   }
@@ -1219,10 +1220,10 @@
     if (!inFight) { el.classList.remove('show', 'casting', 'hurt'); return; }
     const pct = Math.max(0, Math.min(1, near.hp / Math.max(1, near.maxHp)));
     el.classList.add('show');
-    const nm = $('bossName'); if (nm) nm.textContent = near.name;
+    const nm = $('bossName'); if (nm) nm.textContent = isZh() && near.zh ? near.zh : near.name;
     const fam = $('bossFamily');
     if (fam) {
-      const family = near.id === 'hydra' ? 'covalent' : near.id === 'golem' ? 'ionic' : 'metallic';
+      const family = near.family || (near.id === 'hydra' ? 'covalent' : near.id === 'golem' ? 'ionic' : 'metallic');
       fam.className = 'bossFamily ' + family;
       fam.textContent = family.toUpperCase();
     }
@@ -1233,8 +1234,16 @@
     el.classList.toggle('casting', casting);
     const cast = $('bossCast');
     if (cast) {
-      const win = near.id === 'golem' ? 0.95 : near.id === 'hydra' ? 0.72 : 0.82;
+      const win = near.tel || 0.82;
       cast.style.width = casting ? Math.max(0, Math.min(1, near.cast / win)) * 100 + '%' : '0%';
+    }
+    /* The tell names the attack shape, so six guardians need six answers
+       instead of one memorised dodge. It only appears during the wind-up,
+       when the player actually has to choose. */
+    const tel = $('bossTell');
+    if (tel) {
+      const tell = (casting && near.tell) ? (isZh() ? near.tell.zh : near.tell.en) : '';
+      tel.textContent = tell;
     }
     const stEl = $('bossState');
     if (stEl) stEl.textContent = casting ? 'CHARGING'
@@ -1638,7 +1647,11 @@
     releasePointerForModal();
     const c = COMP[node.compound];
     const kinds = dialogKinds(c);
-    if (node.id === 'n9') kinds.push('structure');
+    /* The structure step used to be hard-wired to node n9 (BF₃ vs diamond).
+       Requirement (g) of the brief asks the student to separate a giant ionic
+       lattice, a giant covalent structure and a metallic lattice from simple
+       molecules, so any compound tagged with a `struct` type gets the step. */
+    if (structureKind(c) && kinds.indexOf('structure') < 0) kinds.push('structure');
     /* Genshin-style safe practice: the training question is a rehearsal, so a wrong
        pick costs nothing - no streak break, no score loss. Without this the very
        first question a new player ever sees punishes them for exploring, which is
@@ -1707,7 +1720,61 @@ const ELEMENT_PARTS = {
   al: [['Al', 'METAL']], fe: [['Fe', 'METAL']], na: [['Na', 'METAL']],
   cu: [['Cu', 'METAL']], zn: [['Zn', 'METAL']], au: [['Au', 'METAL']],
   h2: [['H', 'NON-METAL']], o2: [['O', 'NON-METAL']], cl2: [['Cl', 'NON-METAL']],
-  diamond: [['C', 'NON-METAL']], graphite: [['C', 'NON-METAL']], c60: [['C', 'NON-METAL']]
+  diamond: [['C', 'NON-METAL']], graphite: [['C', 'NON-METAL']], c60: [['C', 'NON-METAL']],
+  /* Third field pass: every remaining formula the F4E brief lists. */
+  naf: [['Na', 'METAL'], ['F', 'NON-METAL']],
+  nabr: [['Na', 'METAL'], ['Br', 'NON-METAL']],
+  nai: [['Na', 'METAL'], ['I', 'NON-METAL']],
+  na2s: [['Na', 'METAL'], ['S', 'NON-METAL']],
+  kcl: [['K', 'METAL'], ['Cl', 'NON-METAL']],
+  kf: [['K', 'METAL'], ['F', 'NON-METAL']],
+  kbr: [['K', 'METAL'], ['Br', 'NON-METAL']],
+  ki: [['K', 'METAL'], ['I', 'NON-METAL']],
+  k2o: [['K', 'METAL'], ['O', 'NON-METAL']],
+  k2s: [['K', 'METAL'], ['S', 'NON-METAL']],
+  mgs: [['Mg', 'METAL'], ['S', 'NON-METAL']],
+  cacl2: [['Ca', 'METAL'], ['Cl', 'NON-METAL']],
+  caf2: [['Ca', 'METAL'], ['F', 'NON-METAL']],
+  cabr2: [['Ca', 'METAL'], ['Br', 'NON-METAL']],
+  cai2: [['Ca', 'METAL'], ['I', 'NON-METAL']],
+  cas: [['Ca', 'METAL'], ['S', 'NON-METAL']],
+  br2: [['Br', 'NON-METAL']], i2: [['I', 'NON-METAL']], n2: [['N', 'NON-METAL']],
+  c2h6: [['C', 'NON-METAL'], ['H', 'NON-METAL']],
+  c2h4: [['C', 'NON-METAL'], ['H', 'NON-METAL']],
+  hf: [['H', 'NON-METAL'], ['F', 'NON-METAL']],
+  hbr: [['H', 'NON-METAL'], ['Br', 'NON-METAL']],
+  hi: [['H', 'NON-METAL'], ['I', 'NON-METAL']],
+  h2s: [['S', 'NON-METAL'], ['H', 'NON-METAL']],
+  h2o2: [['O', 'NON-METAL'], ['H', 'NON-METAL']],
+  bh3: [['B', 'NON-METAL'], ['H', 'NON-METAL']],
+  mg: [['Mg', 'METAL']], k: [['K', 'METAL']], ca: [['Ca', 'METAL']],
+  li: [['Li', 'METAL']], be: [['Be', 'METAL']], sn: [['Sn', 'METAL']],
+  pb: [['Pb', 'METAL']], ag: [['Ag', 'METAL']], hg: [['Hg', 'METAL']],
+  pt: [['Pt', 'METAL']], mn: [['Mn', 'METAL']]
+};
+
+/* What the pair diagram must draw, per simple molecule: the centre atom and one
+   entry per bond, each carrying its OWN number of pairs. Deriving a single bond
+   order for the whole molecule cannot express CO2 (two double bonds), C2H6 (three
+   H plus one C) or H2O2 (one H plus one O), and made O2 look like two single
+   bonds. Rubric R2 marks the position of shared pairs, so the picture has to be
+   right for every molecule the brief names. */
+const MOL = (centre, ...links) => ({ centre, links: links.map(q => ({ sym: q[0], pairs: q[1] })) });
+const MOLECULES = {
+  h2: MOL('H', ['H', 1]), o2: MOL('O', ['O', 2]), n2: MOL('N', ['N', 3]),
+  cl2: MOL('Cl', ['Cl', 1]), br2: MOL('Br', ['Br', 1]), i2: MOL('I', ['I', 1]),
+  h2o: MOL('O', ['H', 1], ['H', 1]), co2: MOL('C', ['O', 2], ['O', 2]),
+  ch4: MOL('C', ['H', 1], ['H', 1], ['H', 1], ['H', 1]),
+  hcl: MOL('Cl', ['H', 1]), hf: MOL('F', ['H', 1]), hbr: MOL('Br', ['H', 1]), hi: MOL('I', ['H', 1]),
+  nh3: MOL('N', ['H', 1], ['H', 1], ['H', 1]),
+  ph3: MOL('P', ['H', 1], ['H', 1], ['H', 1]),
+  bf3: MOL('B', ['F', 1], ['F', 1], ['F', 1]),
+  bcl3: MOL('B', ['Cl', 1], ['Cl', 1], ['Cl', 1]),
+  bh3: MOL('B', ['H', 1], ['H', 1], ['H', 1]),
+  h2s: MOL('S', ['H', 1], ['H', 1]),
+  h2o2: MOL('O', ['H', 1], ['O', 1]),
+  c2h6: MOL('C', ['H', 1], ['H', 1], ['H', 1], ['C', 1]),
+  c2h4: MOL('C', ['H', 1], ['H', 1], ['C', 2])
 };
 
 function chemistryDiagram(c, kind) {
@@ -1732,30 +1799,29 @@ function chemistryDiagram(c, kind) {
         : bi('Identify the particles before choosing a bond.', '先認清粒子，再判斷化學鍵。');
     } else if (kind === 'pairs') {
       const p = c.pairs || { sym: '?', lone: 0, bond: 0 };
-      /* third field = how many atoms hang off the centre, NOT the bond order.
-         O2 has ONE neighbour and TWO bond pairs; the old ['O','O',2] drew a
-         central O bonded to two separate O atoms. */
-      const links = { h2: ['H', 'H', 1], o2: ['O', 'O', 1], h2o: ['O', 'H', 2], co2: ['C', 'O', 2], ch4: ['C', 'H', 4], cl2: ['Cl', 'Cl', 1], hcl: ['Cl', 'H', 1], nh3: ['N', 'H', 3], bf3: ['B', 'F', 3], bcl3: ['B', 'Cl', 3], ph3: ['P', 'H', 3] }[c.id] || [p.sym, 'X', Math.min(4, p.bond)];
-      /* bond pairs per link, so a double bond is drawn as two pairs */
-      const perBond = Math.max(1, Math.round((p.bond || 1) / Math.max(1, links[2])));
+      const spec = MOLECULES[c.id];
+      const centre = spec ? spec.centre : p.sym;
+      const links = spec ? spec.links : [{ sym: p.sym, pairs: Math.max(1, p.bond || 1) }];
+      const n = links.length;
       const around = [];
-      for (let i = 0; i < links[2]; i++) { const a = i * Math.PI * 2 / links[2] - Math.PI / 2; around.push([50 + Math.cos(a) * 31, 51 + Math.sin(a) * 29]); }
+      for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n - Math.PI / 2; around.push([50 + Math.cos(a) * (n === 2 ? 33 : 31), 51 + Math.sin(a) * (n === 2 ? 33 : 29)]); }
       art = '<svg class="moleculeSvg" viewBox="0 0 420 180" role="img" aria-label="Electron pair scaffold"><rect width="420" height="180" rx="16" fill="#0c2026"/>';
       around.forEach((q, i) => {
+        const L = links[i];
         const x = 130 + q[0] * 1.1, y = 28 + q[1] * 1.05;
         art += '<line x1="185" y1="82" x2="' + x + '" y2="' + y + '" stroke="#70d8c0" stroke-width="5"/>';
-        art += '<circle cx="' + x + '" cy="' + y + '" r="20" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" fill="#efffff" font-size="18">' + links[1] + '</text>';
+        art += '<circle cx="' + x + '" cy="' + y + '" r="20" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" fill="#efffff" font-size="18">' + L.sym + '</text>';
         const mx = (185 + x) / 2, my = (82 + y) / 2;
         const dx = x - 185, dy = y - 82, len = Math.hypot(dx, dy) || 1;
         const ux = dx / len, uy = dy / len, px = -uy, py = ux;
-        for (let k = 0; k < perBond; k++) {
-          const off = (k - (perBond - 1) / 2) * 9;
+        for (let k = 0; k < L.pairs; k++) {
+          const off = (k - (L.pairs - 1) / 2) * 9;
           art += '<circle cx="' + (mx + ux * 3.2 + px * off) + '" cy="' + (my + uy * 3.2 + py * off) + '" r="3.5" fill="#ffd86a"/>';
           art += '<circle cx="' + (mx - ux * 3.2 + px * off) + '" cy="' + (my - uy * 3.2 + py * off) + '" r="3.5" fill="#77cfff"/>';
         }
       });
-      art += '<circle cx="185" cy="82" r="29" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="185" y="89" text-anchor="middle" fill="white" font-weight="700" font-size="24">' + links[0] + '</text>';
-      art += '<text x="276" y="48" fill="#ffd86a" font-size="17">● lone pair = 2</text><text x="276" y="82" fill="#a9d9ff" font-size="17">● ● bond pair</text><text x="276" y="119" fill="#a9c9bf" font-size="14">shared between atoms</text><text x="276" y="144" fill="#a9c9bf" font-size="14">double bond = 2 pairs</text></svg>';
+      art += '<circle cx="185" cy="82" r="29" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="185" y="89" text-anchor="middle" fill="white" font-weight="700" font-size="24">' + centre + '</text>';
+      art += '<text x="276" y="48" fill="#ffd86a" font-size="17">\u25cf lone pair = 2</text><text x="276" y="82" fill="#a9d9ff" font-size="17">\u25cf \u25cf bond pair</text><text x="276" y="119" fill="#a9c9bf" font-size="14">shared between atoms</text><text x="276" y="144" fill="#a9c9bf" font-size="14">double bond = 2 pairs</text></svg>';
       caption = bi('Scaffold only: count every shared region once. A double bond contains TWO bond pairs.', '計數支架：每個共用區域要數；雙鍵含兩對鍵對。');
     } else if (c.bond === 1) {
       art = '<svg class="bondSvg" viewBox="0 0 420 150"><defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ffd86a"/></marker></defs><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="102" cy="70" r="42" fill="#285276" stroke="#82c8ff" stroke-width="3"/><circle cx="318" cy="70" r="48" fill="#285a47" stroke="#91e9c4" stroke-width="3"/><text x="102" y="78" text-anchor="middle" fill="white" font-size="27">M⁺</text><text x="318" y="78" text-anchor="middle" fill="white" font-size="27">X⁻</text><line x1="157" y1="68" x2="250" y2="68" stroke="#ffd86a" stroke-width="4" marker-end="url(#arrI)"/><text x="204" y="48" text-anchor="middle" fill="#ffd86a" font-size="15">e⁻ transfer</text><text x="210" y="127" text-anchor="middle" fill="#c0d5d0" font-size="14">opposite charges attract in a giant lattice</text></svg>';
@@ -1791,26 +1857,23 @@ function chemistryDiagram(c, kind) {
     const pairsStep = kind === 'pairs';
     const total = kinds.length;
     const sym = (c.pairs && c.pairs.sym) || '';
+    const sq = kind === 'structure' ? structureQuestion(c) : null;
     const stepLabel = isZh() ? ({
       comp: c.f + ' 含有哪類元素？',
       ebeh: c.id === 'nh4cl' ? '固體 NH₄Cl 中的 ions 靠什麼互相吸引？' : c.f + ' 的外層電子 (outer electrons) 會怎樣？',
       bond: '什麼 bond 把 ' + c.f + ' 結合在一起？',
       pairs: '數一數 ' + c.f + ' 一個分子中，' + sym + ' 原子外圍有多少 lone pair(s)、多少 bond pair(s)？',
-      structure: 'BF₃ 與 diamond 都有 covalent bonds。兩者結構有何分別？'
+      structure: sq ? sq.zhLabel : c.f + ' 是哪種結構？'
     })[kind] : ({
       comp: 'What types of elements are in ' + c.f + '?',
       ebeh: c.id === 'nh4cl' ? 'What holds the ions in solid NH₄Cl together?' : 'What happens to the outer electrons in ' + c.f + '?',
       bond: 'What type of bond holds ' + c.f + ' together?',
       pairs: 'In one molecule of ' + c.f + ', how many lone pairs and bond pairs are around the ' + sym + ' atom?',
-      structure: 'BF₃ and diamond both have covalent bonds. What is the difference in structure?'
+      structure: sq ? sq.label : c.f + ' — what is its structure?'
     })[kind];
 
-    const opts = structure ? [
-      { v: 1, en: 'BF₃ forms separate molecules. Diamond is a giant network.', zh: 'BF₃ 形成獨立分子 (separate molecules)；diamond 是 giant covalent network。' },
-      { v: 2, en: 'Both form separate molecules because both are covalent.', zh: '兩者都是 covalent，所以都形成獨立分子 (separate molecules)。' },
-      { v: 3, en: 'Diamond is a metallic lattice because its structure is giant.', zh: 'Diamond 是 giant structure，所以是 metallic lattice。' }
-    ] : pairsStep ? [] : sets[{ comp: 0, ebeh: 1, bond: 2 }[kind]].slice();
-    const expected = structure ? 1 : pairsStep ? null : { comp: c.comp, ebeh: c.ebeh, bond: c.bond }[kind];
+    const opts = structure ? (sq ? sq.opts.slice() : []) : pairsStep ? [] : sets[{ comp: 0, ebeh: 1, bond: 2 }[kind]].slice();
+    const expected = structure ? (sq ? sq.expected : null) : pairsStep ? null : { comp: c.comp, ebeh: c.ebeh, bond: c.bond }[kind];
     if (!pairsStep && c.trap && c.trap.step === dlg.step + 1) {
       opts.push({ v: -1, en: c.trap.en, zh: c.trap.zh, trap: true });
     }
@@ -1932,9 +1995,77 @@ function chemistryDiagram(c, kind) {
     return false;
   }
 
-  function structureExplanation() {
-    return { en: 'BF₃ forms separate molecules. In diamond, each carbon atom bonds to four other carbon atoms, making a continuous covalent network.',
-      zh: 'BF₃ 形成獨立分子 (separate molecules)。Diamond 中每粒 carbon atom 與四粒其他 carbon atoms 形成 covalent bonds，構成連續的 giant covalent network。' };
+  /* Requirement (g) of the brief: a student must be able to tell a giant ionic
+     lattice, a giant covalent structure and a metallic lattice apart from
+     simple molecules. That used to be one hard-coded BF₃-vs-diamond sentence
+     bolted onto node n9; now any compound carrying a `struct` tag gets the
+     comparison that belongs to it, and the wrong options are the three
+     misconceptions the rubric names. */
+  const STRUCTURE_KINDS = {
+    giantcov: {
+      q: { en: ' is covalent. Which statement describes its structure?',
+           zh: ' 是共價鍵。哪一句描述它的結構？' },
+      correct: { en: 'The atoms are joined in one continuous covalent network, so melting it means breaking covalent bonds.',
+                 zh: '所有原子連成一個連續的共價網絡；要熔化就要打斷共價鍵。' },
+      why: { en: 'Diamond, graphite and C₆₀ are giant covalent structures: billions of atoms share covalent bonds in one network. There are no separate molecules, which is why they melt at very high temperatures. Simple molecular substances such as H₂O or CO₂ are the other case — small molecules with only weak forces between them.',
+             zh: 'Diamond、graphite、C₆₀ 都是巨型共價結構：億萬粒原子在一個網絡中共享共價鍵，沒有獨立分子，所以熔點極高。相反，H₂O、CO₂ 這類簡單分子物質是小分子，分子之間只有微弱作用力。' }
+    },
+    simplemol: {
+      q: { en: ' is covalent. Which statement describes its structure?',
+           zh: ' 是共價鍵。哪一句描述它的結構？' },
+      correct: { en: 'It forms small separate molecules, held to each other only by weak forces — so it melts easily.',
+                 zh: '它形成細小的獨立分子，分子之間只有微弱作用力 — 所以容易熔化。' },
+      why: { en: 'A simple molecular substance such as H₂O, CO₂ or BF₃ is made of small molecules. Inside each molecule the atoms share electrons in strong covalent bonds, but the molecules themselves are only weakly attracted to each other, so the melting point is low. Diamond is the opposite: one giant covalent network with no separate molecules.',
+             zh: 'H₂O、CO₂、BF₃ 這類簡單分子物質由小分子組成。分子內部原子以強共價鍵共用電子，但分子之間只有微弱引力，所以熔點低。Diamond 相反：整個是一體巨型共價網絡，沒有獨立分子。' }
+    },
+    lattice: {
+      q: { en: ' is ionic. Which statement describes its structure?',
+           zh: ' 是離子鍵。哪一句描述它的結構？' },
+      correct: { en: 'It is a giant lattice of alternating positive and negative ions held by electrostatic attraction.',
+                 zh: '它是正負離子交替排列的巨型晶格，靠靜電引力結合。' },
+      why: { en: 'An ionic solid is a giant lattice: every cation is surrounded by anions and every anion by cations, and the whole lattice is held together by electrostatic attraction — not by shared electrons and not by separate molecules. That is why it is brittle and has a high melting point.',
+             zh: '離子固體是巨型晶格：每個陽離子被陰離子包圍，每個陰離子被陽離子包圍，整個晶格靠靜電引力結合 — 不是共用電子，也不是獨立分子。所以它脆、熔點高。' }
+    },
+    metallic: {
+      q: { en: ' is metallic. Which statement describes its structure?',
+           zh: ' 是金屬鍵。哪一句描述它的結構？' },
+      correct: { en: 'It is a lattice of positive ions in a sea of delocalised electrons.',
+                 zh: '它是正離子晶格浸在離域電子海之中。' },
+      why: { en: 'In a metal the outer electrons leave their atoms and become delocalised, so the structure is a lattice of positive ions held together by attraction to that mobile sea of electrons. The delocalised electrons are why metals conduct electricity — no electron is tied to one atom.',
+             zh: '金屬的最外層電子離開原子成為離域電子，所以結構是正離子晶格，靠與這片可移動電子海的引力結合。離域電子正是金屬導電的原因 — 沒有電子被綁在單一原子上。' }
+    }
+  };
+  const STRUCTURE_WRONG = {
+    giantcov: [
+      { en: 'It forms small separate molecules, so only weak forces hold it together.', zh: '它形成細小獨立分子，所以只有微弱作用力。' },
+      { en: 'It is a lattice of oppositely charged ions.', zh: '它是帶相反電荷離子組成的晶格。' }
+    ],
+    simplemol: [
+      { en: 'It is one continuous covalent network, so melting breaks covalent bonds.', zh: '它是一個連續共價網絡，所以熔化要打斷共價鍵。' },
+      { en: 'It is a lattice of oppositely charged ions.', zh: '它是帶相反電荷離子組成的晶格。' }
+    ],
+    lattice: [
+      { en: 'It forms small separate molecules held by weak forces.', zh: '它形成細小獨立分子，靠微弱作用力結合。' },
+      { en: 'It is a lattice of positive ions in a sea of delocalised electrons.', zh: '它是正離子晶格浸在離域電子海中。' }
+    ],
+    metallic: [
+      { en: 'It forms small separate molecules held by weak forces.', zh: '它形成細小獨立分子，靠微弱作用力結合。' },
+      { en: 'It is one continuous covalent network of atoms.', zh: '它是原子連成的連續共價網絡。' }
+    ]
+  };
+  function structureKind(c) { return STRUCTURE_KINDS[c.struct] ? c.struct : null; }
+  function structureQuestion(c) {
+    const k = structureKind(c);
+    if (!k) return null;
+    const spec = STRUCTURE_KINDS[k];
+    const opts = [{ v: 2, en: spec.correct.en, zh: spec.correct.zh }];
+    STRUCTURE_WRONG[k].forEach((w, i) => opts.push({ v: i === 0 ? 1 : 3, en: w.en, zh: w.zh }));
+    return { label: c.f + spec.q.en, zhLabel: c.f + spec.q.zh, opts, expected: 2, why: spec.why };
+  }
+
+  function structureExplanation(c) {
+    const sq = c ? structureQuestion(c) : null;
+    return sq ? sq.why : STRUCTURE_KINDS.simplemol.why;
   }
 
   function burstAt(x, y, color, count) {
@@ -2007,7 +2138,7 @@ function chemistryDiagram(c, kind) {
 
     const kind = dlg.kinds[dlg.step];
     const structure = kind === 'structure';
-    const ex = structure ? structureExplanation() : explain(c, { comp: 1, ebeh: 2, bond: 3 }[kind]);
+    const ex = structure ? structureExplanation(c) : explain(c, { comp: 1, ebeh: 2, bond: 3 }[kind]);
     const correctOption = opts.find(o => o.v === expected);
     const chosenOpt = opts.find(o => o.v === v) || { en: '—', zh: '—' };
     const why = structure ? ex : (v === -1 && c.trap) ? c.trap.why : stepWhy(c, { comp: 1, ebeh: 2, bond: 3 }[kind], v);
@@ -2306,7 +2437,7 @@ function chemistryDiagram(c, kind) {
     $('dialogHintBtn').style.display = 'none';
     const c = dlg.c;
     const hk = dlg.kinds[dlg.step];
-    const ex = hk === 'structure' ? structureExplanation()
+    const ex = hk === 'structure' ? structureExplanation(c)
       : hk === 'pairs' ? pairsExplanation(c)
       : explain(c, { comp: 1, ebeh: 2, bond: 3 }[hk]);
     const fb = $('dlgFb');
@@ -2457,6 +2588,14 @@ function chemistryDiagram(c, kind) {
     return slots;
   }
 
+  /* One charge label for the diagram, the charge buttons and the checker.
+     The old table stopped at ±2, so Mg₃N₂'s 3− could not be printed and the
+     hardest ionic case in the brief was impossible to answer. */
+  function chgLabel(n) {
+    if (!n) return '0';
+    return (Math.abs(n) === 1 ? '' : String(Math.abs(n))) + (n > 0 ? '+' : '−');
+  }
+
   function autoPairForSlot(si) {
     const s = dcq.slots[si];
     if (!s) return [];
@@ -2549,7 +2688,7 @@ function chemistryDiagram(c, kind) {
       if (q.type === 'ionic') {
         const ch = dcq.charges[i] || 0;
         if (ch !== 0) {
-          const lbl = ch === 1 ? '+' : ch === -1 ? '−' : ch === 2 ? '2+' : '2−';
+          const lbl = chgLabel(ch);
           const offset = a.r + (a.lonePairs ? 46 : 14);
           svg += '<text x="' + (a.x + offset + 5) + '" y="' + (a.y - offset + 5) + '" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffd27a">' + lbl + '</text>';
         }
@@ -2580,8 +2719,17 @@ function chemistryDiagram(c, kind) {
 
     let extra = '';
     if (q.type === 'ionic') {
-      const need2 = atoms.some(a => Math.abs(a.charge) === 2);
-      const list = need2 ? [0, 1, -1, 2, -2] : [0, 1, -1];
+      /* Offer exactly the charges this diagram needs (plus 0), in ascending
+         magnitude, so NaCl stays a three-button question but Mg₃N₂ can still
+         reach 3−. */
+      const mags = [];
+      atoms.forEach(a => {
+        const m = Math.abs(a.charge || 0);
+        if (m && mags.indexOf(m) < 0) mags.push(m);
+      });
+      mags.sort((x, y) => x - y);
+      const list = [0];
+      mags.forEach(m => { list.push(m); list.push(-m); });
       const st = dcState();
       const allPairs = st.total > 0 && st.filled === st.total;
       /* The brackets used to hide in the toolbar and the charge buttons were
@@ -2615,7 +2763,7 @@ function chemistryDiagram(c, kind) {
           '<span class="dcChLab">' + a.sym + '</span>' +
           list.map(v =>
             '<button class="toolBtn dcChBtn' + ((dcq.charges[i] || 0) === v ? ' on' : '') + '"' + ((allPairs && st.bracket) ? '' : ' disabled') + ' data-ch="' + i + ':' + v + '">' +
-            (v === 0 ? '0' : v === 1 ? '+' : v === -1 ? '−' : v === 2 ? '2+' : '2−') + '</button>').join('') +
+            (v === 0 ? '0' : chgLabel(v)) + '</button>').join('') +
           '</div>').join('') + '</div></div></div>';
       $('dcIonicWrap').innerHTML = ionStrip;
 
@@ -2698,7 +2846,7 @@ function chemistryDiagram(c, kind) {
       }
     });
 
-    const fmtC = n => n === 1 ? '+' : n === -1 ? '−' : n === 2 ? '2+' : n === -2 ? '2−' : '0';
+    const fmtC = chgLabel;
 
     atoms.forEach((a, i) => {
       if (a.lonePairs > 0 && loneCount[i] !== a.lonePairs * 2) {
@@ -2959,8 +3107,10 @@ function chemistryDiagram(c, kind) {
     vocabNode = node;
     const t = TERM[node.term];
     $('vocabTerm').textContent = t.en;
-    $('vocabZh').textContent = 'Glossary term · newly unlocked';
-    $('vocabDef').innerHTML = t.def.en;
+    /* The card used to show an English heading and t.def.en even in Chinese mode,
+       so a Chinese player unlocked a glossary term and could not read it. */
+    $('vocabZh').textContent = bi('Glossary term · newly unlocked', '詞彙卡 · 新解鎖');
+    $('vocabDef').innerHTML = isZh() ? t.def.zh : t.def.en;
     setState(STATE.VOCAB);
     openModal('vocabModal');
   }
@@ -3040,12 +3190,73 @@ function chemistryDiagram(c, kind) {
       ' minutes' + (mins < 6 ? ' — take your time and read the explanations.' : mins > 10 ? ' — no rush, you can revisit in several sessions.' : ' — nicely paced.') +
       ' Guest progress stays on this device. Signed-in progress syncs to your account.';
 
+    renderRevision();
+
     setState(STATE.SUMMARY);
     openModal('summaryModal');
     SESSION.summary = { correct: totalC, total: totalT, accuracy: pct, byType: by, done: mainDone(), glossary: countCollected(), waypoints: unlockedWp.size };
     SESSION.endTime = Date.now();
     persist();
   }
+  /* Final revision summary (rubric R5) — rebuilt from the data instead of three
+     fixed paragraphs. Two things it now does that the hard-coded version could not:
+     it names a compound the player actually met, and it groups by structure as well
+     as by bond type, so the giant-lattice / giant-covalent / metal vs simple
+     molecule contrast from requirement (g) is stated in the summary itself. */
+  function renderRevision() {
+    const box = $('sumReview');
+    if (!box) return;
+    const seen = new Set();
+    attempts.forEach(a => {
+      COMPOUNDS.forEach(c => { if (c.f === a.compound) seen.add(c.id); });
+    });
+    const pick = (pred) => {
+      const hit = COMPOUNDS.filter(c => pred(c) && seen.has(c.id));
+      return hit.length ? hit[0] : null;
+    };
+    const groups = [
+      {
+        key: 1, title: 'Ionic', colour: '#6fb8e8',
+        body: 'Metal atoms transfer outer electrons to non-metal atoms. The ions formed are held in a giant lattice by electrostatic attraction — there are no molecules, and the formula only gives the ratio of ions.',
+        ex: pick(c => c.bond === 1 && c.struct === 'lattice')
+      },
+      {
+        key: 2, title: 'Covalent', colour: '#5fd0a8',
+        body: 'Atoms share pairs of electrons. A shared pair is one dot and one cross; lone pairs stay on one atom. Simple molecules such as H₂O are small and separate — the forces between them are weak, so they melt easily.',
+        ex: pick(c => c.bond === 2 && c.struct === 'simplemol')
+      },
+      {
+        key: 3, title: 'Metallic', colour: '#c9b36a',
+        body: 'The outer electrons leave their atoms and become delocalised. The structure is a lattice of positive ions in a sea of electrons, which is why metals conduct.',
+        ex: pick(c => c.bond === 3 && c.struct === 'metallic')
+      }
+    ];
+    const giant = pick(c => c.struct === 'giantcov');
+    const by = { 1: { c: 0, t: 0 }, 2: { c: 0, t: 0 }, 3: { c: 0, t: 0 } };
+    attempts.forEach(a => {
+      const k = a.kind === 'bond' ? a.chosen : 0;
+      if (by[k] && a.kind === 'bond') { by[k].t++; if (a.correct) by[k].c++; }
+    });
+    const rows = groups.map(g => {
+      const d = by[g.key];
+      const score = d.t ? ' <span class="revScore">' + d.c + '/' + d.t + ' correct</span>' : '';
+      const ex = g.ex ? ' <b>' + g.ex.f + '</b>' : '';
+      return '<p><strong style="color:' + g.colour + '">' + g.title + ex + '</strong>' + score + ' ' + g.body + '</p>';
+    }).join('');
+    const structureLine = giant
+      ? '<p><strong style="color:#d6a0e8">Giant covalent · ' + giant.f + '</strong> ' +
+        'Diamond, graphite and C₆₀ are one continuous covalent network with no separate molecules — ' +
+        'melting one means breaking covalent bonds, so the melting point is very high. A simple molecule ' +
+        'such as H₂O or CO₂ is the opposite case: small molecules with only weak forces between them.</p>'
+      : '';
+    const missed = attempts.filter(a => !a.correct && a.kind === 'bond').length;
+    const tail = missed
+      ? '<p class="revNote">You changed your answer on ' + missed + ' bonding question' + (missed === 1 ? '' : 's') +
+        '. Re-read the WHY IT FAILS line for each one — that is the misconception the rubric asks you to correct.</p>'
+      : '';
+    box.innerHTML = rows + structureLine + tail;
+  }
+
   function stat(l, v) { return '<div class="statBox"><div class="lbl">' + l + '</div><div class="val">' + v + '</div></div>'; }
   function countCollected() { return NODES.filter(n => n.type === 'crystal' && done.has(n.id)).length; }
 
@@ -3064,8 +3275,7 @@ function chemistryDiagram(c, kind) {
       if (WORLD.bossAlive && !WORLD.bossAlive() && typeof BOSS !== 'undefined') {
         WORLD.spawnBoss();
         showBanner('THE RIFT TYRANT', bi(BOSS.desc + ' It has manifested at the Deep Altar (zone D).', BOSS.zh + '：' + BOSS.desc + '（D 區深晶祭壇）'));
-      }
-      setTimeout(() => { if (state === STATE.WORLD && !paused && !CLOUD.isOpen() && !SESSION.summary) showSummary(); }, 550);
+      }      setTimeout(() => { if (state === STATE.WORLD && !paused && !CLOUD.isOpen() && !SESSION.summary) showSummary(); }, 550);
     }
   }
 
@@ -3879,10 +4089,14 @@ function chemistryDiagram(c, kind) {
     syncPaused();
   }
   function refreshGlossary() {
+    /* The drawer listed the English headword and English definition only, so in
+       Chinese mode the glossary — an explicit requirement of the brief — was
+       unreadable. Both languages are shown for the headword, and the definition
+       follows the current language. */
     $('glossaryList').innerHTML = GLOSSARY.map(g => {
       return '<div class="glItem">' +
-        '<div><span class="t">' + g.en + '</span>' + (termUnlocked(g.id) ? ' ✓' : '') + '</div>' +
-        '<div class="d">' + g.def.en + '</div>' +
+        '<div><span class="t">' + g.en + '</span>' + (g.zh ? '<span class="z">' + g.zh + '</span>' : '') + (termUnlocked(g.id) ? ' ✓' : '') + '</div>' +
+        '<div class="d">' + (isZh() && g.def.zh ? g.def.zh : g.def.en) + '</div>' +
         '</div>';
     }).join('');
   }
