@@ -1928,6 +1928,12 @@ const ELEMENT_PARTS = {
   mgcl2: [['Mg', 'METAL'], ['Cl', 'NON-METAL']],
   cao: [['Ca', 'METAL'], ['O', 'NON-METAL']],
   mg3n2: [['Mg', 'METAL'], ['N', 'NON-METAL']],
+  /* MgO is the textbook ionic pair and it was the one compound left out of this
+     table, so the LOOK card fell back to a single "MgO / METAL" chip: the whole
+     formula presented as one metal particle, which is the exact misconception
+     the fallback comment above says was fixed. Rubric R1 asks the student to
+     name the particles before choosing a bond. */
+  mgo: [['Mg', 'METAL'], ['O', 'NON-METAL']],
   nh4cl: [['N', 'NON-METAL'], ['H', 'NON-METAL'], ['Cl', 'NON-METAL']],
   h2o: [['O', 'NON-METAL'], ['H', 'NON-METAL']],
   co2: [['C', 'NON-METAL'], ['O', 'NON-METAL']],
@@ -1984,6 +1990,11 @@ const MOL = (centre, ...links) => ({ centre, links: links.map(q => ({ sym: q[0],
 const MOLECULES = {
   h2: MOL('H', ['H', 1]), o2: MOL('O', ['O', 2]), n2: MOL('N', ['N', 3]),
   cl2: MOL('Cl', ['Cl', 1]), br2: MOL('Br', ['Br', 1]), i2: MOL('I', ['I', 1]),
+  /* SO2 is the only pairs compound whose spec was missing, so the diagram fell
+     back to "centre S linked to S" — it drew an S–S bond that does not exist and
+     put all four bond pairs on it. Two O links of pair order 2 match the
+     lone:1 / bond:4 summary on the compound. */
+  so2: MOL('S', ['O', 2], ['O', 2]),
   h2o: MOL('O', ['H', 1], ['H', 1]), co2: MOL('C', ['O', 2], ['O', 2]),
   ch4: MOL('C', ['H', 1], ['H', 1], ['H', 1], ['H', 1]),
   hcl: MOL('Cl', ['H', 1]), hf: MOL('F', ['H', 1]), hbr: MOL('Br', ['H', 1]), hi: MOL('I', ['H', 1]),
@@ -2008,7 +2019,21 @@ function chemistryDiagram(c, kind) {
          "Al + Al" - two aluminium atoms of the same element, which is not a
          compound at all and teaches the wrong picture (rubric R1). Elements
          now get ONE card; compounds list their real constituent elements. */
-      const parts = ELEMENT_PARTS[c.id] || [[f, c.comp === 3 ? 'METAL' : c.comp === 2 ? 'NON-METAL' : 'METAL']];
+      /* Fallback: read the element symbols out of the formula itself. The old
+         fallback was one chip carrying the entire formula, so any compound
+         missing from the table above rendered "MgO" as a single METAL particle.
+         Parsing keeps the picture honest even if the table is incomplete, and a
+         name-only formula (diamond, graphite) still gets its single chip. */
+      const fallbackParts = () => {
+        const METALS = ['Li','Be','Na','Mg','Al','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn',
+                        'Ga','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Cs','Ba',
+                        'La','Ce','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Fr','Ra'];
+        const syms = [];
+        for (const m of String(f).matchAll(/[A-Z][a-z]?/g)) if (!syms.includes(m[0])) syms.push(m[0]);
+        if (!syms.length) return [[f, c.comp === 3 ? 'METAL' : 'NON-METAL']];
+        return syms.map((s) => [s, METALS.includes(s) ? 'METAL' : 'NON-METAL']);
+      };
+      const parts = ELEMENT_PARTS[c.id] || fallbackParts();
       art = '<div class="elementCards p' + parts.length + '">';
       parts.forEach((q, i) => {
         if (i) art += '<i>+</i>';

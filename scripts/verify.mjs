@@ -309,6 +309,34 @@ test('觸控平板教學 banner 有讓位，唔會半寬換行', () => {
   );
 });
 
+/* Every compound must state its own particles. The table drifted once already:
+   MgO was missing, so the LOOK card fell back to one chip reading "MgO / METAL"
+   — the whole formula presented as a single metal particle. */
+test('每個化合物都有自己嘅元素卡，冇跌返 fallback', () => {
+  const js = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const start = js.indexOf('const ELEMENT_PARTS');
+  const end = js.indexOf('\n};', start);
+  must(start > 0 && end > start, '找不到 ELEMENT_PARTS 表');
+  /* Entries are not one-per-line: single-element substances are packed several
+     to a line (al, fe, na, cu, zn, au are all on one). Anchor on the brace that
+     opens the table instead of on line starts. */
+  const have = new Set(
+    [...js.slice(start, end).matchAll(/(?:^|[{,\s])([a-z0-9]+):\s*\[\[/g)].map((m) => m[1]),
+  );
+
+  const cs = dj.indexOf('const COMPOUNDS = [');
+  const ce = dj.indexOf('\n];', cs);
+  must(cs > 0 && ce > cs, '找不到 COMPOUNDS 表');
+  const need = [...dj.slice(cs, ce).matchAll(/\{ id:'([a-z0-9]+)', f:'/g)].map((m) => m[1]);
+  must(need.length >= 60, `化合物數量異常：${need.length}`);
+
+  const missing = need.filter((id) => !have.has(id));
+  must(missing.length === 0, `以下化合物冇元素卡，會顯示整條化學式做單一粒子：${missing.join(', ')}`);
+  /* The fallback itself must parse symbols rather than echo the formula. */
+  must(/matchAll\(\/\[A-Z\]\[a-z\]\?\/g\)/.test(js), '元素卡 fallback 仍然原樣印化學式，唔會拆元素符號');
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
