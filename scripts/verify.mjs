@@ -80,6 +80,41 @@ test('介面已全英文化', () => {
   must(legacy.length === 0, `仍殘留舊中文文案：${legacy.join(', ')}`);
 });
 
+// Tutorial escape hatch. A player who has finished the story must never be
+// trapped in the five-step lesson again, so three things have to stay true:
+// the banner carries its own exit button, the game can mark the lesson done,
+// and the "already taught?" test consults progress rather than only this
+// browser's localStorage.
+const TUT_GUARDS = [
+  'id="bhSkip"',                    // visible exit on the banner itself
+  'function tutSkip(',              // the exit path exists
+  'function tutMarkDone(',          // finishing writes the flag through one gate
+  'function tutorialHasNothingToTeach(', // existing saves are recognised from progress
+  'tutNoTargetLeft(',               // step 3 cannot freeze on a missing target
+];
+test('教學有逃生口，舊存檔唔會再卡住', () => {
+  const miss = TUT_GUARDS.filter((s) => !html.includes(s));
+  must(miss.length === 0, `缺少 ${miss.join(', ')}`);
+});
+
+// Readability floor: nothing in the stylesheet may render below 12 px.
+test('字級下限 >= 12px，且無 pxpx 破損', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const bad = [];
+  for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) {
+    if (parseFloat(m[1]) < 12) bad.push(m[1] + 'px');
+  }
+  /* The `font:` shorthand carries a size too (font:800 14px/1.2 ui-sans-serif);
+     a remap script once produced `16.2pxpx` here, which silently killed the
+     whole declaration. Check both the floor and the doubled unit. */
+  for (const m of css.matchAll(/font:\s*[^;{}]*?\b([0-9.]+)px\s*\//g)) {
+    if (parseFloat(m[1]) < 12) bad.push('font shorthand ' + m[1] + 'px');
+  }
+  must(bad.length === 0, `仍有 ${bad.length} 個小於 12px：${[...new Set(bad)].join(', ')}`);
+  const doubled = css.match(/[0-9.]+px\s*px/g);
+  must(!doubled, `字級單位破損：${doubled ? doubled[0] : ''}`);
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);

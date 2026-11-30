@@ -427,6 +427,14 @@
      Progress bar fills as the player performs each real action.
      ================================================================ */
   const TUT_KEY = 'bq_tut_v3';
+  /* The lesson is finished either because the player completed it, or because
+     there is nothing left for it to teach. `bq_tut_v3` alone was not enough:
+     it lived only in this browser's localStorage and was never part of the
+     account snapshot, so signing in on a second device (or clearing site data)
+     brought a finished player back to "STEP 1 OF 5".
+     Stored values: '1' finished · '2' deliberately skipped. An ABSENT key means
+     "no record", which is NOT the same as "new player" - see tutSeen(). */
+  let tutFlagFromSave = false;
   let tutStep = 0;            // 0 idle · 1 move · 2 look · 3 approach · 4 pressE · 5 answer · 6 done
   let tutMoved = 0;           // metres actually walked in step 1
   let tutLastPos = null;      // last player position for move measuring
@@ -438,7 +446,34 @@
   const TUT_MOVE_GOAL = 8;
   const TUT_LOOK_GOAL = 1.9;  // ~110 degrees of camera turn proves mouse-look
 
-  function tutSeen() { try { return !!localStorage.getItem(TUT_KEY); } catch (e) { return false; } }
+  /* Has the player already been taught the controls?
+     Three sources of truth, in order: the local flag, the account snapshot,
+     and the progress itself. The third one matters most for existing saves:
+     a player who has finished the main quest has obviously been taught, even
+     if no version of the flag was ever written for them. Treating them as a
+     beginner is what produced the step-3 deadlock, because there was no
+     remaining node for "follow the green beam" to point at. */
+  function tutSeen() {
+    try {
+      const v = localStorage.getItem(TUT_KEY);
+      /* '1' = finished, '2' = skipped. Anything else (including a stale '0')
+         is a record that the lesson has not been dealt with. */
+      if (v !== null) return (v === '1' || v === '2');
+    } catch (e) { /* storage blocked: fall through to progress */ }
+    if (tutFlagFromSave) return true;
+    return tutorialHasNothingToTeach();
+  }
+  /* A save that has already consumed the whole main quest cannot be a new
+     player, and one that has answered a handful of challenges has clearly
+     worked the loop. Both mean the five-step lesson is behind them. */
+  function tutorialHasNothingToTeach() {
+    if (mainDone() > 0) return true;
+    return correctCount >= 3;
+  }
+  function tutMarkDone() {
+    tutFlagFromSave = true;
+    try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { }
+  }
 
   /* Genshin-style guidance. Every step is ONE verb, the key that does it, a bar
      that fills as you actually do it, and a line that removes the fear of
@@ -476,8 +511,15 @@
     if (keys) keys.innerHTML = S.keys.map(function (k) { return '<kbd>' + k + '</kbd>'; }).join('');
     bh.querySelector('.bhSub').innerHTML = S.sub + '<b class="bhLive" id="bhLive"></b>';
     bh.className = 'bh show s' + step;
+    /* On a phone the quest panel, the chapter card and the training banner all
+       want the same square inch. While the banner is coaching, it is the only
+       thing that matters, so quiet the other two (styles.css does the layout). */
+    document.body.classList.add('tut-active');
   }
-  function tutHide() { const bh = $('bigHint'); if (bh) bh.className = 'bh'; }
+  function tutHide() {
+    const bh = $('bigHint'); if (bh) bh.className = 'bh';
+    document.body.classList.remove('tut-active');
+  }
 
   function tutProgress(k) {
     const el = $('bhFill'); if (el) el.style.width = Math.round(Math.max(0, Math.min(1, k)) * 100) + '%';
@@ -501,11 +543,13 @@
     return 'Talk to them: classify ' + c.f + ' in ' + dialogKinds(c).length + ' questions.';
   }
 
-  /* force = the player explicitly asked for the lesson (Start button, or
-     Help > Replay the tutorial). Without it a finished tutorial stays finished,
-     so walking into a spirit later does not replay step 1 at you. */
+  /* force = the player explicitly asked for the lesson (Help > Replay the
+     tutorial). Without it a finished tutorial stays finished, so neither the
+     Start button nor walking into a spirit later replays step 1 at you.
+     Start used to pass force=true unconditionally, which is why "Start -
+     learn by playing" re-taught a player who had already finished the game. */
   function tutStart(force) {
-    if (!force && (tutSeen() || mainDone())) return;
+    if (!force && tutSeen()) return;
     setTimeout(() => {
       if (guided || state !== STATE.WORLD) return;
       tutShow(1); tutProgress(0); tutLive('');
@@ -541,7 +585,22 @@
     /* Handoff from controls to story: name the destination and both
        navigational aids, and stay up long enough to be read. */
     tutCelebrate = performance.now() + 10000;
-    try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { }
+    tutMarkDone();
+  }
+  /* The way out. Reaching the lesson by accident must never trap the player:
+     one click (or Escape) ends it and returns them to free play, and the
+     decision is remembered so it is not offered again. */
+  function tutSkip(silent) {
+    tutStep = 6; tutCelebrate = 0; tutHide();
+    tutFlagFromSave = true;
+    try { localStorage.setItem(TUT_KEY, '2'); } catch (e) { }
+    if (!silent) {
+      SFX.coin();
+      toast(bi('Tutorial closed. Press <b>Esc</b> to look around; Help &rsaquo; Replay the tutorial brings it back.',
+        '已關閉新手教學。按 <b>Esc</b> 自由行動；想再看就到 Help &rsaquo; Replay the tutorial。'), 4200);
+    }
+    logEvent({ type: 'tutorial-skip' });
+    refreshPrompt();
   }
   function formatTrialTime(sec) {
     const s = Math.max(0, Math.floor(sec || 0));
@@ -617,7 +676,11 @@
       return;
     }
     const t = trackedNode();
-    if (!t) return;
+    /* Steps 3 and 4 both point at "the next thing to do". With the main quest
+       finished there is no such node, and returning here left the banner
+       frozen on "FOLLOW THE GREEN BEAM" forever - the trap the player hit.
+       Nothing left to teach means the lesson is over. */
+    if (!t) { tutNoTargetLeft(); return; }
     const d = Math.hypot(t.x - p.x, t.z - p.z);
     if (tutStep === 3) {
       tutProgress(1 - d / 26);
@@ -628,6 +691,18 @@
     if (tutStep === 4) {
       tutProgress(Math.max(0, 1 - Math.max(0, d - 4) / 4));
     }
+  }
+  /* Last step had a destination; the world no longer has one. Close the lesson
+     rather than freeze on an unreachable prompt. */
+  function tutNoTargetLeft() {
+    if (tutStep < 3) return;
+    tutStep = 6; tutCelebrate = 0; tutHide();
+    tutMarkDone();
+    SFX.unlock();
+    showBanner(bi('TRAINING DONE', '教學完成'),
+      bi('Everything is unlocked - explore freely. Press H for the guide, M for the map.',
+        '全部功能已解鎖，自由探索。按 H 看說明，M 開地圖。'));
+    refreshPrompt();
   }
   /* legacy alias: keep the celebration banner visible during tutComplete */
   function questCelebrate() {
@@ -828,6 +903,18 @@
       wp: [...unlockedWp],
       beacon: JSON.parse(JSON.stringify(WORLD.BEACON_CFG)),
       coach: (function () { try { return !!localStorage.getItem('bq_coach_v2'); } catch (e) { return false; } })(),
+      /* The tutorial flag belongs in the account, not only in localStorage:
+         otherwise a player who finished the lesson on their laptop is walked
+         through it again on their phone. `tut: null` means an OLD save that
+         never recorded it - applyProgress() then infers from progress rather
+         than treating a veteran as a beginner. */
+      tut: (function () {
+        try {
+          const v = localStorage.getItem(TUT_KEY);
+          if (v === '1' || v === '2') return true;
+        } catch (e) { }
+        return tutFlagFromSave ? true : null;
+      })(),
       combat: {
         score: COMBAT.score, gold: COMBAT.gold, weapons: COMBAT.weapons.slice(),
         characters: COMBAT.characters.slice(), skins: COMBAT.skins.slice(),
@@ -845,6 +932,14 @@
 
   function applyProgress(p) {
     if (!p) return;
+    /* A save written before the tutorial flag existed carries `tut: undefined`.
+       That is "no record", not "new player": keep it absent so tutSeen() can
+       infer from the restored progress (any finished main stop ⇒ already
+       taught) instead of replaying step 1 at a veteran. Never write the flag
+       back to localStorage here - that would be fabricating progress.
+       `tut: false` is honoured the same way: it only means "this save never
+       recorded a finish", and the progress check still protects a veteran. */
+    if (p.tut === true) tutFlagFromSave = true;
     done.clear();
     nodeCorrect.clear();
     (p.done || []).forEach(function (id) { done.add(id); nodeCorrect.set(id, true); });
@@ -1445,12 +1540,12 @@
       if (openLab) openNextLab();
       else {
         WORLD.requestLock();
-        /* "Start - learn by playing" is the guided entry point, so it teaches
-           every single time it is pressed, even for a player whose old save
-           already carries the finished-tutorial flag. Free roam says "skip
-           tutorial" on the button, so it honours that and never teaches.
-           Help > Replay the tutorial is the way back in either case. */
-        if (introLevel) tutStart(true);
+        /* "Start - learn by playing" is the guided entry point, but guided does
+           not mean "always from step 1": a player who has already been taught
+           must not be walked through the five steps again on every reload.
+           tutStart(false) teaches a first-timer and stays quiet otherwise.
+           Help > Replay the tutorial is the explicit way back in. */
+        if (introLevel) tutStart(false);
       }
     };
     /* Contextual, do-one-action teaching starts in the world. The seven long
@@ -4898,6 +4993,9 @@ function chemistryDiagram(c, kind) {
       else if (state === STATE.DOTCROSS) closeDC();
       else if (state === STATE.SUMMARY) { closeModal('summaryModal'); setState(STATE.WORLD); }
       else if ($('glossaryDrawer').classList.contains('show')) { $('glossaryDrawer').classList.remove('show'); syncPaused(); }
+      /* Nothing else is open, but the lesson is still on screen: this is the
+         promised way out, and it works in every step without a mouse. */
+      else if (tutStep >= 1 && tutStep < 6 && state === STATE.WORLD) tutSkip(false);
       return;
     }
     if (state === STATE.DIALOG && (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft')) {
@@ -5062,6 +5160,12 @@ function chemistryDiagram(c, kind) {
 
     $('startBtn').addEventListener('click', () => startSession(false, true));
     $('exploreBtn').addEventListener('click', () => startSession(false, false));
+    /* The banner's own exit. Bound here (not in tutShow) so it exists once and
+       survives every re-render of the banner's text. */
+    (function () {
+      const btn = $('bhSkip');
+      if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); tutSkip(false); });
+    })();
     $('trialContinueBtn').addEventListener('click', finishIntroTrial);
     WORLD.setLocked(true);
 
@@ -5070,12 +5174,15 @@ function chemistryDiagram(c, kind) {
     window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
-      syncParty, applyProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,
+      syncParty, applyProgress, snapshotProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,
     hp: () => ({ hp: COMBAT.hp, maxHp: COMBAT.maxHp }), damagePlayer: damagePlayer, healPlayer: healPlayer,
       /* Squad / role / bound-weapon debugging for the preview build. */
       squads: { members: squadMembers, label: squadLabel, swap: swapSquad, size: () => PARTY_RULES.squadSize },
       boundWeapon: bindCharacterWeapon, roleLabel: ROLE_LABEL,
-      tut: { show: tutShow, advance: tutAdvance, complete: tutComplete, step: () => tutStep, hide: tutHide, seen: tutSeen, tick: tickTutorial, look: () => tutLook, moved: () => tutMoved, reset: () => { try { localStorage.removeItem(TUT_KEY); } catch (e) {} } }, getState: () => ({ state, helpOpen, mapOpen, wpOpen }), wp: { list: () => [...unlockedWp], open: openWpList, tp: doTeleport, pop: showTpPop, all: WAYPOINTS, dbg: () => { const c = BM.canvas, r = c.getBoundingClientRect(), wr = $('mapWrap').getBoundingClientRect(); return { cw: c.width, ch: c.height, rw: r.width, rh: r.height, rl: r.left - wr.left, rt: r.top - wr.top, s: bmScale(), zoom: BM.zoom, cx: BM.cx, cz: BM.cz }; } } };
+      tut: { show: tutShow, advance: tutAdvance, complete: tutComplete, step: () => tutStep, hide: tutHide, seen: tutSeen, tick: tickTutorial, look: () => tutLook, moved: () => tutMoved, skip: tutSkip,
+        /* a save written before the flag existed has no key at all; clearing
+           the key is what a brand-new browser looks like */
+        reset: () => { tutFlagFromSave = false; try { localStorage.removeItem(TUT_KEY); } catch (e) { } } }, getState: () => ({ state, helpOpen, mapOpen, wpOpen }), wp: { list: () => [...unlockedWp], open: openWpList, tp: doTeleport, pop: showTpPop, all: WAYPOINTS, dbg: () => { const c = BM.canvas, r = c.getBoundingClientRect(), wr = $('mapWrap').getBoundingClientRect(); return { cw: c.width, ch: c.height, rw: r.width, rh: r.height, rl: r.left - wr.left, rt: r.top - wr.top, s: bmScale(), zoom: BM.zoom, cx: BM.cx, cz: BM.cz }; } } };
     requestAnimationFrame(loop);
   }
 
