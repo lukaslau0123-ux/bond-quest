@@ -80,6 +80,80 @@ test('介面已全英文化', () => {
   must(legacy.length === 0, `仍殘留舊中文文案：${legacy.join(', ')}`);
 });
 
+/* Bilingual copy discipline. Every learner-facing string ships as an en/zh pair
+   and wxCard/textOf fall back to English when zh is empty, so an empty zh is
+   invisible in English and silent in Chinese — the worst kind of gap. A
+   blanking pass once left the dot-and-cross error cards with zh: '' , which
+   meant a Chinese player pressing Check on any main-line chest got nothing
+   to read. An empty pair is now always a failure, and every en/zh literal in
+   the source must contain real letters or CJK characters, not punctuation
+   left behind by a deletion. */
+test('雙語文案冇空字串，中英都真正有內容', () => {
+  const cjk = /[\u4e00-\u9fff]/;
+  const latin = /[A-Za-z]/;
+  for (const f of ['data.js', 'game.js']) {
+    const src = readFileSync(path.join(ROOT, '_src', f), 'utf8');
+    const found = [];
+    for (const m of src.matchAll(/\b(zh|en):\s*(['"])(.*?)\2/g)) {
+      found.push({
+        lang: m[1],
+        body: m[3],
+        line: src.slice(0, m.index).split('\n').length,
+      });
+    }
+    /* Group by line so a deliberate sentinel can be recognised: { en:'—', zh:'—' }
+       is the "no such option" marker and is identical in both languages, which
+       is not the same thing as one language having been blanked out. */
+    const byLine = new Map();
+    for (const e of found) {
+      if (!byLine.has(e.line)) byLine.set(e.line, []);
+      byLine.get(e.line).push(e);
+    }
+    const bad = [];
+    for (const [line, entries] of byLine) {
+      for (const e of entries) {
+        const body = e.body;
+        const wordy = cjk.test(body) || latin.test(body);
+        if (!body.trim()) {
+          const twin = entries.find((o) => o !== e && !o.body.trim());
+          if (!twin) bad.push(`${f}:${line} ${e.lang} is empty`);
+          continue;
+        }
+        if (wordy) continue;
+        /* Punctuation-only: allowed only when the other language on the same
+           line carries exactly the same mark, i.e. an intentional sentinel. */
+        const twin = entries.find((o) => o !== e && o.body === body);
+        if (!twin) bad.push(`${f}:${line} ${e.lang} has no words: ${JSON.stringify(body.slice(0, 24))}`);
+      }
+    }
+    must(bad.length === 0, bad.slice(0, 6).join(' · '));
+  }
+
+  /* Counting keys is not a reliable test: a translated string wraps onto the
+     next line and a value may begin with a variable, so en and zh counts
+     legitimately differ. Check the shape instead — every object literal that
+     carries an `en` key must also carry a `zh` key, or one language is served
+     no sentence at all. */
+  for (const f of ['data.js', 'game.js']) {
+    const src = readFileSync(path.join(ROOT, '_src', f), 'utf8');
+    const orphans = [];
+    for (const m of src.matchAll(/\{\s*en:/g)) {
+      let depth = 0;
+      let end = -1;
+      for (let i = m.index; i < src.length; i++) {
+        if (src[i] === '{') depth++;
+        else if (src[i] === '}') { depth--; if (depth === 0) { end = i; break; } }
+      }
+      if (end < 0) continue;
+      const body = src.slice(m.index, end);
+      if (!/\bzh:/.test(body)) {
+        orphans.push(`${f}:${src.slice(0, m.index).split('\n').length}`);
+      }
+    }
+    must(orphans.length === 0, `以下中英對照缺少 zh：${orphans.slice(0, 6).join(' · ')}`);
+  }
+});
+
 // Tutorial escape hatch. A player who has finished the story must never be
 // trapped in the five-step lesson again, so three things have to stay true:
 // the banner carries its own exit button, the game can mark the lesson done,

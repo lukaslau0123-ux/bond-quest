@@ -3114,95 +3114,98 @@ function chemistryDiagram(c, kind) {
         const need = a.lonePairs * 2;
         errs.push({
           atom: i,
-          title: a.sym + ' — Lone pairs',
+          title: a.sym + ' — ' + bi('Lone pairs', '孤對'),
           you: { en: a.sym + ' currently has ' + loneCount[i] + ' lone-pair electron(s) drawn.',
-                 zh: a.sym + '' + loneCount[i] + '' },
+                 zh: a.sym + ' 現時畫了 ' + loneCount[i] + ' 粒孤對電子。' },
           why: { en: a.sym + ' needs ' + a.lonePairs + ' lone pair' + (a.lonePairs > 1 ? 's' : '') + ' = ' + need + ' electrons' +
                    (a.bondPairs ? ', plus ' + a.bondPairs + ' shared pair' + (a.bondPairs > 1 ? 's' : '') + ' in the bond' + (a.bondPairs > 1 ? 's' : '') : '') +
                    '. Its outer shell therefore holds ' + (need + a.bondPairs * 2) + ' electrons in total.',
-                 zh: a.sym + '' + a.lonePairs + '' + need + '' +
-                   (a.bondPairs ? '' + a.bondPairs + '' : '') +
-                   '' + (need + a.bondPairs * 2) + '' },
+                 zh: a.sym + ' 需要 ' + a.lonePairs + ' 對孤對，即 ' + need + ' 粒電子' +
+                   (a.bondPairs ? '，另外鍵中有 ' + a.bondPairs + ' 對共用電子對' : '') +
+                   '。所以它的最外層一共有 ' + (need + a.bondPairs * 2) + ' 粒電子。' },
           rule: { en: 'Only outer-shell electrons are drawn; the number of lone pairs follows from the outer-shell electron count.',
-                  zh: '' }
+                  zh: '只畫最外層電子；孤對數目由最外層電子數目決定。' }
         });
       }
     });
 
     if (loneMix) errs.push({
-      title: 'Lone-pair symbols',
+      title: bi('Lone-pair symbols', '孤對符號'),
       you: { en: loneMix + ' lone pair slot(s) use a symbol from the other atom.',
-             zh: '' + loneMix + '' },
+             zh: loneMix + ' 對孤對用了另一粒原子的符號。' },
       why: { en: 'A covalent lone pair stays on its own atom, so use that atom’s symbol for both electrons.',
-             zh: '' },
+             zh: '共價的孤對留在自己那粒原子上，所以兩粒電子都用該原子的符號。' },
       rule: { en: 'Lone pair = same symbol. Bond pair = 1 dot + 1 cross.',
-              zh: '' }
+              zh: '孤對＝同一個符號。鍵對＝1 點 + 1 叉。' }
     });
 
     const transferTarget = atoms.reduce((sum, atom) => sum + Math.max(0, atom.charge || 0), 0);
     if (q.type === 'ionic' && transferred !== transferTarget) errs.push({
-      title: 'Transferred electrons',
-      you: { en: 'Your diagram shows ' + transferred + ' transferred electron(s) as dots.' },
-      why: { en: 'The metal transfers ' + transferTarget + ' electron(s). The remaining electrons on the non-metal came from the non-metal itself.' },
-      rule: { en: 'Use dots for electrons from the metal and crosses for the non-metal’s original electrons.' }
+      title: bi('Transferred electrons', '轉移的電子'),
+      you: { en: 'Your diagram shows ' + transferred + ' transferred electron(s) as dots.',
+             zh: '你的圖畫了 ' + transferred + ' 粒轉移電子（用點表示）。' },
+      why: { en: 'The metal transfers ' + transferTarget + ' electron(s). The remaining electrons on the non-metal came from the non-metal itself.',
+             zh: '金屬轉移了 ' + transferTarget + ' 粒電子。非金屬身上其餘的電子本來就屬於它自己。' },
+      rule: { en: 'Use dots for electrons from the metal and crosses for the non-metal’s original electrons.',
+              zh: '金屬的電子用點，非金屬原有的電子用叉。' }
     });
 
     if (bondShort) errs.push({
-      title: 'Bond pairs',
+      title: bi('Bond pairs', '鍵對'),
       you: { en: bondShort + ' shared pair(s) have fewer than 2 electrons.',
-             zh: '' + bondShort + '' },
+             zh: bondShort + ' 對共用電子對少於 2 粒電子。' },
       why: { en: 'A shared pair is made of one electron from each atom — so it always contains 2 electrons.',
-             zh: '' },
+             zh: '一對共用電子由兩粒原子各出一粒組成，所以一定有 2 粒電子。' },
       rule: { en: 'Every bond pair must be drawn as 1 dot + 1 cross.',
-              zh: '' }
+              zh: '每一對鍵對都要畫成 1 點 + 1 叉。' }
     });
 
     if (bondMix) errs.push({
-      title: 'Bond-pair symbols',
+      title: bi('Bond-pair symbols', '鍵對符號'),
       you: { en: bondMix + ' shared pair(s) use two symbols of the same kind.',
-             zh: '' + bondMix + '' },
+             zh: bondMix + ' 對共用電子對用了兩個相同的符號。' },
       why: { en: 'Two dots would mean one atom supplied both electrons — then it is not a shared pair.',
-             zh: '' },
+             zh: '兩個點代表兩粒電子都由同一粒原子提供，那就不是共用電子對了。' },
       rule: { en: 'Every bond pair must be drawn as 1 dot + 1 cross.',
-              zh: '' }
+              zh: '每一對鍵對都要畫成 1 點 + 1 叉。' }
     });
 
     if (q.type === 'ionic') {
       if (!dcq.bracket) errs.push({
-        title: 'Square brackets',
+        title: bi('Square brackets', '方括號'),
         you: { en: 'No square brackets are drawn around the ions.',
-               zh: '' },
+               zh: '離子周圍沒有畫方括號。' },
         why: { en: 'In an ionic lattice each ion owns a fixed set of electrons; the brackets show which electrons belong to that ion.',
-               zh: '' },
+               zh: '在離子晶格中，每個離子擁有固定的電子；方括號顯示哪些電子屬於該離子。' },
         rule: { en: 'Draw [ ] around every ion and write its charge at the top right.',
-                zh: '' }
+                zh: '每個離子外面畫 [ ]，並在右上角寫上電荷。' }
       });
       atoms.forEach((a, i) => {
         const ch = dcq.charges[i] || 0;
         if (ch !== a.charge) {
           errs.push({
             atom: i,
-            title: a.sym + ' — Charge',
-            you: { en: a.sym + ' is labelled ' + fmtC(ch) + '.', zh: a.sym + '' + fmtC(ch) + '' },
+            title: a.sym + ' — ' + bi('Charge', '電荷'),
+            you: { en: a.sym + ' is labelled ' + fmtC(ch) + '.', zh: a.sym + ' 標示為 ' + fmtC(ch) + '。' },
             why: { en: a.sym + ' must be ' + fmtC(a.charge) + ': it has ' +
                      (a.charge > 0 ? 'lost ' + a.charge + ' electron' + (a.charge > 1 ? 's' : '')
                                    : 'gained ' + Math.abs(a.charge) + ' electron' + (Math.abs(a.charge) > 1 ? 's' : '')) + '.',
-                   zh: a.sym + '' + fmtC(a.charge) + '' +
-                     (a.charge > 0 ? '' + a.charge + '' : '' + Math.abs(a.charge) + '') + '' },
+                   zh: a.sym + ' 應該是 ' + fmtC(a.charge) + '：它' +
+                     (a.charge > 0 ? '失去了 ' + a.charge + ' 粒電子' : '得到了 ' + Math.abs(a.charge) + ' 粒電子') + '。' },
             rule: { en: 'Charge = protons − electrons; write it at the top right of the ion.',
-                    zh: '' }
+                    zh: '電荷＝質子數 − 電子數；寫在離子的右上角。' }
           });
         }
       });
       const total = atoms.reduce((sum, a, i) => sum + (dcq.charges[i] || 0), 0);
       if (total !== 0) errs.push({
-        title: 'Overall charge',
+        title: bi('Overall charge', '總電荷'),
         you: { en: 'All the ion charges add up to ' + (total > 0 ? '+' : '') + total + '.',
-               zh: '' + (total > 0 ? '+' : '') + total + '' },
+               zh: '所有離子電荷加起來是 ' + (total > 0 ? '+' : '') + total + '。' },
         why: { en: 'A compound is electrically neutral overall, so the positive and negative charges must cancel exactly.',
-               zh: '' },
+               zh: '化合物整體不帶電，所以正負電荷必須剛好抵消。' },
         rule: { en: 'The sum of all ion charges must equal 0.',
-                zh: '' }
+                zh: '所有離子電荷的總和必須等於 0。' }
       });
     }
 
