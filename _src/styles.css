@@ -1450,6 +1450,17 @@ body.lang-zh .qBlock{letter-spacing:.1px}
      clear of it with a gutter instead of colliding with it. */
   body.tut-active #hpMeter,body.tut-active #skillMeter,body.tut-active #ultMeter{display:none}
   body.tut-active #bigHint.bh{bottom:252px;z-index:70}
+  /* The minimap keeps its place (step 3 tells you to follow the beam, and the
+     map is how you see where it goes) but gives up a third of its size for the
+     length of the lesson: at 390x844 the banner's tallest step ended 3 px above
+     the map's bottom edge, which is a collision waiting for the next translation
+     to add a line. A smaller map buys a fixed 26 px of headroom. */
+  body.tut-active #minimap{width:120px;height:120px;top:96px;border-radius:14px}
+  /* Escape hatch, applied by tutFit() in game.js only when the measurement says
+     the painted banner still reaches the map (a longer translation, a bigger
+     default font). Hiding the map beats clipping the sentence: the player can
+     still follow the beam itself, and the map returns with the next step. */
+  body.tut-cramped #minimap{display:none}
   /* The five loop chips are a map of the whole tutorial, which is worth a line on
      a desktop and is the first thing to go on a phone: the chemistry line is what
      the F4E brief actually asks for, and it survives. */

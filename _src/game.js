@@ -598,10 +598,33 @@
        want the same square inch. While the banner is coaching, it is the only
        thing that matters, so quiet the other two (styles.css does the layout). */
     document.body.classList.add('tut-active');
+    tutFit();
+  }
+  /* Last-resort layout guard for the coaching banner on a phone.
+     styles.css already shrinks the map and parks the banner clear of it, but
+     those numbers are guesses about how tall the line will wrap in a language
+     the stylesheet cannot see. Rather than let a long translation paint the
+     banner over the map, measure what was actually painted and - only if the
+     two really overlap - hide the map for the rest of that step. The map is not
+     the lesson; the sentence is. */
+  function tutFit() {
+    const bh = $('bigHint');
+    if (!bh || !document.body.classList.contains('tut-active')) return;
+    document.body.classList.remove('tut-cramped');
+    if (innerWidth > 620) return;
+    const map = $('minimap');
+    if (!map || getComputedStyle(map).display === 'none') return;
+    const a = bh.getBoundingClientRect();
+    const b = map.getBoundingClientRect();
+    if (a.width <= 0 || b.width <= 0) return;
+    const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+    const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (overlapX > 2 && overlapY > 2) document.body.classList.add('tut-cramped');
   }
   function tutHide() {
     const bh = $('bigHint'); if (bh) bh.className = 'bh';
     document.body.classList.remove('tut-active');
+    document.body.classList.remove('tut-cramped');
     /* A chapter card deferred because coaching was on screen gets its turn now.
        The class is already cleared, so showChapter() will paint it rather than
        defer it again. */
@@ -4279,6 +4302,9 @@ function chemistryDiagram(c, kind) {
     drawBigMap();
   });
   window.addEventListener('resize', () => {
+    /* A rotation or a window drag changes how the coaching line wraps, so the
+       "does it clear the map" answer has to be recomputed, not remembered. */
+    if (document.body.classList.contains('tut-active')) tutFit();
     if (!mapOpen) return;
     sizeMapCanvas();
     fitViewToObjective();

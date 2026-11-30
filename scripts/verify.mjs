@@ -244,6 +244,37 @@ test('矮身手機教學 banner 由頂部錨定，唔會出界', () => {
   );
 });
 
+/* The chemistry layer made the banner taller, and at 390x844 its tallest
+   bilingual step ended 3 px above the minimap's bottom edge - a collision that
+   would come back the moment a translation gained a word. Fixing it with a 3 px
+   nudge would be a guess, so two structural guards are asserted instead: the
+   map gives up a third of its size during coaching, and game.js re-measures the
+   painted banner and hides the map when the two still overlap. */
+test('手機教學 banner 唔會壓住小地圖（縮圖 + 實測避讓）', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const shrink = css.match(/body\.tut-active #minimap\{([^}]*)\}/);
+  must(shrink !== null, '教學期間小地圖冇縮細，banner 加長就會壓上去');
+  const w = shrink[1].match(/width:\s*([0-9.]+)px/);
+  must(w !== null && Number(w[1]) <= 120, `教學期間小地圖仍然 ${w ? w[1] : '?'}px 闊，冇為 banner 讓位`);
+  must(
+    /body\.tut-cramped #minimap\{display:none\}/.test(css),
+    '冇 tut-cramped 逃生規則，長譯文仍然會壓住小地圖',
+  );
+  const js = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function tutFit\(\)/.test(js), 'game.js 冇 tutFit()，冇人量度實際重疊');
+  must(/overlapX > 2 && overlapY > 2/.test(js), 'tutFit() 冇真正比對 banner 同小地圖的面積');
+  must(/document\.body\.classList\.add\('tut-cramped'\)/.test(js), 'tutFit() 偵測到重疊都冇收起小地圖');
+  must(
+    /classList\.contains\('tut-active'\)\) tutFit\(\)/.test(js),
+    '視窗改變大小後冇重新量度，轉向後 banner 可能又壓住小地圖',
+  );
+  must(
+    /document\.body\.classList\.remove\('tut-cramped'\)/.test(js),
+    '教學結束冇清 tut-cramped，小地圖會消失',
+  );
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
