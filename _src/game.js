@@ -519,6 +519,13 @@
   function tutHide() {
     const bh = $('bigHint'); if (bh) bh.className = 'bh';
     document.body.classList.remove('tut-active');
+    /* A chapter card deferred because coaching was on screen gets its turn now.
+       The class is already cleared, so showChapter() will paint it rather than
+       defer it again. */
+    if (pendingChapter) {
+      const ch = pendingChapter; pendingChapter = null;
+      setTimeout(function () { if (state === STATE.WORLD) showChapter(ch); }, 420);
+    }
   }
 
   function tutProgress(k) {
@@ -2435,6 +2442,14 @@ function chemistryDiagram(c, kind) {
     if (state !== STATE.WORLD) return;
     if (helpOpen || mapOpen || wpOpen || coachOn) return;
     if (document.querySelector('.modal.show')) return;
+    /* Training outranks chapter lore: on a phone the two cards claim the same
+       band of screen, and the banner is the thing the player must read right
+       now. Defer the card instead of dropping it - it is shown by tutHide once
+       coaching ends, so no story is lost. */
+    if (document.body.classList.contains('tut-active')) {
+      pendingChapter = ch;
+      return;
+    }
     $('chapterKicker').textContent = ch.sub;
     $('chapterTitle').textContent = ch.title;
     $('chapterLine').textContent = ch.line;

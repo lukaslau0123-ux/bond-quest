@@ -97,22 +97,95 @@ test('教學有逃生口，舊存檔唔會再卡住', () => {
   must(miss.length === 0, `缺少 ${miss.join(', ')}`);
 });
 
-// Readability floor: nothing in the stylesheet may render below 12 px.
-test('字級下限 >= 12px，且無 pxpx 破損', () => {
+// Readability floor. Raised twice at the player's request (12 -> 14 -> 17):
+// the sheet was authored around 9-12 px labels, which is unreadable on a
+// 1440x900 laptop and worse on a phone. FLOOR is the single number to bump
+// when the floor moves; keep it equal to the smallest size in styles.css.
+const FLOOR_PX = 17;
+
+test(`字級下限 >= ${FLOOR_PX}px，且無 pxpx 破損`, () => {
   const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
   const bad = [];
+  const sizes = [];
   for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) {
-    if (parseFloat(m[1]) < 12) bad.push(m[1] + 'px');
+    sizes.push(parseFloat(m[1]));
+    if (parseFloat(m[1]) < FLOOR_PX) bad.push(m[1] + 'px');
   }
   /* The `font:` shorthand carries a size too (font:800 14px/1.2 ui-sans-serif);
      a remap script once produced `16.2pxpx` here, which silently killed the
      whole declaration. Check both the floor and the doubled unit. */
   for (const m of css.matchAll(/font:\s*[^;{}]*?\b([0-9.]+)px\s*\//g)) {
-    if (parseFloat(m[1]) < 12) bad.push('font shorthand ' + m[1] + 'px');
+    sizes.push(parseFloat(m[1]));
+    if (parseFloat(m[1]) < FLOOR_PX) bad.push('font shorthand ' + m[1] + 'px');
   }
-  must(bad.length === 0, `仍有 ${bad.length} 個小於 12px：${[...new Set(bad)].join(', ')}`);
+  must(bad.length === 0, `仍有 ${bad.length} 個小於 ${FLOOR_PX}px：${[...new Set(bad)].join(', ')}`);
   const doubled = css.match(/[0-9.]+px\s*px/g);
   must(!doubled, `字級單位破損：${doubled ? doubled[0] : ''}`);
+  // A remap that lifts the small sizes can overshoot and invert the scale, so
+  // distinct sizes must stay distinct and ordered. 0.1 px neighbours (15.6 and
+  // 15.7) legitimately map a hair apart, so only exact collisions are fatal.
+  const distinct = [...new Set(sizes)];
+  must(distinct.length >= 20, `字級層級被壓平：只剩 ${distinct.length} 個不同大小`);
+});
+
+// The lift must not flatten the hierarchy the designer drew. Note that
+// letter-spaced section LABELS (.qpTitle, .qpTag) are intentionally smaller
+// than the body they head - that ordering was already true before scaling
+// (14.9 px label vs 15.1 px body), so only the pairs that encoded real
+// hierarchy are asserted here.
+test('字級層級仍然遞增，冇被壓平', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const sizeOf = (sel) => {
+    const m = css.match(new RegExp(sel.replace(/\./g, '\\.') + '\\{[^}]*font-size:\\s*([0-9.]+)px'));
+    return m ? parseFloat(m[1]) : null;
+  };
+  const pairs = [
+    ['.qiName', '.qiSub'],   // quest item name  > its sub-line
+    ['.qpName', '.qpDesc'],  // quest title     > description
+    ['.qpDist', '.qpStep'],  // distance value  > step counter
+    ['.qpProg', '.qpBear'],
+  ];
+  for (const [a, b] of pairs) {
+    const va = sizeOf(a);
+    const vb = sizeOf(b);
+    if (va === null || vb === null) continue;
+    must(va >= vb, `${a} (${va}px) 應該不小於 ${b} (${vb}px)`);
+  }
+  // ...and the tiers must still be visibly apart, not collapsed to one size.
+  const sizes = [...new Set(
+    [...css.matchAll(/font-size:\s*([0-9.]+)px/g)].map((m) => parseFloat(m[1])),
+  )].sort((x, y) => x - y);
+  must(sizes.length >= 20, `字級層級被壓平：只剩 ${sizes.length} 個不同大小`);
+  must(sizes[sizes.length - 1] / sizes[0] >= 2, '大字與小字差距不足 2 倍');
+});
+
+/* Bigger type means the 390 px layout is tight, and the tutorial banner is the
+   one thing that must always be readable. Measured once at 390x844: the banner
+   used to sit on top of the HP/skill/ult meters and the touch cluster. These
+   assertions pin the two fixes that cleared it, so a later restyle cannot put
+   the coaching text back under the buttons. */
+test('教學期間手機 banner 唔會壓住血量計同按鈕', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const js = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(
+    /body\.tut-active #hpMeter,body\.tut-active #skillMeter,body\.tut-active #ultMeter\{display:none\}/.test(css),
+    '教學期間仍然顯示血量／技能／怒氣計，會壓住手機 banner',
+  );
+  const lift = css.match(/body\.tut-active #bigHint\.bh\{bottom:([0-9.]+)px/);
+  must(lift !== null, '教學期間 banner 冇抬高，會同手機按鈕簇重疊');
+  must(parseFloat(lift[1]) >= 240, `教學期間 banner 只抬高 ${lift[1]}px，仍會撞到按鈕簇`);
+  must(
+    /if \(document\.body\.classList\.contains\('tut-active'\)\) \{\s*pendingChapter = ch;\s*return;/.test(js),
+    '章節卡冇喺教學期間讓路，會蓋住 banner 頂部',
+  );
+  must(/if \(pendingChapter\) \{/.test(js), '被推遲的章節卡冇喺教學完結後補播');
+  // A 360x640 phone cannot show the map, the banner and the buttons at once.
+  must(
+    /@media \(max-height:700px\)\{[^}]*body\.tut-active #minimap\{display:none\}/.test(
+      css.replace(/\n\s*/g, ''),
+    ),
+    '矮身手機喺教學期間冇收起小地圖，banner 會壓住佢',
+  );
 });
 
 const failed = results.filter((r) => !r.ok);
