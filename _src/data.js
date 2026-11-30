@@ -31,9 +31,22 @@ const COMPOUNDS = [
     ions:[['Na',1],['O',-2]]
   },
 
-  { id:'h2', f:'H₂', zh:'氫氣', comp:2, ebeh:2, bond:2, pairs:{sym:'H', lone:0, bond:1}, tier:1 },
+  { id:'h2', f:'H₂', zh:'氫氣', comp:2, ebeh:2, bond:2, pairs:{sym:'H', lone:0, bond:1}, tier:1,
+    /* Main-line node n3. Across all 66 compounds the element-type question had
+       NO distractor at all, so LOOK — the first move in the reasoning chain —
+       was never tested against a wrong idea. Every other required NPC already
+       carried one; this one did not. */
+    trap:{ step:3, en:'Ionic — each H atom transfers its electron so both get a full shell.', zh:'離子鍵 — 每粒 H 原子轉移電子，令兩粒都填滿殼層。',
+      why:{ en:'Two H atoms attract electrons equally, so neither can pull an electron off the other — there is no transfer and no ion forms. Each atom needs one more electron, so the pair is shared and both count the same two electrons. That is one covalent single bond.',
+            zh:'兩粒 H 原子對電子嘅吸引力一樣，冇一粒可以搶走對方嘅電子 — 所以冇轉移、亦冇離子形成。兩粒都只差一粒電子，於是共用一對，兩邊都同樣計到這兩粒電子。這就是一條共價單鍵。' } } },
 
-  { id:'fe', f:'Fe', zh:'鐵', comp:3, ebeh:3, bond:3, struct:'metallic', tier:1 },
+  { id:'fe', f:'Fe', zh:'鐵', comp:3, ebeh:3, bond:3, struct:'metallic', tier:1,
+    /* Main-line node n4. Fe is the first metal the player must classify, and the
+       only metal in the required chain, so it is where "a bond needs two
+       different elements" has to be confronted. */
+    trap:{ step:1, en:'Iron is a single element, so it cannot bond — a bond needs two different atoms.', zh:'鐵是單一元素，所以唔會成鍵 — 鍵要兩粒不同原子先成。',
+      why:{ en:'Fe is one element, and it still bonds. Every iron atom releases its outer electrons into a shared sea that all the positive ions attract — a metallic bond needs only ONE kind of atom. Requiring two different atoms is the ionic picture, not the metallic one.',
+            zh:'Fe 係單一元素，但一樣會成鍵。每粒鐵原子放出最外層電子形成共用電子海，所有正離子都被這片電子海吸引 — 金屬鍵只需要一種原子。要求兩種不同原子係離子鍵的想法，唔係金屬鍵。' } } },
 
   { id:'o2', f:'O₂', zh:'氧氣', comp:2, ebeh:2, bond:2, pairs:{sym:'O', lone:2, bond:2}, tier:2,
     trap:{ step:3, en:'Covalent — but as two separate single bonds.', zh:'共價鍵 — 但係兩條分開嘅單鍵。',
@@ -52,18 +65,34 @@ const COMPOUNDS = [
     ions:[['Ca',2],['O',-2]]
   },
 
-  { id:'h2o', f:'H₂O', zh:'水', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'O', lone:2, bond:2}, tier:2 },
+  { id:'h2o', f:'H₂O', zh:'水', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'O', lone:2, bond:2}, tier:2,
+    /* Main-line node n5. Water is the compound students meet most often, and the
+       counting step had no distractor anywhere in the game, so the "count the
+       bonded pairs twice" slip was never named. */
+    trap:{ step:4, lone:2, bond:4, en:'2 lone pairs and 4 bond pairs — four shared pairs go around O.', zh:'2 對孤對、4 對鍵對 — O 周圍有 4 對共用電子。',
+      why:{ en:'A bond pair is shared, so it is counted ONCE around O even though there are two H atoms. H₂O has 2 single bonds, which is 2 bond pairs, plus 2 lone pairs on O. Around O: 2×2 + 2×2 = 8 electrons — a full octet.',
+            zh:'鍵對是共用的，所以即使有兩粒 H，O 周圍每對鍵對只計一次。H₂O 有 2 條單鍵，即 2 對鍵對，加上 O 上 2 對孤對。O 周圍：2×2 + 2×2 = 8 粒電子 — 完整八隅體。' } } },
 
   { id:'co2', f:'CO₂', zh:'二氧化碳', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'C', lone:0, bond:4}, tier:2,
     trap:{ step:2, en:'The electrons are delocalised, which is why CO₂ conducts.', zh:'電子離域，所以 CO₂ 導電。',
       why:{ en:'Shared electrons in a covalent bond are localised between the two atoms. CO₂ has no free electrons and no ions, so it does NOT conduct.',
             zh:'共價鍵嘅共用電子被局限喺兩粒原子之間。CO₂ 冇自由電子亦冇離子，所以唔導電。' } } },
 
-  { id:'ch4', f:'CH₄', zh:'甲烷', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'C', lone:0, bond:4}, tier:2 },
+  { id:'ch4', f:'CH₄', zh:'甲烷', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'C', lone:0, bond:4}, tier:2,
+    /* Main-line node n8, the last chest before the crystal altar. */
+    trap:{ step:2, en:'Each H gives its electron to C, so C gains four electrons and the atoms attract as ions.', zh:'每粒 H 把電子交給 C，所以 C 得到四粒電子，原子之間以離子方式吸引。',
+      why:{ en:'Carbon has 4 outer electrons and needs 4 more; each hydrogen has 1 and needs 1 more. Both are short of a full shell, so neither can afford to lose one — they SHARE four pairs instead. Four covalent single bonds, no ions.',
+            zh:'碳有 4 粒最外層電子，差 4 粒才滿；每粒氫有 1 粒，差 1 粒才滿。兩邊都未夠，冇一邊可以失去電子 — 所以改為共用四對電子。係四條共價單鍵，冇離子。' } } },
 
   { id:'cl2', f:'Cl₂', zh:'氯氣', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'Cl', lone:3, bond:1}, tier:2 },
 
-  { id:'hcl', f:'HCl', zh:'氯化氫', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'Cl', lone:3, bond:1}, tier:2 },
+  { id:'hcl', f:'HCl', zh:'氯化氫', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'Cl', lone:3, bond:1}, tier:2,
+    /* Main-line node n6. HCl is the one required compound where a student is most
+       tempted to say "hydrogen is on the left, so it is the metal" and call the
+       bond ionic — the same trap as NaCl, one node earlier. */
+    trap:{ step:3, en:'Ionic — H is on the left like a metal, so it transfers its electron to Cl.', zh:'離子鍵 — H 寫在左邊好似金屬，所以把電子轉移給 Cl。',
+      why:{ en:'The order in the formula is only a convention, not a claim about ions. Cl pulls the shared pair harder, so the bond is polar, but the pair is still SHARED and no ion forms. If HCl were ionic it would conduct when molten or dissolved — its molecules stay intact as HCl(g) and only ionise in water.',
+            zh:'化學式的書寫次序只是慣例，不代表離子。Cl 對共用電子對的吸引力較強，所以這條鍵有極性，但電子對仍然係共用，冇形成離子。如果 HCl 是離子化合物，熔化或溶於水時應能導電 — 而 HCl(g) 仍然是完整分子，只在水中才電離。' } } },
 
   { id:'cu', f:'Cu', zh:'銅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2,
     trap:{ step:2, en:'Electrons are transferred from Cu atoms to other atoms.', zh:'電子由 Cu 原子轉移去其他原子。',

@@ -337,6 +337,93 @@ test('每個化合物都有自己嘅元素卡，冇跌返 fallback', () => {
   must(/matchAll\(\/\[A-Z\]\[a-z\]\?\/g\)/.test(js), '元素卡 fallback 仍然原樣印化學式，唔會拆元素符號');
 });
 
+/* A misconception distractor is the only place the game names a wrong idea and
+   then says why it is wrong; the correct-answer explanation never does that job.
+   Two kinds of main-line node exist, and each needs its own guard: NPC nodes run
+   the classification chain (so they need a trap), while chest nodes run the
+   dot-and-cross puzzle (which has no trap mechanism at all, only a hint). */
+test('主線六個講解節點都有誤解干擾項，寶箱節點有雙語提示', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const cs = dj.indexOf('const COMPOUNDS = [');
+  const ce = dj.indexOf('\n];', cs);
+  must(cs > 0 && ce > cs, '找不到 COMPOUNDS 表');
+
+  const byId = new Map();
+  const byFormula = new Map();
+  for (const b of dj.slice(cs, ce).split(/\n  \{ id:'/).slice(1).map((x) => "id:'" + x)) {
+    const id = (b.match(/^id:'([a-z0-9]+)'/) || [])[1];
+    if (!id) continue;
+    byId.set(id, b);
+    const f = (b.match(/,\s*f:'([^']+)'/) || [])[1];
+    if (f) byFormula.set(f, id);
+  }
+
+  /* Chest nodes reach their compound through a DOTCROSS entry, whose compound
+     field is the formula string, so resolve that to a COMPOUNDS id first. */
+  const ds = dj.indexOf('const DOTCROSS = [');
+  const dcBlock = dj.slice(ds, dj.indexOf('\n];', ds));
+  const dcFormula = new Map();
+  for (const m of dcBlock.matchAll(/\{ id:'(dc-[a-z0-9]+)', compound:'([^']+)'/g)) {
+    dcFormula.set(m[1], m[2]);
+  }
+
+  /* One node per line, so parse by line: every NPC carries a nested label
+     object that defeats a single brace regex. */
+  const ns = dj.indexOf('const NODES = [');
+  const lines = dj.slice(ns, dj.indexOf('\n];', ns)).split('\n').filter((l) => /main:1/.test(l));
+  const mains = lines.map((l) => {
+    const node = (l.match(/\{ id:'(n\d)'/) || [])[1];
+    const compound = (l.match(/compound:'([a-z0-9]+)'/) || [])[1];
+    const dc = (l.match(/dc:'(dc-[a-z0-9]+)'/) || [])[1];
+    return { node, chest: !!dc, id: compound || (dc ? byFormula.get(dcFormula.get(dc) || '') : null), dc };
+  });
+  must(mains.length === 9, `主線節點數量異常：${mains.length}`);
+  const unresolved = mains.filter((m) => !m.id || !byId.has(m.id)).map((m) => m.node);
+  must(unresolved.length === 0, `主線節點對應不到化合物：${unresolved.join(', ')}`);
+
+  /* Chests run the dot-and-cross puzzle: no trap, but the hint must exist in
+     both languages or a stuck player has nothing to read. */
+  for (const m of mains.filter((x) => x.chest)) {
+    const dx = dcBlock.indexOf(`{ id:'${m.dc}'`);
+    must(dx > 0, `寶箱節點 ${m.node} 找不到對應的 dot-and-cross 題目 ${m.dc}`);
+    const body = dcBlock.slice(dx, dcBlock.indexOf('\n\n', dx));
+    must(/hint:\{\s*en:'[^']+',/.test(body) && /zh:'[^']+'/.test(body),
+      `寶箱 ${m.dc}（主線 ${m.node}）缺少雙語提示`);
+  }
+
+  const npcs = mains.filter((x) => !x.chest);
+  must(npcs.length >= 6, `講解型主線節點數量異常：${npcs.length}`);
+  const noTrap = npcs.filter((m) => !/trap:\{/.test(byId.get(m.id))).map((m) => `${m.node}/${m.id}`);
+  must(noTrap.length === 0, `以下主線講解節點冇誤解干擾項：${noTrap.join(', ')}`);
+
+  /* A trap only fires if its step exists in that compound's own chain.
+     dialogKinds() skips the pairs step for giant covalent structures and
+     openDialog() appends the structure step separately, so a step number can
+     silently point past the end of a three-step chain and never display. */
+  const STRUCT = /struct:'(lattice|metallic|simplemol|giantcov)'/;
+  const bad = [];
+  for (const m of mains) {
+    const b = byId.get(m.id);
+    const step = Number((b.match(/trap:\{\s*step:(\d)/) || [])[1]);
+    if (!step) continue;
+    let len = 3;
+    if (/pairs:\{/.test(b) && !/struct:'giantcov'/.test(b)) len++;
+    if (STRUCT.test(b)) len++;
+    if (!(step >= 1 && step <= len)) bad.push(`${m.node}/${m.id} trap@${step} of ${len}`);
+  }
+  must(bad.length === 0, `干擾項落在不存在的步驟，永遠唔會顯示：${bad.join(', ')}`);
+
+  /* The counting step matches on the wrong pair of numbers, so a step-4 trap
+     must carry them or it can never be recognised. */
+  for (const m of mains) {
+    const b = byId.get(m.id);
+    if (/trap:\{\s*step:4/.test(b)) {
+      must(/trap:\{\s*step:4,\s*lone:\d+,\s*bond:\d+/.test(b),
+        `${m.id} 的計數干擾項缺少 lone/bond 數值，永遠配不上玩家輸入`);
+    }
+  }
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);

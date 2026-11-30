@@ -2482,7 +2482,14 @@ function chemistryDiagram(c, kind) {
     const correctOption = { en: p.lone + ' lone pair(s) · ' + p.bond + ' bond pair(s)', zh: p.lone + ' 對 lone pair(s) · ' + p.bond + ' 對 bond pair(s)' };
     const chosenOpt = { en: gotLone + ' lone pair(s) · ' + gotBond + ' bond pair(s)', zh: gotLone + ' 對 lone pair(s) · ' + gotBond + ' 對 bond pair(s)' };
     let why;
+    /* A counting distractor names the exact wrong pair of numbers a player is
+       most likely to enter, so the feedback can explain that specific slip
+       instead of the general recipe. Matched on both numbers so any other
+       wrong answer still falls through to the targeted branches below. */
+    const trap = (c.trap && c.trap.step === dlg.step + 1 && c.trap.lone !== undefined &&
+      gotLone === c.trap.lone && gotBond === c.trap.bond) ? c.trap : null;
     if (ok) why = ex;
+    else if (trap) why = trap.why;
     else if (gotLone === p.lone) why = { en: 'The lone pairs are right, but re-count the shared pairs: every bond is one shared pair, and each shared pair counts once.', zh: 'Lone pairs 對了，但要重數共用電子對：每條 bond 就是 one shared pair，只計一次。' };
     else if (gotBond === p.bond) why = { en: 'The bond pairs are right, but the lone pairs are not: a lone pair is a pair that is NOT shared — it stays on ' + p.sym + ' only.', zh: 'Bond pairs 對了，但 lone pairs 不對：lone pair 是沒有共用的電子對，只留在 ' + p.sym + ' 上。' };
     else why = { en: 'Count the outer electrons on ' + p.sym + ', then split them: pairs that are shared are bond pairs, the rest are lone pairs. Total must be ' + (p.lone * 2 + p.bond * 2) + '.', zh: '先數 ' + p.sym + ' 的外層電子，再分開：有共用的就是 bond pair，其餘是 lone pair。總數必須是 ' + (p.lone * 2 + p.bond * 2) + '。' };
