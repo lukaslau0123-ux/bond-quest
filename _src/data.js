@@ -3,15 +3,40 @@
    All chemistry content verified against F4 syllabus conventions.
    ============================================================ */
 
+/* Each region is a different part of the F4E bonding story, not just a different
+   fog tint. `course` is the lesson the region is responsible for, `hint` is the
+   one-line reminder a player should leave with, `accent` is the colour that
+   region owns everywhere in the UI, and `tone` is the interval its arrival
+   chime is built from — a major third for the ionic region (two opposites
+   pulled together), a fourth for the covalent forest (shared space), a fifth
+   for the metallic range (a wide spread), a sixth for the cavern (a lattice). */
 const ZONES = {
   A: { key:'A', en:'Ionic Plains',       zh:'離子平原', cx:-60, cz:-60,
-       fog:0xa9cadb, sky:0xd6ebf5, skyTop:0x3f7fb4, skyBot:0xd9ecf6, ground:[0.26,0.33,0.31] },
+       fog:0xa9cadb, sky:0xd6ebf5, skyTop:0x3f7fb4, skyBot:0xd9ecf6, ground:[0.26,0.33,0.31],
+       accent:'#7fc8ff', accentSoft:'rgba(127,200,255,.16)', tone:[392, 493.9],
+       course:{ en:'Metal + non-metal · electrons transferred',
+                zh:'金屬 + 非金屬 · 電子轉移' },
+       hint:{ en:'Ions pack into a lattice. Formulas show the ratio, never a molecule.',
+              zh:'離子排成晶格。化學式只表示比例，永遠唔係一個分子。' } },
   B: { key:'B', en:'Covalent Forest',    zh:'共價森林', cx: 60, cz:-60,
-       fog:0x8dbf9a, sky:0xc9e6d2, skyTop:0x2f6a4a, skyBot:0xcbe8d4, ground:[0.12,0.28,0.16] },
+       fog:0x8dbf9a, sky:0xc9e6d2, skyTop:0x2f6a4a, skyBot:0xcbe8d4, ground:[0.12,0.28,0.16],
+       accent:'#8ff0c8', accentSoft:'rgba(143,240,200,.16)', tone:[392, 523.3],
+       course:{ en:'Non-metals sharing pairs', zh:'非金屬共用電子對' },
+       hint:{ en:'Count every pair. A missed lone pair is a missed octet.',
+              zh:'每一對都要數。漏咗一對 lone pair 就等於漏咗八隅體。' } },
   C: { key:'C', en:'Metallic Mountains', zh:'金屬山脈', cx:-60, cz: 60,
-       fog:0x8f9aa8, sky:0xaeb7c3, skyTop:0x49525f, skyBot:0xb2bac5, ground:[0.26,0.25,0.24] },
+       fog:0x8f9aa8, sky:0xaeb7c3, skyTop:0x49525f, skyBot:0xb2bac5, ground:[0.26,0.25,0.24],
+       accent:'#ffd86a', accentSoft:'rgba(255,216,106,.16)', tone:[392, 587.3],
+       course:{ en:'Metal only · delocalised electrons', zh:'只有金屬 · 離域電子' },
+       hint:{ en:'Positive ions sit in a sea. Nothing holds a single electron to one atom.',
+              zh:'正離子浸喺電子海。冇一粒電子屬於任何單一原子。' } },
   D: { key:'D', en:'Crystal Cavern',     zh:'晶體洞窟', cx: 60, cz: 60,
-       fog:0x3b2f57, sky:0x322547, skyTop:0x1d1533, skyBot:0x5c4a86, ground:[0.10,0.08,0.19] }
+       fog:0x3b2f57, sky:0x322547, skyTop:0x1d1533, skyBot:0x5c4a86, ground:[0.10,0.08,0.19],
+       accent:'#c9a6ff', accentSoft:'rgba(201,166,255,.16)', tone:[392, 659.3],
+       course:{ en:'Giant structures · no separate molecules',
+                zh:'巨型結構 · 冇獨立分子' },
+       hint:{ en:'If it is one continuous network, melting it means breaking covalent bonds.',
+              zh:'如果係連續網絡，熔化就等於打斷共價鍵。' } }
 };
 
 /* ---------- classification compounds ----------

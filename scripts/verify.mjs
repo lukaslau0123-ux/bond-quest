@@ -658,6 +658,43 @@ test('彈出面板一定高過章節卡，唔會被蓋住', () => {
   must(/\.reviewCard\{/.test(css), '缺少 .reviewCard');
 });
 
+test('四個區域各有課程身份、強調色同到場音色', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const zn = dj.slice(dj.indexOf('const ZONES'));
+  const body = zn.slice(0, zn.indexOf('/* ---------- classification'));
+  for (const k of ['A', 'B', 'C', 'D']) {
+    must(new RegExp("\\n  " + k + ": \\{").test(body), `ZONES 缺少 ${k} 區`);
+  }
+  /* A region that only differs in fog colour teaches nothing; each one has to
+     declare which part of the lesson it owns. */
+  const courses = body.match(/course:\{/g) || [];
+  const hints = body.match(/hint:\{/g) || [];
+  const accents = body.match(/accent:'#/g) || [];
+  const tones = body.match(/tone:\[/g) || [];
+  must(courses.length === 4, `只有 ${courses.length} 個區域寫了課程身份`);
+  must(hints.length === 4, `只有 ${hints.length} 個區域寫了離開時的提醒`);
+  must(accents.length === 4, `只有 ${accents.length} 個區域有自己的強調色`);
+  must(tones.length === 4, `只有 ${tones.length} 個區域有自己的到場音色`);
+  /* The card, the pill colour and the chime must all be wired up, not just
+     declared in the data layer. */
+  must(/function showZoneCard\(/.test(gj), '缺少 showZoneCard()');
+  must(/function applyZoneAccent\(/.test(gj), '缺少 applyZoneAccent()');
+  must(/applyZoneAccent\(k\);/.test(gj), '切換區域時冇套用強調色');
+  must(/showZoneCard\(k, false\);/.test(gj), '切換區域時冇顯示區域卡');
+  must(/SFX\.zone\(Z && Z\.tone\)/.test(gj), '切換區域時冇播區域音色');
+  must(/zone\(tone\) \{/.test(gj), 'SFX 缺少 zone() 音色');
+  must(/\$\([\'"]zcKicker[\'"]\)/.test(gj), '區域卡冇寫入 zcKicker');
+  must(/\$\([\'"]zcCourse[\'"]\)/.test(gj), '區域卡冇寫入課程身份');
+  must(/id="zoneCard"/.test(readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8')), '模版缺少 #zoneCard');
+  must(/#zoneCard\{/.test(css), 'CSS 缺少 #zoneCard');
+  must(/--zone-accent/.test(css) && /var\(--zone-accent/.test(css), 'CSS 冇用區域強調色');
+  /* A card that needs dismissing is another thing between the player and the
+     world; this one has to retire on its own. */
+  must(/zoneCardTimer = setTimeout\(function \(\) \{[\s\S]{0,160}?\}, 6200\);/.test(gj), '區域卡唔會自己收走');
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);

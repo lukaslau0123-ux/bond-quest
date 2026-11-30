@@ -119,6 +119,17 @@
       perfect() { [523,659,784,1046,1318].forEach((f,i) => tone(f, f * 1.04, 0.34, i % 2 ? 'triangle' : 'sine', 0.13, i * 0.075)); noise(0.22, 0.07, 3800); },
       gacha() { tone(180, 720, 0.5, 'sine', 0.13); tone(360, 1440, 0.42, 'triangle', 0.1, 0.08); noise(0.34, 0.1, 1800); },
       rare(rarity) { const base = rarity >= 5 ? 392 : rarity >= 4 ? 330 : 262; [1,1.25,1.5,2].forEach((m,i) => tone(base*m, base*m*1.02, rarity >= 5 ? 0.5 : 0.3, 'sine', 0.12, i * 0.08)); if (rarity >= 5) noise(0.4, 0.11, 5200); },
+      /* Region arrival. Each zone hands in its own interval (see ZONES[].tone),
+         so crossing a border is audible before the fog has finished changing —
+         the ear knows where you are even when you walked in facing backwards.
+         Deliberately quiet: this fires on every border crossing, and a loud cue
+         on a thing that happens this often becomes a thing players mute. */
+      zone(tone) {
+        if (!tone || tone.length < 2) return;
+        tone(261.6, tone[0], 0.22, 'sine', 0.06);
+        tone(tone[0], tone[1], 0.34, 'triangle', 0.055, 0.06);
+        tone(tone[1], tone[1] * 1.5, 0.5, 'sine', 0.035, 0.12);
+      },
       isMuted() { return muted; },
       toggleMute() { muted = !muted; try { localStorage.setItem('bq_mute', muted ? '1' : '0'); } catch (e) { } return muted; },
       resume() { ac(); }
@@ -734,6 +745,12 @@
     if (pendingChapter) {
       const ch = pendingChapter; pendingChapter = null;
       setTimeout(function () { if (state === STATE.WORLD) showChapter(ch); }, 420);
+    }
+    /* A region card held back because coaching was on screen gets its turn
+       too. Delayed past the chapter card so the two never overlap. */
+    if (pendingZoneCard) {
+      const zk = pendingZoneCard;
+      setTimeout(function () { if (pendingZoneCard === zk) showZoneCard(zk, false); }, 420);
     }
   }
 
@@ -1410,7 +1427,7 @@
 
   function updateHUD() {
     const Z = ZONES[WORLD.zoneNow];
-    $('zoneLabel').textContent = Z.en;
+    $('zoneLabel').textContent = bi(Z.en, Z.zh);
     $('counterNum').textContent = mainDone();
     $('counterTotal').textContent = MAIN_TOTAL;
     const tDone = $('qpTabDone'), tTotal = $('qpTabTotal');
@@ -2895,6 +2912,101 @@ function chemistryDiagram(c, kind) {
     setTimeout(function () { el.classList.remove('show'); }, 8200);
   }
 
+  /* ---------------- region identity ----------------
+     Four regions, four different parts of the same lesson. The fog tint alone
+     told the player they had moved; it never told them what the new ground was
+     teaching. This card states the course line once, on arrival, and then gets
+     out of the way - it is an announcement, not a panel to be dismissed. */
+  let zoneCardSeen = {};
+  let zoneCardTimer = 0;
+  let pendingZoneCard = null;
+
+  function applyZoneAccent(k) {
+    const Z = ZONES[k]; if (!Z) return;
+    const root = document.documentElement;
+    if (root) {
+      root.style.setProperty('--zone-accent', Z.accent);
+      root.style.setProperty('--zone-soft', Z.accentSoft);
+    }
+    const el = $('zoneLabel');
+    if (el) el.style.setProperty('--zone-accent', Z.accent);
+  }
+
+  /* The card's geometry is set by CSS, but whether it lands on the quest panel,
+     the map or the meters depends on how tall that region's takeaway line wraps
+     - which the stylesheet cannot know. So measure it, and let the HUD step
+     aside only when something is really underneath. Same approach as tutFit()
+     for the coaching banner, and for the same reason: three breakpoints cannot
+     describe four languages on six device sizes.
+
+     The earlier version measured the overlap instead, which turned out to be
+     undecidable: the quest panel is collapsible, so its rect depends on a state
+     this function does not own, and toggling `zone-yield` in order to compare
+     both layouts meant measuring a panel that was mid-slide. The card itself
+     has a fixed band - centred, top third on wide screens, bottom strip on
+     phones - so a width/height test on the card's own frame answers the same
+     question without reading anything that can be animating. Wide screens are
+     left alone: there the card sits between the quest panel and the map. */
+  function zoneFit() {
+    const el = $('zoneCard');
+    if (!el) return;
+    const shown = el.classList.contains('show');
+    /* 900 px is where the card stops fitting between the left panel (270 px)
+       and the right-hand stack, and it is also the breakpoint the rest of the
+       HUD uses. A short screen gets the same treatment because the card is then
+       tall enough to reach the panel even on a wide window. */
+    const crowded = window.innerWidth < 900 || window.innerHeight < 760;
+    document.body.classList.toggle('zone-yield', shown && crowded);
+  }
+
+  function showZoneCard(k, force) {
+    const Z = ZONES[k]; const el = $('zoneCard'); if (!Z || !el) return;
+    if (!force && zoneCardSeen[k]) return;
+    /* Anything that owns the screen right now outranks an orientation card.
+       Defer instead of dropping: a player who crosses a border mid-dialog has
+       still never been told what the new region teaches, and the answer is
+       worth waiting for. tutHide() and closeDialog() both retry this. */
+    if (!force && (state !== STATE.WORLD || document.body.classList.contains('tut-active') ||
+                   helpOpen || mapOpen || wpOpen || coachOn || document.querySelector('.modal.show'))) {
+      pendingZoneCard = k;
+      return;
+    }
+    /* The chapter card is a story beat and lands in the same band of screen;
+       let it finish rather than stacking two panels. */
+    const cc = $('chapterCard');
+    if (!force && cc && cc.classList.contains('show')) {
+      pendingZoneCard = k;
+      clearTimeout(zoneCardTimer);
+      zoneCardTimer = setTimeout(function () { const p = pendingZoneCard; pendingZoneCard = null; if (p) showZoneCard(p, false); }, 1400);
+      return;
+    }
+    pendingZoneCard = null;
+    zoneCardSeen[k] = true;
+    const idx = ['A', 'B', 'C', 'D'].indexOf(k) + 1;
+    $('zcKicker').textContent = bi('Region ' + ['I','II','III','IV'][idx - 1] + ' · ' + Z.en,
+                                   '第' + ['一','二','三','四'][idx - 1] + '區 · ' + Z.zh);
+    $('zcName').textContent = bi(Z.en, Z.zh);
+    $('zcCourse').textContent = bi(Z.course.en, Z.course.zh);
+    $('zcHint').textContent = bi(Z.hint.en, Z.hint.zh);
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    /* zoneFit measures with every transition frozen, so one pass on the next
+       frame is enough and the HUD starts yielding with the card. The second
+       call is a cheap safety net for the case where fonts land late and the
+       card's height changes after the first read. */
+    requestAnimationFrame(zoneFit);
+    setTimeout(zoneFit, 420);
+    /* Long enough to read two lines, short enough that a player crossing a
+       border mid-fight is not left looking at a card. The HUD makes room for it
+       through a measured class on <body>, so nothing has to be cleaned up if the
+       card is closed from somewhere else - but the class is cleared here anyway
+       so the panel comes back the instant the card leaves. */
+    clearTimeout(zoneCardTimer);
+    zoneCardTimer = setTimeout(function () {
+      el.classList.remove('show');
+      document.body.classList.remove('zone-yield');
+    }, 6200);
+  }
+
   function finishDialog() {
     const c = dlg.c;
     const wasDone = done.has(dlg.node.id);
@@ -3004,6 +3116,11 @@ function chemistryDiagram(c, kind) {
     dlg = null;
     updateHUD();
     guided = false;
+    /* A region card that was held back by this dialog gets its turn now. */
+    if (pendingZoneCard) {
+      const zk = pendingZoneCard;
+      setTimeout(function () { if (pendingZoneCard === zk) showZoneCard(zk, false); }, 460);
+    }
     if (next === true) return;
     checkAllMainDone();
     WORLD.relock();
@@ -4661,6 +4778,8 @@ function chemistryDiagram(c, kind) {
     /* A rotation or a window drag changes how the coaching line wraps, so the
        "does it clear the map" answer has to be recomputed, not remembered. */
     if (document.body.classList.contains('tut-active')) tutFit();
+    /* Same for the region card: a rotation changes where it lands. */
+    if ($('zoneCard').classList.contains('show')) zoneFit();
     if (!mapOpen) return;
     sizeMapCanvas();
     fitViewToObjective();
@@ -5814,9 +5933,16 @@ function chemistryDiagram(c, kind) {
         zp.classList.remove('pulse'); void zp.offsetWidth; zp.classList.add('pulse');
         setTimeout(function () { zp.classList.remove('pulse'); }, 1600);
       }
+      /* The pill says you moved; these two say where to. The colour repaints the
+         pill instantly and the card teaches the region's part of the syllabus
+         once. Neither blocks input. */
+      applyZoneAccent(k);
+      showZoneCard(k, false);
+      SFX.zone(Z && Z.tone);
       if (!SESSION.exploration.zonesVisited.includes(k)) SESSION.exploration.zonesVisited.push(k);
       persist();
     };
+    applyZoneAccent(WORLD.zoneNow);
     initBigMap();
     initCombat();
     // shop tabs
@@ -5924,8 +6050,12 @@ function chemistryDiagram(c, kind) {
       review: { items: () => reviewItems(), count: reviewCount, open: openReview, close: closeReview, run: () => reviewRun,
         add: (id, kind) => reviewAdd(COMP[id], kind), clear: (id, kind) => reviewClear(COMP[id], kind),
         reset: () => { REVIEW.items = {}; saveReview(); updateCombatHUD(); } },
-      getState: () => ({ state, helpOpen, mapOpen, wpOpen }), wp: { list: () => [...unlockedWp], open: openWpList, tp: doTeleport, pop: showTpPop, all: WAYPOINTS, dbg: () => { const c = BM.canvas, r = c.getBoundingClientRect(), wr = $('mapWrap').getBoundingClientRect(); return { cw: c.width, ch: c.height, rw: r.width, rh: r.height, rl: r.left - wr.left, rt: r.top - wr.top, s: bmScale(), zoom: BM.zoom, cx: BM.cx, cz: BM.cz }; } } };
-    requestAnimationFrame(loop);
+      getState: () => ({ state, helpOpen, mapOpen, wpOpen }),
+      /* Region identity, for QA: which region we are in, which cards have been
+         shown, and whether one is waiting for the screen to clear. */
+      zone: { now: () => WORLD.zoneNow, card: showZoneCard, seen: () => Object.assign({}, zoneCardSeen), pending: () => pendingZoneCard,
+        reset: () => { zoneCardSeen = {}; pendingZoneCard = null; } },
+      wp: { list: () => [...unlockedWp], open: openWpList, tp: doTeleport, pop: showTpPop, all: WAYPOINTS, dbg: () => { const c = BM.canvas, r = c.getBoundingClientRect(), wr = $('mapWrap').getBoundingClientRect(); return { cw: c.width, ch: c.height, rw: r.width, rh: r.height, rl: r.left - wr.left, rt: r.top - wr.top, s: bmScale(), zoom: BM.zoom, cx: BM.cx, cz: BM.cz }; } } };    requestAnimationFrame(loop);
   }
 
   let mapTick = 0;

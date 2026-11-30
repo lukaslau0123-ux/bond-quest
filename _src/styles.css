@@ -958,7 +958,45 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 #zoneLabel{display:flex;align-items:center;font-weight:500}
 #zoneLabel::before{content:'';width:6px;height:6px;border-radius:50%;background:#8ff0c8;
   box-shadow:0 0 9px rgba(143,240,200,.9);margin-right:7px;flex:0 0 6px}
+/* Each region owns a colour. updateHUD() writes it onto the pill and its dot, so
+   the top-left corner always answers "which lesson am I in?" without reading the
+   words — the same answer the fog, the arrival chime and the region card give. */
+#zoneLabel{color:var(--zone-accent,#a8e6d0);transition:color .5s ease}
+#zoneLabel::before{background:var(--zone-accent,#8ff0c8);
+  box-shadow:0 0 9px var(--zone-accent,#8ff0c8)}
 #timerPill{font-variant-numeric:tabular-nums;color:#b9d2c9}
+
+/* ---- region identity card ----
+   Shown once per region on arrival, then it gets out of the way on its own.
+   This is the one moment the game states what a region is FOR, so it carries
+   the course line and the takeaway rather than just the name. */
+#zoneCard{position:fixed;left:50%;top:15%;transform:translate(-50%,-14px);z-index:23;
+  width:min(520px,calc(100vw - 40px));box-sizing:border-box;padding:18px 22px 16px;
+  border-radius:18px;pointer-events:none;
+  background:linear-gradient(160deg,rgba(10,26,25,.94),rgba(8,20,24,.96));
+  border:1px solid var(--zone-accent,rgba(140,240,200,.5));
+  box-shadow:0 18px 48px rgba(0,0,0,.5),inset 0 0 34px var(--zone-soft,rgba(143,240,200,.08));
+  opacity:0;visibility:hidden;transition:opacity .38s ease,transform .38s cubic-bezier(.22,.9,.24,1),visibility .38s}
+#zoneCard.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#zoneCard .zcKicker{font-size:17.32px;letter-spacing:2.2px;text-transform:uppercase;
+  color:var(--zone-accent,#8ff0c8);margin-bottom:6px}
+#zoneCard .zcName{font-size:27px;font-weight:600;color:#f2fffa;line-height:1.22;margin-bottom:5px}
+#zoneCard .zcCourse{font-size:17.72px;color:#bfe6d8;line-height:1.35;margin-bottom:10px}
+#zoneCard .zcHint{font-size:17.4px;color:#9fc9bb;line-height:1.42;
+  border-left:3px solid var(--zone-accent,#8ff0c8);padding-left:11px}
+/* The card is an introduction; the HUD behind it is reference the player has
+   already read. Whichever pieces the card actually lands on step aside for its
+   six seconds - measured by zoneFit() rather than guessed from a breakpoint, so
+   a 360 px phone, a 768 px tablet and a 1440 px desktop all get the same
+   treatment without three separate guesses. `zone-yield` is only set when a real
+   overlap was measured, so a wide screen keeps its panel and map throughout. */
+body.zone-yield #questPanel{transform:translateX(-118%);opacity:0;pointer-events:none}
+body.zone-yield #qpTab{transform:translateX(0);opacity:1;pointer-events:auto}
+body.zone-yield #minimap,
+body.zone-yield #hpMeter,
+body.zone-yield #skillMeter,
+body.zone-yield #ultMeter,
+body.zone-yield #lockHint{opacity:0;pointer-events:none}
 
 /* ---- minimap frame ---- */
 #minimap{border-radius:18px;border:2px solid rgba(140,240,200,.6);
@@ -1716,6 +1754,37 @@ body.lang-zh .qBlock{letter-spacing:.1px}
 
 @media (max-width:620px){
   #topbar .iconBtn.labBtn{width:auto!important;padding:0 8px}
+  /* Phones have no room for a card floating over the world: it would land on
+     the quest panel or the touch stick. Sit it just above the thumb controls
+     rather than at the very bottom - the stick is the one thing the player is
+     physically holding, so a card over it stops them walking while they read.
+     190px clears a 134px stick at bottom:30 plus room for the button cluster.
+     250px is the height of the right-hand button cluster (three rows), which is
+     taller than the stick and was still clipping the card's lower edge. */
+  #zoneCard{top:auto;bottom:calc(250px + env(safe-area-inset-bottom,0px));
+    transform:translate(-50%,14px);padding:14px 16px 12px;border-radius:15px}
+  #zoneCard.show{transform:translate(-50%,0)}
+  #zoneCard .zcName{font-size:22.7px}
+  #zoneCard .zcCourse{font-size:17.4px;margin-bottom:8px}
+  #zoneCard .zcHint{font-size:17.32px;line-height:1.36;padding-left:9px}
+  /* The phone card sits where the quest panel and minimap live. They step
+     aside for as long as it is up rather than being painted over: the card is
+     an introduction, the panel is reference the player already walked past.
+     :has() keeps this stateless — no class to add or forget to remove.
+     The hand-over itself is declared below, for every screen narrow enough to
+     need it; only the card's own geometry lives here. */
+  /* On a short screen the hint is the first thing to go: the course line is
+     what tells the player why the region exists. */
+  @media (max-height:700px){
+    /* The top bar wraps to two rows on a 360 px phone and reaches b118, so a
+       card anchored at 64 px was printed straight over it. Anchor below the
+       bar instead of guessing a gap. */
+    #zoneCard{top:124px;bottom:auto;transform:translate(-50%,-12px);padding:12px 14px 11px}
+    #zoneCard.show{transform:translate(-50%,0)}
+    #zoneCard .zcHint{display:none}
+    #zoneCard .zcName{font-size:20.8px;margin-bottom:3px}
+    #zoneCard .zcKicker{font-size:17px;margin-bottom:4px}
+  }
 }
 
 
