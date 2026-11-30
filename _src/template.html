@@ -29,6 +29,7 @@
     <button class="iconBtn labBtn" id="labBtn" title="Open the next chemistry challenge">Chem Lab</button>
     <button class="iconBtn dailyHudBtn" id="dailyBtn" title="Daily 3-question set · double rewards">☀ <span id="dailyBadge">0/3</span></button>
     <button class="iconBtn reviewHudBtn" id="reviewBtn" title="Practise the steps you got wrong">↻ <span id="reviewBadge">0</span></button>
+<button class="iconBtn indexHudBtn" id="indexBtn" title="Compound index — what you can explain"><span id="indexBadge">▦ 0</span></button>
     <button class="iconBtn gachaHudBtn" id="gachaBtn" title="Companion draw · one charge per 2 challenges">✦ <span id="gachaBadge"></span></button>
     <button class="iconBtn langBtn" id="langBtn" title="Switch challenge language">EN</button>
     <button class="iconBtn" id="authBtn" title="Sign in / Register">◎</button>
@@ -207,6 +208,7 @@
     <div class="modalFoot">
       <button class="ghost" id="helpTutBtn">Replay the tutorial</button>
       <button class="ghost" id="helpReviewBtn">Practise my misses</button>
+<button class="ghost" id="helpIndexBtn">Compound index</button>
       <button class="ghost" id="helpCoachBtn">Replay text guide</button>
       <button class="primary" id="helpCloseBtn">Got it, let's play</button>
     </div>
@@ -587,6 +589,28 @@
     </div>
     <div class="modalFoot">
       <button class="ghost" id="reviewCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="indexModal" class="modal">
+  <div class="modalCard indexCard">
+    <div class="modalHead">
+      <div class="chestIcon indexIcon">▦</div>
+      <div>
+        <div class="kicker">COMPOUND INDEX · WHAT YOU CAN EXPLAIN</div>
+        <h2 class="helpTitle" id="indexTitle">Compound index</h2>
+        <div class="npcLine" id="indexSub"></div>
+      </div>
+      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
+    </div>
+    <div class="modalBody">
+      <div class="indexProgress" id="indexProgress"></div>
+      <div class="indexTabs" id="indexTabs"></div>
+      <div id="indexBody"></div>
+    </div>
+    <div class="modalFoot">
+      <button class="ghost" id="indexCloseBtn">Close</button>
     </div>
   </div>
 </div>

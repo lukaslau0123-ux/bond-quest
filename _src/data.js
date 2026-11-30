@@ -778,6 +778,21 @@ const DUEL_RULES = {
   defeatGold: 8
 };
 
+/* Compound index ("圖鑑"): one entry per compound, earned by evidence rather than
+   by visiting. A player can walk past a node all day and learn nothing, so an
+   entry only unlocks when a step of that compound is answered correctly - and
+   the per-step marks record which parts of the chain are actually solid.
+
+   Storage is a bitset per compound: bit 0..4 = comp/ebeh/bond/pairs/structure
+   answered right at least once. Nothing else is kept, so a save can be merged
+   across devices without inventing progress. */
+const INDEX_RULES = {
+  /* Enough right answers on one compound to call the entry "mastered". All five
+     is the only honest answer for a full chain, but a 3-step chain has only
+     three steps - so mastered = every step that compound actually has. */
+  masteredAll: true
+};
+
 /* One guardian per bond family. The name states what the fight is about, so a
    player who reads it before the first question already has the frame. */
 const DUEL_GUARDIANS = {

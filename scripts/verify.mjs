@@ -695,6 +695,42 @@ test('四個區域各有課程身份、強調色同到場音色', () => {
   must(/zoneCardTimer = setTimeout\(function \(\) \{[\s\S]{0,160}?\}, 6200\);/.test(gj), '區域卡唔會自己收走');
 });
 
+test('圖鑑只由答對解鎖，唔會因為行過就亮，亦唔會造假進度', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+
+  must(/const INDEX_RULES = \{/.test(dj), '缺少 INDEX_RULES');
+  must(/INDEX_KEY = 'bq_index_v1'/.test(gj), '圖鑑冇自己的儲存 key');
+  must(/function indexMark\(c, kind\)/.test(gj), '缺少 indexMark()');
+  /* The bit must be written from an answered step, never from a visit. Two
+     call sites are exactly right: one MCQ step and one electron-count step. */
+  const marks = gj.match(/indexMark\(/g) || [];
+  must(marks.length >= 3, `indexMark() 只被呼叫 ${marks.length} 次，答對 MCQ 同電子對都要記`);
+  must(/indexMark\(c, kind\);/.test(gj), 'MCQ 答對冇寫入圖鑑');
+  must(/indexMark\(c, 'pairs'\);/.test(gj), '電子對答對冇寫入圖鑑');
+  /* A compound with a structure step is five steps, not four: mastered has to
+     use the same chain openDialog() builds or it can never be reached. */
+  must(/function indexSteps\(c\)/.test(gj), '缺少 indexSteps()');
+  must(/structureKind\(c\) && kinds\.indexOf\('structure'\) < 0/.test(gj), 'indexSteps() 冇計入結構步');
+  /* Restoring an account must not invent entries for a save that predates the
+     index; it may only replay what the save actually recorded. */
+  must(/if \(p\.index && typeof p\.index === 'object'\)/.test(gj), 'applyProgress() 冇還原圖鑑');
+  must(/index: \(function \(\)/.test(gj), 'snapshotProgress() 冇帶上圖鑑');
+  must(/INDEX\.items\[id\] = mask & 31;/.test(gj), '圖鑑還原時冇驗證 bit mask');
+  /* UI: entry, panel, panel flag and the pause hook. */
+  must(/id="indexModal"/.test(tpl), '模版缺少 #indexModal');
+  must(/id="indexBtn"/.test(tpl), '頂欄缺少圖鑑入口');
+  must(/id="helpIndexBtn"/.test(tpl), '說明面板缺少圖鑑入口');
+  must(/\$\([\'"]indexBtn[\'"]\)\.addEventListener/.test(gj), '圖鑑入口冇綁定');
+  must(/\$\([\'"]indexCloseBtn[\'"]\)\.addEventListener/.test(gj), '圖鑑關閉鍵冇綁定');
+  must(/\|\| reviewOpen \|\| indexOpen \|\|/.test(gj), 'syncPaused() 冇把圖鑑計入暫停條件');
+  must(/#indexBtn\.ready\{/.test(css), '圖鑑入口冇 ready 樣式');
+  must(/\.indexRow\.mastered\{/.test(css), '圖鑑缺少 mastered 樣式');
+  must(/\.indexPip\.on\{/.test(css), '圖鑑缺少已答對的 pip 樣式');
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);

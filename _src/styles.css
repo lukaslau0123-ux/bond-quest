@@ -12,15 +12,19 @@ body{-webkit-user-select:none;user-select:none}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
 /* 18 gaps at 6 px left the bar 3 px short once the miss-list button joined
-   the row, and three pills clipped their last letter with an ellipsis. */
-#topbar{position:absolute;top:14px;left:14px;right:272px;display:flex;align-items:center;gap:5px}
+   the row, and three pills clipped their last letter with an ellipsis. The
+   compound-index button cost another 50 px, which put six readings back over
+   the edge, so the gaps and the pill padding both came down a notch before any
+   reading is hidden: a number that is only truncated is worse than one that is
+   spaced tighter. */
+#topbar{position:absolute;top:14px;left:14px;right:272px;display:flex;align-items:center;gap:4px}
 /* The icon buttons are square by design, but nothing pinned their width, so
    flexbox shrank every one of them to ~22 px while the pills kept their size:
    the right end of the bar read as a row of slivers. Icons hold their size and
    the text pills give up width instead. */
 #topbar .iconBtn{flex:0 0 auto}
 #topbar .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pill{background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:7px 11px;font-size:18.16px;letter-spacing:.2px;color:#dbe9e4}
+.pill{background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:7px 9px;font-size:18.16px;letter-spacing:.2px;color:#dbe9e4}
 .pill b{color:#8ff0c8;font-weight:600}
 #zoneLabel{color:#a8e6d0;font-weight:500}
 .spacer{flex:1}
@@ -498,6 +502,29 @@ body{-webkit-user-select:none;user-select:none}
     #reviewBody .answerKey{padding:9px 11px}
     #reviewBody .answerKey p,#reviewBody .answerMiss p{font-size:17.4px;line-height:1.34;margin:4px 0 0}
     #reviewNextBtn{margin-top:9px}
+  }
+  /* The index is a scan surface: on a phone it must show a compound, its name
+     and its five pips on one line. The step counter is the first thing to go,
+     because the pips already say 3 of 5 without words. */
+  .indexCard{padding:13px 16px}
+  .indexCard .kicker{display:none}
+  .indexCard .modalHead{margin-bottom:9px;gap:10px}
+  .indexIcon{width:38px;height:38px;flex:0 0 38px;font-size:23px}
+  /* The subtitle explained the whole idea in ten lines on a 390 phone, which
+     left three rows of the thing it described. The empty state and the dimmed
+     rows say the same thing in one glance, so it is clamped, not dropped. */
+  .indexCard #indexSub{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+    font-size:17.4px;line-height:1.34}
+  .indexTab{padding:5px 11px;font-size:17px}
+  .indexRow{gap:9px;padding:7px 10px}
+  .indexFormula{min-width:62px;font-size:18.16px}
+  .indexPip{width:20px;height:20px;font-size:17px}
+  .indexSteps{display:none}
+  @media (max-height:700px){
+    .indexCard #indexSub{display:none}
+    .indexCard .modalHead{margin-bottom:7px}
+    .indexProgress{margin-bottom:9px}
+    .indexTabs{margin-bottom:10px}
   }
 }
 
@@ -1369,7 +1396,11 @@ body.is-touch #hpMeter{bottom:290px;width:170px}
    the counter is already in the MISSIONS panel, and the timer is not a deadline.
    Dropping both leaves the rest of the row at full text. */
 @media (max-width:1380px){#timerPill,#counterPill{display:none}}
-@media (max-width:1200px){#streakPill{display:none}}
+/* 1200 was the old edge, but the index button pushed the bar to exactly its
+   limit at 1280: the streak, score, gold and the region name all ended in an
+   ellipsis. The streak is a bonus multiplier that the summary card also shows,
+   so it is the one that goes first here. */
+@media (max-width:1300px){#streakPill{display:none}}
 /* Last strip before the bar is allowed to wrap onto two rows: the score is also
    on the summary card, so it is the cheapest thing to drop here. */
 @media (max-width:1010px){#scorePill{display:none}}
@@ -1416,11 +1447,13 @@ body.is-touch #hpMeter{bottom:290px;width:170px}
 #streakPill.hot{background:linear-gradient(100deg,rgba(255,174,71,.2),rgba(95,208,168,.12));
   border-color:rgba(255,216,106,.62);box-shadow:0 0 18px rgba(255,180,80,.22)}
 #streakPill.hot #streakMul{color:#fff0a8;font-weight:700}
-.dailyHudBtn,.gachaHudBtn,.reviewHudBtn{width:auto!important;padding:0 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-#dailyBadge,#gachaBadge,#reviewBadge{font-size:17.32px;color:#ffd86a;font-variant-numeric:tabular-nums}
+.dailyHudBtn,.gachaHudBtn,.reviewHudBtn,.indexHudBtn{width:auto!important;padding:0 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#dailyBadge,#gachaBadge,#reviewBadge,#indexBadge{font-size:17.32px;color:#ffd86a;font-variant-numeric:tabular-nums}
 #dailyBtn.ready,#gachaBtn.ready{border-color:rgba(255,216,106,.62);box-shadow:0 0 14px rgba(255,216,106,.18)}
 #reviewBadge{color:#8ff0c8}
+#indexBadge{color:#a8d4ff}
 #reviewBtn.ready{border-color:rgba(143,240,200,.6);box-shadow:0 0 14px rgba(143,240,200,.16)}
+#indexBtn.ready{border-color:rgba(168,212,255,.5);box-shadow:0 0 14px rgba(168,212,255,.14)}
 #gachaBtn.ready{animation:gachaReady 1.8s ease-in-out infinite}
 @keyframes gachaReady{0%,100%{box-shadow:0 0 10px rgba(255,216,106,.1)}50%{box-shadow:0 0 22px rgba(255,216,106,.34)}}
 .langBtn{font-size:17.72px!important;font-weight:700;letter-spacing:.2px;min-width:38px}
@@ -1536,6 +1569,42 @@ body.lang-zh .qBlock{letter-spacing:.1px}
 .reviewCheckBtn{display:block;width:auto!important;margin:14px 0 0 auto!important}
 .reviewDone{text-align:center;font-size:23.5px;font-weight:800;color:#ffe08a;letter-spacing:.8px;padding:18px 0 6px}
 .reviewDoneNote{text-align:center;font-size:18.16px;color:#d8f0e6;margin:6px 0 16px;line-height:1.5}
+
+/* ---------- compound index ----------
+   The index is a reading surface, not a menu: the formula is the thing the
+   player is looking for, so it gets the tabular treatment and stays put while
+   the name and the pips reflow around it. A row's five pips are the chain, in
+   the order the challenge asks it, so a half-lit row says exactly which part of
+   the reasoning is missing without a legend. */
+.indexCard{width:min(720px,94vw)}
+.indexIcon{background:linear-gradient(150deg,#24405c,#16283a);color:#a8d4ff}
+.indexProgress{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.indexCount{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line,rgba(255,255,255,.1));font-size:17.32px;color:#cfe3da}
+.indexCount.mastered{color:#8ff0c8;border-color:rgba(143,240,200,.35);background:rgba(143,240,200,.09)}
+.indexTabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.indexTab{pointer-events:auto;cursor:pointer;padding:6px 13px;border-radius:999px;font-size:17.32px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line,rgba(255,255,255,.1));color:#9fb8ae;
+  transition:background .2s ease,color .2s ease,border-color .2s ease}
+.indexTab:hover{color:#dcf3ea;border-color:rgba(143,240,200,.35)}
+.indexTab.on{background:rgba(143,240,200,.14);border-color:rgba(143,240,200,.5);color:#d8fff0}
+.indexGroup{margin-bottom:16px}
+.indexGroupHead{display:flex;align-items:center;justify-content:space-between;font-size:17.4px;
+  letter-spacing:1.6px;text-transform:uppercase;margin-bottom:7px;padding-left:2px}
+.indexGroupHead span{font-size:17px;opacity:.7;letter-spacing:0}
+.indexRow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;margin-bottom:5px;
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
+.indexRow.mastered{background:rgba(143,240,200,.07);border-color:rgba(143,240,200,.22)}
+.indexRow.unseen{opacity:.66}
+.indexFormula{flex:0 0 auto;min-width:74px;font-size:19.5px;color:#eaf7f1;font-variant-numeric:tabular-nums}
+.indexName{flex:1 1 auto;min-width:0;font-size:17.32px;color:#a9c4bb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.indexPips{flex:0 0 auto;display:inline-flex;gap:4px;margin-left:auto}
+.indexPip{width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:17px;font-style:normal;background:rgba(255,255,255,.05);color:#63756e;
+  border:1px solid rgba(255,255,255,.07)}
+.indexPip.on{background:rgba(143,240,200,.18);color:#b8ffe6;border-color:rgba(143,240,200,.42)}
+.indexSteps{flex:0 0 auto;font-size:17.32px;color:#8aa8a0;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+.indexEmpty{text-align:center;font-size:18.16px;color:#9fb8ae;padding:26px 10px}
 
 /* full-screen companion card flip */
 .gachaModal{position:fixed;inset:0;z-index:120;display:none;grid-template-rows:auto 1fr auto auto;place-items:center;

@@ -296,6 +296,10 @@
   const REVIEW_KEY = 'bq_review_v1';
   const REVIEW = { items: {} };
   let reviewOpen = false;
+  /* Declared up here with the other panel flags: syncPaused() reads them, and a
+     `let` further down would sit in its temporal dead zone on the first boot. */
+  let indexOpen = false;
+  let indexFilter = 'all';
   /* { ids: [compoundId...], index } while a drill is running, else null. */
   let reviewRun = null;
 
@@ -344,6 +348,72 @@
     if (c && REVIEW.items[c.id]) { delete REVIEW.items[c.id]; saveReview(); updateCombatHUD(); }
   }
   function reviewCount() { return Object.keys(REVIEW.items).length; }
+
+  /* ---------------- compound index (圖鑑) ----------------
+     The quest list already says which objectives are done, but "done" and
+     "understood" are different claims: a player can finish a compound by
+     retrying every step. The index keeps the second claim separately, one bit
+     per step, so the panel can show which part of a chain is actually solid and
+     which was only ever reached once by guessing.
+
+     Writing happens on a correct answer only. There is no path here that marks
+     a compound as known because it was visited - walking past a node teaches
+     nothing, and an index that fills itself by wandering would be a lie. */
+  const INDEX_KEY = 'bq_index_v1';
+  const INDEX = { items: {} };
+
+  function loadIndex() {
+    try {
+      const d = JSON.parse(localStorage.getItem(INDEX_KEY) || 'null');
+      if (!d || !d.items || typeof d.items !== 'object') return;
+      Object.keys(d.items).forEach(function (id) {
+        if (!COMP[id]) return;
+        const m = Number(d.items[id]);
+        if (isFinite(m) && m > 0) INDEX.items[id] = m & 31;
+      });
+    } catch (e) { }
+  }
+  function saveIndex() {
+    try { localStorage.setItem(INDEX_KEY, JSON.stringify({ items: INDEX.items })); } catch (e) { }
+    try { CLOUD.save(); } catch (e) { }
+  }
+  function indexBit(kind) { const i = KINDS.indexOf(kind); return i < 0 ? 0 : (1 << i); }
+  function indexMark(c, kind) {
+    if (!c) return;
+    const bit = indexBit(kind);
+    if (!bit) return;
+    const now = (INDEX.items[c.id] || 0) | bit;
+    if (now === (INDEX.items[c.id] || 0)) return;
+    INDEX.items[c.id] = now;
+    saveIndex();
+    updateCombatHUD();
+  }
+  /* Which steps this compound actually has. dialogKinds() is the chain, and
+     openDialog() appends a structure step on top of it - the index has to use
+     the same two-part answer or "mastered" would be unreachable for every
+     giant structure. */
+  function indexSteps(c) {
+    if (!c) return [];
+    const kinds = dialogKinds(c).slice();
+    if (structureKind(c) && kinds.indexOf('structure') < 0) kinds.push('structure');
+    return kinds;
+  }
+  function indexState(c) {
+    if (!c) return { known: 0, total: 0, steps: [], mastered: false };
+    const steps = indexSteps(c);
+    const mask = INDEX.items[c.id] || 0;
+    const known = steps.filter(function (k) { return (mask & indexBit(k)) !== 0; });
+    return {
+      known: known.length,
+      total: steps.length,
+      steps: steps.map(function (k) { return { kind: k, done: known.indexOf(k) >= 0 }; }),
+      mastered: steps.length > 0 && known.length === steps.length
+    };
+  }
+  function indexSeenCount() { return Object.keys(INDEX.items).filter(function (id) { return (INDEX.items[id] || 0) !== 0; }).length; }
+  function indexMasteredCount() {
+    return COMPOUNDS.filter(function (c) { return indexState(c).mastered; }).length;
+  }
 
   /* A miss is recorded the moment it happens, not at the end of the challenge:
      a player who misses the bond step and then closes the tab mid-dialog still
@@ -427,6 +497,7 @@
   function initCombat() {
     loadCombat();
     loadReview();
+    loadIndex();
     saveCombat();   // ensure a baseline record exists from the first session
     WORLD.setCombatHooks({
       onHit: function (enemy, dmg, combo, isSkill, attackType) {
@@ -1169,6 +1240,15 @@
         });
         return out;
       })(),
+      /* The index is the only record of what was actually understood, so it
+         travels with the account too. Old saves have no `index` field at all:
+         applyProgress() then leaves the index empty rather than assuming the
+         restored objectives were understood. */
+      index: (function () {
+        const out = {};
+        Object.keys(INDEX.items).forEach(function (id) { out[id] = INDEX.items[id]; });
+        return out;
+      })(),
       combat: {
         score: COMBAT.score, gold: COMBAT.gold, weapons: COMBAT.weapons.slice(),
         characters: COMBAT.characters.slice(), skins: COMBAT.skins.slice(),
@@ -1260,6 +1340,19 @@
       });
       saveReview();
       updateCombatHUD();
+    }
+    /* Same rule for the index: restore what the save recorded, keep nothing it
+       did not. A save written before the index existed carries no `index` field,
+       so a veteran signing in here keeps an empty index rather than being handed
+       credit for progress the game cannot prove was understood. */
+    if (p.index && typeof p.index === 'object') {
+      INDEX.items = {};
+      Object.keys(p.index).forEach(function (id) {
+        const mask = Number(p.index[id]);
+        if (!COMP[id] || !isFinite(mask) || mask <= 0) return;
+        INDEX.items[id] = mask & 31;
+      });
+      saveIndex();
     }
     /* returning save with all main objectives already done → boss is present */
     const mains = NODES.filter(n => n.main);
@@ -1557,6 +1650,15 @@
         ? 'Practise the ' + queued + ' compound(s) you got wrong'
         : 'Practise the steps you got wrong · nothing queued yet';
     }
+    const seenIdx = indexSeenCount();
+    const ib = $('indexBadge');
+    if (ib) ib.textContent = '▦ ' + seenIdx;
+    const indexBtn = $('indexBtn'); if (indexBtn) {
+      indexBtn.classList.toggle('ready', seenIdx > 0);
+      indexBtn.title = seenIdx > 0
+        ? 'Compound index · ' + seenIdx + ' / ' + COMPOUNDS.length + ' studied · ' + indexMasteredCount() + ' mastered'
+        : 'Compound index · answer a step correctly to open an entry';
+    }
     const charges = drawCharges();
     const gb = $('gachaBadge'); if (gb) gb.textContent = charges > 0 ? String(charges) : '';
     const gachaBtn = $('gachaBtn'); if (gachaBtn) {
@@ -1708,7 +1810,7 @@
 
   /* ---------------- modal helpers ---------------- */
   function syncPaused() {
-    paused = (state !== STATE.WORLD) || helpOpen || mapOpen || coachOn || shopOpen || guildOpen || beaconOpen || wpOpen || charModalOpen || gachaOpen || dailyOpen || reviewOpen || $('glossaryDrawer').classList.contains('show');
+    paused = (state !== STATE.WORLD) || helpOpen || mapOpen || coachOn || shopOpen || guildOpen || beaconOpen || wpOpen || charModalOpen || gachaOpen || dailyOpen || reviewOpen || indexOpen || $('glossaryDrawer').classList.contains('show');
     if (paused) { const cb = $('comboBadge'); if (cb) cb.classList.remove('show'); }
   }
   function releasePointerForModal() {
@@ -2655,6 +2757,7 @@ function chemistryDiagram(c, kind) {
          exactly as "did the player get it without a retry". */
       dlg.lastAnswer = { ok, v, expected, opts, ex, why, correctOption, chosenOpt, structure, reward,
         duel: duelResolve((dlg.tries || 0) === 0) };
+      indexMark(c, kind);
     } else {
       SFX.bad();
       dlg.wrongSteps++;
@@ -2763,6 +2866,7 @@ function chemistryDiagram(c, kind) {
       SFX.correct();
       dlg.lastAnswer = { ok, v: 1, expected: 1, opts, ex, why, correctOption, chosenOpt, structure: false, reward,
         duel: duelResolve((dlg.tries || 0) === 0) };
+      indexMark(c, 'pairs');
     } else {
       SFX.bad();
       dlg.wrongSteps++;
@@ -5559,6 +5663,98 @@ function chemistryDiagram(c, kind) {
     syncPaused();
     if (state === STATE.WORLD && !gachaOpen) WORLD.relock();
   }
+
+  /* ---------------- compound index panel ----------------
+     The panel answers two questions the quest list cannot: which compounds have
+     I actually met, and of those, which ones can I reason through end to end.
+     Rows are grouped by the bond family they belong to, because that is the
+     organisation the lesson uses, and each row shows its own steps so a player
+     can see that the formula is known but the octet counting is not. */
+  function openIndex() {
+    if (!started || CLOUD.isOpen()) return;
+    if (helpOpen) closeHelp();
+    if (reviewOpen) closeReview();
+    indexOpen = true;
+    indexFilter = 'all';
+    renderIndex();
+    $('indexModal').classList.add('show');
+    WORLD.setLocked(true);
+    syncPaused();
+  }
+  function closeIndex() {
+    indexOpen = false;
+    $('indexModal').classList.remove('show');
+    syncPaused();
+    if (state === STATE.WORLD) WORLD.relock();
+  }
+  function indexFiltered() {
+    return COMPOUNDS.filter(function (c) {
+      const st = indexState(c);
+      if (indexFilter === 'seen') return st.known > 0;
+      if (indexFilter === 'mastered') return st.mastered;
+      if (indexFilter === 'unseen') return st.known === 0;
+      if (indexFilter === 'partial') return st.known > 0 && !st.mastered;
+      return true;
+    });
+  }
+  function renderIndex() {
+    const seen = indexSeenCount();
+    const mastered = indexMasteredCount();
+    const total = COMPOUNDS.length;
+    $('indexTitle').textContent = bi('Compound index', '化合物圖鑑');
+    $('indexSub').textContent = bi(
+      'Every compound in the game is listed here, dimmed until you answer one of its steps correctly. A full row means every step of that compound — formula, electrons, bond type, pairs, structure — has been answered right.',
+      '遊戲入面每個化合物都列喺度，答對其中一步之前都會暗住。整行都亮，代表呢個化合物每一步 —— 化學式、電子、鍵型、電子對、結構 —— 都答對過。');
+    $('indexProgress').innerHTML =
+      '<span class="indexCount">' + bi(seen + ' / ' + total + ' studied', seen + ' / ' + total + ' 已認識') + '</span>' +
+      '<span class="indexCount mastered">' + bi(mastered + ' mastered', mastered + ' 已掌握') + '</span>';
+    const tabs = [['all', 'All', '全部'], ['seen', 'Studied', '已認識'], ['partial', 'In progress', '進行中'], ['mastered', 'Mastered', '已掌握'], ['unseen', 'Not yet', '未認識']];
+    $('indexTabs').innerHTML = tabs.map(function (t) {
+      return '<button class="indexTab' + (indexFilter === t[0] ? ' on' : '') + '" data-filter="' + t[0] + '">' + bi(t[1], t[2]) + '</button>';
+    }).join('');
+
+    const list = indexFiltered();
+    const groups = [
+      { bond: 1, title: bi('Ionic', '離子'), colour: '#6fb8e8' },
+      { bond: 2, title: bi('Covalent', '共價'), colour: '#5fd0a8' },
+      { bond: 3, title: bi('Metallic', '金屬'), colour: '#c9b36a' }
+    ];
+    let html = '';
+    groups.forEach(function (g) {
+      const rows = list.filter(function (c) { return c.bond === g.bond; });
+      if (!rows.length) return;
+      html += '<div class="indexGroup"><div class="indexGroupHead" style="color:' + g.colour + '">' +
+        g.title + '<span>' + rows.length + '</span></div>';
+      rows.forEach(function (c) {
+        const st = indexState(c);
+        /* The pip carries the step number the challenge uses, not the initial of
+           the step name: "Elements" and "Electrons" both start with E, and two
+           identical pips would make a four-step row unreadable at a glance. */
+        const pips = st.steps.map(function (s, i) {
+          return '<i class="indexPip' + (s.done ? ' on' : '') + '" title="' +
+            (i + 1) + '. ' + reviewKindLabel(s.kind) + '">' + (i + 1) + '</i>';
+        }).join('');
+        const state = st.mastered ? 'mastered' : st.known > 0 ? 'partial' : 'unseen';
+        /* The formula is already the headline of the row, and compounds carry a
+           Chinese name only, so in English mode the name column would just
+           repeat "H₂O H₂O". Show the name only when it adds something. */
+        const nm = isZh() && c.zh ? c.zh : '';
+        html += '<div class="indexRow ' + state + '">' +
+          '<b class="indexFormula">' + c.f + '</b>' +
+          (nm ? '<span class="indexName">' + nm + '</span>' : '') +
+          '<span class="indexPips" title="' + bi('Steps answered correctly', '已答對嘅步驟') + '">' + pips + '</span>' +
+          '<span class="indexSteps">' + st.known + ' / ' + st.total + '</span>' +
+          '</div>';
+      });
+      html += '</div>';
+    });
+    $('indexBody').innerHTML = html || '<div class="indexEmpty">' + bi('Nothing in this filter yet.', '呢個篩選暫時冇嘢。') + '</div>';
+    $('indexCloseBtn').textContent = bi('Close', '關閉');
+    $('indexTabs').querySelectorAll('.indexTab').forEach(function (b) {
+      b.addEventListener('click', function () { indexFilter = b.dataset.filter; renderIndex(); });
+    });
+  }
+
   function startReviewRun() {
     const items = reviewItems();
     if (!items.length) return;
@@ -5982,6 +6178,9 @@ function chemistryDiagram(c, kind) {
     $('reviewBtn').addEventListener('click', openReview);
     $('reviewCloseBtn').addEventListener('click', closeReview);
     $('helpReviewBtn').addEventListener('click', function () { closeHelp(); openReview(); });
+    $('indexBtn').addEventListener('click', openIndex);
+    $('indexCloseBtn').addEventListener('click', closeIndex);
+    $('helpIndexBtn').addEventListener('click', function () { closeHelp(); openIndex(); });
     $('langBtn').addEventListener('click', toggleLanguage);
     document.querySelectorAll('[data-lang-toggle]').forEach(b => b.addEventListener('click', toggleLanguage));
     $('labBtn').addEventListener('click', openNextLab);
@@ -6051,6 +6250,12 @@ function chemistryDiagram(c, kind) {
         add: (id, kind) => reviewAdd(COMP[id], kind), clear: (id, kind) => reviewClear(COMP[id], kind),
         reset: () => { REVIEW.items = {}; saveReview(); updateCombatHUD(); } },
       getState: () => ({ state, helpOpen, mapOpen, wpOpen }),
+      /* Compound index, for QA: which compounds have evidence, what a single
+         entry looks like, and a reset so a probe can start from zero. */
+      index: { state: (id) => indexState(COMP[id]), seen: indexSeenCount, mastered: indexMasteredCount,
+        open: openIndex, close: closeIndex, mask: (id) => INDEX.items[id] || 0,
+        mark: (id, kind) => indexMark(COMP[id], kind),
+        reset: () => { INDEX.items = {}; saveIndex(); updateCombatHUD(); } },
       /* Region identity, for QA: which region we are in, which cards have been
          shown, and whether one is waiting for the screen to clear. */
       zone: { now: () => WORLD.zoneNow, card: showZoneCard, seen: () => Object.assign({}, zoneCardSeen), pending: () => pendingZoneCard,
