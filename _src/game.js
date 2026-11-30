@@ -475,9 +475,26 @@
     try { localStorage.setItem(TUT_KEY, '1'); } catch (e) { }
   }
 
+  /* A 360x640 phone has ~276 px of clear screen between the top bar and the
+     touch cluster. The chemistry layer costs about 70 px, so on a short
+     viewport the banner keeps the chemistry and drops the decorative parts
+     instead: the loop chips go (styles.css hides them), and each step swaps to
+     a one-line version of its sub-line. Nothing is deleted - the long version
+     is what every other screen shows. */
+  /* Phones get the compact wording too. 390x844 is not "short" by height, but
+     the banner is 360 px tall with the long lines, and the map sits in the same
+     corner; the one-line versions fit both. The long copy is still what every
+     desktop shows. */
+  function shortViewport() { return innerHeight <= 700 || innerWidth <= 620; }
+
   /* Genshin-style guidance. Every step is ONE verb, the key that does it, a bar
      that fills as you actually do it, and a line that removes the fear of
-     failing. No paragraph of instructions, no modal, nothing to dismiss. */
+     failing. No paragraph of instructions, no modal, nothing to dismiss.
+     Since the F4E review the lesson also carries its chemistry: the five steps
+     are the official three-question flow (elements → electrons → bond type)
+     plus the lone/bond-pair count and the structure check, and each step now
+     names the idea it is rehearsing. The controls stay the loudest element -
+     the chemistry sits under a hairline, in a cooler colour. */
   function tutShow(step) {
     tutStep = step;
     const bh = $('bigHint'); if (!bh) return;
@@ -486,30 +503,96 @@
       1: { step: bi('TRAINING · STEP 1 OF 5', '新手教學 · 第 1 / 5 步'),
            keys: touch ? [bi('LEFT STICK', '左搖桿')] : ['W', 'A', 'S', 'D'],
            text: touch ? bi('DRAG THE STICK TO WALK', '拖動搖桿行路') : bi('HOLD  W  TO WALK', '按住 W 行路'),
-           sub: bi('Walk 8 m and the bar fills. Nothing here can hurt you.', '行 8 米條就會滿。呢度無嘢會傷到你。') },
+           chem: { tag: bi('QUESTION 1 · THE ELEMENTS', '第 1 題 · 有咩元素'),
+                   line: bi('Every formula is read the same way: <b>NaCl</b> is a <b>metal</b> (Na) plus a <b>non-metal</b> (Cl).',
+                            '每條化學式都係咁讀：<b>NaCl</b> 係一個<b>金屬</b>（Na）加一個<b>非金屬</b>（Cl）。') },
+           chemShort: bi('<b>NaCl</b> = <b>metal</b> (Na) + <b>non-metal</b> (Cl).', '<b>NaCl</b> = <b>金屬</b>（Na）＋<b>非金屬</b>（Cl）。'),
+           loop: 0,
+           sub: bi('Walk 8 m and the bar fills. Nothing here can hurt you.', '行 8 米條就會滿。呢度無嘢會傷到你。'),
+           short: bi('8 m fills the bar. Nothing here can hurt you.', '行 8 米條就會滿，呢度無嘢會傷到你。') },
       2: { step: bi('TRAINING · STEP 2 OF 5', '新手教學 · 第 2 / 5 步'),
            keys: touch ? [bi('RIGHT SIDE', '右邊畫面')] : [bi('MOUSE', '滑鼠')],
            text: touch ? bi('SWIPE TO LOOK AROUND', '滑動畫面環視') : bi('MOVE THE MOUSE TO LOOK', '移動滑鼠環視四周'),
-           sub: bi('Sweep about a quarter turn. This is how you spot the green beam.', '轉大約四分之一圈。之後就係靠呢樣揀綠色光柱。') },
+           chem: { tag: bi('QUESTION 2 · THE ELECTRONS', '第 2 題 · 電子點郁'),
+                   line: bi('Metal + non-metal → electron <b>transfer</b>. Non-metal only → <b>sharing</b>. Metal only → <b>delocalised</b> electrons.',
+                            '金屬＋非金屬 → 電子<b>轉移</b>。淨係非金屬 → 電子<b>共用</b>。淨係金屬 → <b>離域</b>電子。') },
+           chemShort: bi('Metal + non-metal → <b>transfer</b>. Non-metal only → <b>sharing</b>.', '金屬＋非金屬 → <b>轉移</b>。淨係非金屬 → <b>共用</b>。'),
+           loop: 1,
+           sub: bi('Sweep about a quarter turn. This is how you spot the green beam.', '轉大約四分之一圈。之後就係靠呢樣揀綠色光柱。'),
+           short: bi('A quarter turn. This is how you spot the beam.', '轉四分一圈，就係咁揀光柱。') },
       3: { step: bi('TRAINING · STEP 3 OF 5', '新手教學 · 第 3 / 5 步'),
            keys: touch ? [bi('WALK', '行過去')] : ['W', bi('SHIFT', 'SHIFT')],
            text: bi('FOLLOW THE GREEN BEAM', '跟住綠色光柱行'),
-           sub: dlgGoalSub() },
+           chem: { tag: bi('QUESTION 3 · THE BOND TYPE', '第 3 題 · 咩鍵'),
+                   line: bi('Transfer → <b>ionic</b>. Sharing → <b>covalent</b>. Delocalised → <b>metallic</b>. The electrons decide the name, not the other way round.',
+                            '轉移 → <b>離子鍵</b>。共用 → <b>共價鍵</b>。離域 → <b>金屬鍵</b>。係電子決定個名，唔係個名決定電子。') },
+           chemShort: bi('<b>Transfer</b> → ionic. <b>Sharing</b> → covalent. <b>Delocalised</b> → metallic.', '<b>轉移</b> → 離子。 <b>共用</b> → 共價。 <b>離域</b> → 金屬。'),
+           loop: 2,
+           sub: dlgGoalSub(),
+           short: dlgGoalSub() },
       4: { step: bi('TRAINING · STEP 4 OF 5', '新手教學 · 第 4 / 5 步'),
            keys: ['E'],
            text: touch ? bi('TAP  THE  E  BUTTON', '撐 E 掉') : bi('PRESS  E  TO TALK', '按 E 開始對話'),
-           sub: bi('Close enough. E opens the chemistry question.', '已經夠近，按 E 就會開化學題。') },
+           chem: { tag: bi('IF IT IS COVALENT · THE PAIRS', '如果係共價 · 數電子對'),
+                   line: bi('Count them: <b>__ lone pair(s), __ bond pair(s)</b>. Shared pairs are bond pairs; pairs kept to one atom are lone pairs.',
+                            '要數清楚：<b>__ 對孤對電子、__ 對鍵對電子</b>。兩粒原子共用嘅係鍵對；淨係屬於一粒原子嘅係孤對。') },
+           chemShort: bi('Shared pair = <b>bond pair</b>. Kept to one atom = <b>lone pair</b>.', '兩粒共用 = <b>鍵對</b>。淨係屬於一粒 = <b>孤對</b>。'),
+           loop: 3,
+           sub: bi('Close enough. E opens the chemistry question.', '已經夠近，按 E 就會開化學題。'),
+           short: bi('E opens the chemistry question.', '按 E 開化學題。') },
       5: { step: bi('TRAINING · STEP 5 OF 5', '新手教學 · 第 5 / 5 步'),
            keys: touch ? [bi('TAP', '點選')] : [bi('CLICK', '點擊'), '↑ ↓'],
            text: bi('READ THE CLUE, THEN PICK', '睇線索，再揀答案'),
-           sub: bi('Elements → electrons → bond type. A wrong pick costs nothing in training.', '元素 → 電子 → 鍵型。絃習中答錯唔會扣任何嘢。') }
+           chem: { tag: bi('ONE MORE CHECK · STRUCTURE', '最後一關 · 結構'),
+                   line: bi('<b>NaCl</b> is a giant ionic lattice, not a molecule — the formula shows the 1:1 ratio of Na⁺ to Cl⁻.',
+                            '<b>NaCl</b> 係巨型離子晶格，唔係分子 — 化學式只表示 Na⁺ 同 Cl⁻ 嘅 1:1 比例。') },
+           chemShort: bi('<b>NaCl</b> = giant ionic lattice, not a molecule.', '<b>NaCl</b> = 巨型離子晶格，唔係分子。'),
+           loop: 4,
+           sub: bi('Elements → electrons → bond type. A wrong pick costs nothing in training.', '元素 → 電子 → 鍵型。絃習中答錯唔會扣任何嘢。'),
+           short: bi('A wrong pick costs nothing in training.', '練習中答錯唔會扣任何嘢。') }
     }[step];
     if (!S) return;
     bh.querySelector('.bhStep').textContent = S.step;
     bh.querySelector('.bhText').textContent = S.text;
     const keys = bh.querySelector('.bhKeys');
     if (keys) keys.innerHTML = S.keys.map(function (k) { return '<kbd>' + k + '</kbd>'; }).join('');
-    bh.querySelector('.bhSub').innerHTML = S.sub + '<b class="bhLive" id="bhLive"></b>';
+    /* The chemistry layer. `hidden` (not an empty string) so the hairline and
+       the gap disappear entirely on any step that has nothing to say. */
+    const chem = bh.querySelector('.bhChem');
+    if (chem) {
+      const tagEl = chem.querySelector('.bhChemTag');
+      const lineEl = chem.querySelector('.bhChemLine');
+      if (S.chem && S.chem.line) {
+        if (tagEl) tagEl.textContent = S.chem.tag || '';
+        if (lineEl) lineEl.innerHTML = (shortViewport() && S.chemShort) ? S.chemShort : S.chem.line;
+        chem.hidden = false;
+      } else {
+        if (tagEl) tagEl.textContent = '';
+        if (lineEl) lineEl.innerHTML = '';
+        chem.hidden = true;
+      }
+    }
+    /* The core loop, as five chips with the current one lit. Reading "where am
+       I in the loop" costs no extra paragraph: the whole loop map is one line.
+       Hidden on short screens, where the chemistry line is the better use of
+       the same ~30 px. */
+    const loopEl = bh.querySelector('.bhLoop');
+    if (loopEl) {
+      /* The chips are the one part of the banner whose text lives in the
+         template, so they have to be re-labelled on every paint: a Chinese
+         lesson with English chips reads as a half-finished translation. */
+      const loopLabels = [bi('Elements', '有咩元素'), bi('Electrons', '電子點郁'),
+        bi('Bond type', '咩鍵'), bi('Pairs', '電子對'), bi('Structure', '結構')];
+      const chips = loopEl.querySelectorAll('.bhLoopChip');
+      for (let i = 0; i < chips.length; i++) {
+        if (loopLabels[i]) chips[i].textContent = loopLabels[i];
+        chips[i].classList.toggle('on', i === S.loop);
+        chips[i].classList.toggle('past', i < S.loop);
+      }
+      loopEl.hidden = false;
+    }
+    const subText = (shortViewport() && S.short) ? S.short : S.sub;
+    bh.querySelector('.bhSub').innerHTML = subText + '<b class="bhLive" id="bhLive"></b>';
     bh.className = 'bh show s' + step;
     /* On a phone the quest panel, the chapter card and the training banner all
        want the same square inch. While the banner is coaching, it is the only
@@ -539,15 +622,20 @@
   }
 
   /* The sub-line for step 2 names the actual compound the player is walking to,
-     so a first-timer knows what the glowing figure is for. */
+     so a first-timer knows what the glowing figure is for. It is the one banner
+     line built at runtime, so it has to translate itself - a Chinese lesson with
+     one English sentence in the middle reads as a half-finished translation. */
   function dlgGoalSub() {
     const t = trackedNode();
-    if (!t) return 'Follow the green light beam!';
-    if (t.type === 'chest') return 'Open the chest, then place electrons on the dot-and-cross diagram.';
-    if (t.type === 'crystal') return 'Collect the crystal to unlock a chemistry word.';
+    if (!t) return bi('Follow the green light beam!', '跟住綠色光柱！');
+    if (t.type === 'chest') return bi('Open the chest, then place electrons on the dot-and-cross diagram.',
+      '打開寶箱，然後喺電子點叉圖上面放電子。');
+    if (t.type === 'crystal') return bi('Collect the crystal to unlock a chemistry word.',
+      '收集晶體，解鎖一個化學詞彙。');
     const c = COMP[t.compound];
-    if (!c) return 'Talk to them — classify the compound.';
-    return 'Talk to them: classify ' + c.f + ' in ' + dialogKinds(c).length + ' questions.';
+    if (!c) return bi('Talk to them — classify the compound.', '同佢傾偈 — 幫呢個化合物分類。');
+    return bi('Talk to them: classify ' + c.f + ' in ' + dialogKinds(c).length + ' questions.',
+      '同佢傾偈：用 ' + dialogKinds(c).length + ' 條問題幫 ' + c.f + ' 分類。');
   }
 
   /* force = the player explicitly asked for the lesson (Help > Replay the
@@ -583,6 +671,11 @@
     bh.className = 'bh show s3 done';
     bh.querySelector('.bhStep').textContent = '\ud83c\udf89 ' + bi('TRAINING COMPLETE', '新手教學完成');
     bh.querySelector('.bhText').textContent = bi('NEXT: THE SALT CHEST', '下一站：SALT CHEST');
+    /* The lesson is over: the chemistry line and the loop map have done their
+       job. Leaving them up would contradict "complete" and eat the room the
+       hand-off sentence needs on a small phone. */
+    const chem = bh.querySelector('.bhChem'); if (chem) chem.hidden = true;
+    const loop = bh.querySelector('.bhLoop'); if (loop) loop.hidden = true;
     bh.querySelector('.bhSub').innerHTML = bi(
       'The Ion Sage has sent you to Saltwatch Post, south-west. Follow the green beam and white arrow; at the chest, press E to draw NaCl.',
       'Ion Sage 叫你去西南面 Saltwatch Post。跟綠色光柱同白色箭咀行；到 Salt Chest 旁邊按 E 畫 NaCl。');

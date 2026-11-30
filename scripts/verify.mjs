@@ -188,6 +188,62 @@ test('教學期間手機 banner 唔會壓住血量計同按鈕', () => {
   );
 });
 
+/* The tutorial is the only place every player is guaranteed to look, so it now
+   carries the F4E lesson itself. The five steps must walk the official
+   three-question flow (elements → electrons → bond type) plus the lone/bond
+   pair count and the structure check, in that order, and every step must have
+   both a tag and a line - an empty step would leave a hole in the lesson. */
+test('教學五步每步都有化學知識點', () => {
+  const js = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const tags = [
+    'QUESTION 1 · THE ELEMENTS',
+    'QUESTION 2 · THE ELECTRONS',
+    'QUESTION 3 · THE BOND TYPE',
+    'IF IT IS COVALENT · THE PAIRS',
+    'ONE MORE CHECK · STRUCTURE',
+  ];
+  for (const t of tags) must(js.includes(t), `教學缺少「${t}」這一步的化學標題`);
+  // The order must match the official question order, not just be present.
+  const at = tags.map((t) => js.indexOf(t));
+  for (let i = 1; i < at.length; i++) {
+    must(at[i] > at[i - 1], `教學化學概念的次序亂了：「${tags[i]}」出現在「${tags[i - 1]}」之前`);
+  }
+  must(/chemShort:/.test(js), '教學冇為矮身手機準備精簡版化學句');
+  must(/S\.chem && S\.chem\.line/.test(js), '教學 banner 冇渲染化學層');
+});
+
+test('教學 banner 有化學層與核心玩法迴圈', () => {
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  must(/class="bhChem"/.test(tpl), 'banner 缺少化學層容器');
+  must(/bhChemTag/.test(tpl) && /bhChemLine/.test(tpl), 'banner 化學層缺少標題或內文節點');
+  for (const tag of ['Elements', 'Electrons', 'Bond type', 'Pairs', 'Structure']) {
+    must(tpl.includes(tag), `banner 核心迴圈缺少「${tag}」一環`);
+  }
+  must(/\.bhChem\[hidden\]\{display:none\}/.test(css), '隱藏的化學層仍然佔位，會撐高 banner');
+  must(/\.bhLoop\[hidden\]\{display:none\}/.test(css), '隱藏的迴圈圖仍然佔位，會撐高 banner');
+});
+
+/* The chemistry line made the banner ~100 px taller, and on a 360x640 screen it
+   grew up out of the top of the viewport (measured top: -60 px) because it was
+   anchored to the bottom. It is now pinned from the top and the top bar yields
+   for the duration of the lesson; both facts are asserted so a later tweak to
+   `bottom` cannot resurrect the off-screen banner. */
+test('矮身手機教學 banner 由頂部錨定，唔會出界', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')   // comments would defeat the brace matching below
+    .replace(/\r/g, '')
+    .replace(/\n\s*/g, '');
+  const block = css.match(/@media \(max-height:700px\)\{(.*?)body\.tut-active #bigHint\.bh\{([^}]*)\}/);
+  must(block !== null, '矮身手機冇為教學 banner 定位置');
+  must(/top:\s*[0-9.]+px/.test(block[2]), '矮身手機教學 banner 仍然由底部錨定，內容加長會頂出畫面');
+  must(/bottom:\s*auto/.test(block[2]), '矮身手機教學 banner 仍然有 bottom 值，會同 top 打架');
+  must(
+    /body\.tut-active #topbar\{display:none\}/.test(block[1]),
+    '矮身手機教學期間 topbar 冇讓位，banner 冇足夠高度放化學句',
+  );
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);

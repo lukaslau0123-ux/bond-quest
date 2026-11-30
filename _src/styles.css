@@ -85,6 +85,32 @@ body{-webkit-user-select:none;user-select:none}
 #bigHint .bhStep{font-size:18.52px;font-weight:700;letter-spacing:2px;color:#ffd86a}
 #bigHint .bhText{font-size:30.6px;font-weight:800;color:#eafff6;letter-spacing:.5px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 #bigHint .bhSub{font-size:18.52px;color:#9fd8c4}
+/* Chemistry layer. The five-step lesson used to teach only the controls: a
+   player could finish it having read the word "NaCl" once and nothing about
+   bonding. Each step now carries the one chemistry idea that step is a
+   rehearsal for, set apart from the instruction by a hairline and a cooler
+   colour, so the controls stay the loudest thing on screen. Kept to ONE tag
+   plus ONE sentence: the banner is not a slide deck, and every extra line
+   costs vertical room the 360x640 layout does not have. */
+#bigHint .bhChem{display:flex;flex-direction:column;align-items:center;gap:1px;
+  max-width:610px;margin-top:2px;padding-top:6px;border-top:1px solid rgba(143,240,200,.22)}
+#bigHint .bhChem[hidden]{display:none}
+#bigHint .bhChemTag{font-size:17px;font-weight:800;letter-spacing:1.6px;color:#76d9ff}
+#bigHint .bhChemTag:empty{display:none}
+#bigHint .bhChemLine{font-size:18.16px;line-height:1.4;color:#c6e9ff}
+#bigHint .bhChemLine b{color:#ffd86a;font-weight:800}
+/* The loop map: five chips, the current one lit, the finished ones ticked.
+   It answers "how much of this is there?" without spending a paragraph on it,
+   and it mirrors the four step-dots already used inside the question card
+   (Elements · Electrons · Bond type · Structure) plus the pair count. */
+#bigHint .bhLoop{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px}
+#bigHint .bhLoop[hidden]{display:none}
+#bigHint .bhLoopChip{font-size:17px;font-weight:700;letter-spacing:.2px;
+  padding:3px 9px;border-radius:999px;color:#8fa8b4;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}
+#bigHint .bhLoopChip.past{color:#8ff0c8;border-color:rgba(143,240,200,.45)}
+#bigHint .bhLoopChip.on{color:#0b1a18;background:linear-gradient(180deg,#eafff6,#8ff0c8);
+  border-color:rgba(143,240,200,.9);box-shadow:0 0 14px rgba(143,240,200,.4)}
 #bigHint .bhBar{width:280px;height:9px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:8px;border:1px solid rgba(255,255,255,.15)}
 #bigHint .bhBar i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#4fd6a4,#8ff0c8,#ffd86a);transition:width .2s;box-shadow:0 0 10px rgba(143,240,200,.55)}
 #bigHint.bh.s2{border-color:#ffd86a;box-shadow:0 14px 44px rgba(0,0,0,.55),0 0 34px rgba(255,216,106,.3)}
@@ -329,7 +355,7 @@ body{-webkit-user-select:none;user-select:none}
 @media (prefers-reduced-motion:reduce){.recapStep{animation:none}}
 /* A quiet action prompt, not another blocking tutorial window. */
 #bigHint.bh{max-width:min(690px,88vw);border-width:1px;background:linear-gradient(105deg,rgba(11,28,30,.96),rgba(13,25,36,.96));box-shadow:0 12px 45px rgba(0,0,0,.34),0 0 30px rgba(95,208,168,.08)}
-#bigHint .bhText{font-size:24.6px;letter-spacing:.025em}#bigHint .bhSub{max-width:610px;line-height:1.5}
+#bigHint .bhText{font-size:24.6px;letter-spacing:.025em}#bigHint .bhSub{max-width:610px;line-height:1.5}#bigHint .bhChemLine{max-width:610px}
 @media(max-width:800px){
  #dialogModal .modalCard{padding:16px;max-height:96vh}.chemLessonGrid{grid-template-columns:1fr;gap:14px}.chemVisual{position:static;padding:11px}.chemFormula{font-size:32.6px;margin-bottom:8px}.chemArt{min-height:100px}.chemArt svg{max-height:130px}.chemCaption{font-size:17.72px;margin-top:7px}.chemKey{display:none}.chemQuestion .qBlock{font-size:19.5px}
  #dialogModal .stepDots .d{padding:0 6px;justify-content:center}#dialogModal .stepDots .d span{display:none}
@@ -1424,13 +1450,26 @@ body.lang-zh .qBlock{letter-spacing:.1px}
      clear of it with a gutter instead of colliding with it. */
   body.tut-active #hpMeter,body.tut-active #skillMeter,body.tut-active #ultMeter{display:none}
   body.tut-active #bigHint.bh{bottom:252px;z-index:70}
-  /* A 360x640 phone has no room for all three: the banner alone is 275 px tall,
-     the map wants the top right corner and the touch cluster owns the bottom
-     200 px. Training gets the screen - the map is back the moment it ends -
-     and the banner parks in the band between the top bar and the buttons. */
+  /* The five loop chips are a map of the whole tutorial, which is worth a line on
+     a desktop and is the first thing to go on a phone: the chemistry line is what
+     the F4E brief actually asks for, and it survives. */
+  #bigHint .bhLoop{display:none}
+  /* A 360x640 phone has no room for all three: the banner, the map and the touch
+     cluster. Training gets the screen - the map is back the moment it ends.
+     The banner is pinned from the TOP instead of the bottom on short screens:
+     it grows downward as steps add lines, and anchoring it to the bottom pushed
+     its first line off the top of the screen (measured top: -60 px). Anchored
+     from the top it can only ever grow into the empty middle. */
   @media (max-height:700px){
     body.tut-active #minimap{display:none}
-    body.tut-active #bigHint.bh{bottom:244px}
+    /* Measured on a 360x640 screen: the top bar ends at y=118 and the touch
+       cluster starts at y=404, so the free band is 286 px while the banner
+       with its chemistry line is 331-381 px tall. Something has to give, and it
+       cannot be the line that teaches the chemistry. The top bar (zone name,
+       timer, XP, streak) is pure readout during a 30-second tutorial and comes
+       back the instant tut-active is removed, so it is the one that yields. */
+    body.tut-active #topbar{display:none}
+    body.tut-active #bigHint.bh{bottom:auto;top:10px}
     #bigHint .bhSub{line-height:1.3}
   }
   #topbar{gap:5px}

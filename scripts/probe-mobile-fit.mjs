@@ -30,13 +30,18 @@
   };
 
   const WATCH = ['chapterCard', 'touchRight', 'stickBase', 'minimap', 'topbar',
-    'hpMeter', 'skillMeter', 'ultMeter', 'prompt', 'lockHint', 'questPanel'];
+    'hpMeter', 'skillMeter', 'ultMeter', 'prompt', 'lockHint', 'questPanel',
+    'controlsHint', 'zoneLabel'];
   const out = [];
 
   for (let step = 1; step <= 5; step++) {
     window.__bq.tut.show(step);
     await sleep(340);
-    const bh = box('bigHint');
+    let bh = box('bigHint');
+    /* Re-showing step 1 restarts its fade-in transition, so the first sample
+       can still read the pre-transition opacity and look "hidden". Give it a
+       second beat rather than reporting a missing banner. */
+    if (!bh) { await sleep(420); bh = box('bigHint'); }
     const clashes = [];
     for (const id of WATCH) {
       const other = box(id);
