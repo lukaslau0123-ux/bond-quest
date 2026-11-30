@@ -296,7 +296,7 @@ body{-webkit-user-select:none;user-select:none}
 .rewardChip.duelChip{background:rgba(255,216,106,.14);border-color:rgba(255,216,106,.45);color:#ffe9a8}
 
 .lessonObjective{display:flex;align-items:center;gap:12px;margin:0 0 12px}
-.lessonObjective span{padding:4px 8px;border-radius:5px;background:#5fd0a8;color:#09231a;font-size:17.32px;font-weight:850;letter-spacing:.09em}
+.lessonObjective span{padding:4px 8px;border-radius:5px;background:#5fd0a8;color:#09231a;font-size:17.32px;font-weight:850;letter-spacing:.09em;white-space:nowrap}
 .lessonObjective b{font-size:17.98px;letter-spacing:.08em;color:#b5d9ce;font-weight:650}
 .chemLessonGrid{display:grid;grid-template-columns:minmax(280px,.88fr) minmax(350px,1.12fr);gap:24px;align-items:start}
 .chemVisual{position:sticky;top:0;padding:16px;border:1px solid rgba(125,211,203,.2);border-radius:16px;background:linear-gradient(160deg,rgba(21,46,50,.78),rgba(8,22,29,.78));overflow:hidden}
@@ -438,22 +438,36 @@ body{-webkit-user-select:none;user-select:none}
 }
 @media(max-height:720px) and (min-width:801px){.chemFormula{font-size:34.65px}.chemArt{min-height:115px}.chemArt svg{max-height:130px}.chemCaption{margin-top:8px}.chemKey{margin-top:7px;padding-top:7px}.chemVisual{padding:12px}.chemQuestion .opt{min-height:48px}.chemQuestion .qBlock{font-size:20.15px}}
 
-/* Short screens: the dialogue head used to eat the whole card. On a 360x640
-   phone the chapter kicker plus the sage's quote measured 500 px of a 578 px
-   card, leaving .modalBody at height 0 — the question, the options and the duel
-   bar were all unreachable. The kicker is meta (the chapter is already named in
-   the world and the step dots show progress), so it goes; the quote stays but
-   scrolls inside its own box, so no story text is lost. */
-@media (max-height:700px){
+/* Phones: the dialogue head used to eat the card. On a 390x844 phone the
+   chapter kicker (4 lines) plus the sage's quote (12 lines) took 530 px of an
+   812 px card, leaving .modalBody at 268 px, so only the top of the compound
+   card was visible above the fold. On a 360x640 phone it measured 0 px — the
+   question, the options and the duel bar were entirely unreachable.
+
+   The kicker is meta: the chapter is already named in the world, the step dots
+   show progress, and the head still shows who is speaking and what node this
+   is. The quote stays, but scrolls inside its own box, so no story text is
+   lost and nothing needs to be re-translated.
+
+   No fade mask on the quote: a permanent gradient would dim the last line even
+   after the player scrolled to the end. A line sliced mid-height at the box
+   edge plus a thin scrollbar is the affordance instead. */
+@media (max-width:620px),(max-height:700px){
   #dialogModal .modalCard{padding:13px 16px}
   #dialogModal .modalHead{margin-bottom:7px;gap:8px}
   #dialogModal #npcChapter{display:none}
-  /* No fade mask: a permanent gradient would dim the final line even after the
-     player scrolled to the end. A line sliced mid-height at the box edge is the
-     affordance instead, and the scrollbar is kept for pointer users. */
-  #dialogModal #npcLine{max-height:6.2em;overflow-y:auto;font-size:17.4px;line-height:1.34}
+  #dialogModal #npcLine{max-height:7em;overflow-y:auto;font-size:17.4px;line-height:1.34;
+    padding-right:6px;scrollbar-width:thin;overscroll-behavior:contain}
+  #dialogModal #npcLine::-webkit-scrollbar{width:5px}
+  #dialogModal #npcLine::-webkit-scrollbar-thumb{background:rgba(143,240,200,.34);border-radius:3px}
   #dialogModal #npcName{font-size:19.5px}
   .duelBar{margin-bottom:9px}
+  /* "STEP 1 / 4" wrapped to two lines on a 360px phone and the objective then
+     pushed into a ragged column. Keeping the counter on one line costs 12 px
+     and lets the objective use the rest of the row. */
+  .lessonObjective{gap:9px;align-items:flex-start}
+  .lessonObjective span{white-space:nowrap;padding:3px 7px;font-size:17px}
+  .lessonObjective b{font-size:17.4px;line-height:1.28}
 }
 
 /* Electron counting: the two boxes the F4E brief asks for */
