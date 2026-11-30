@@ -232,6 +232,69 @@ body{-webkit-user-select:none;user-select:none}
 #dialogModal .stepDots .d.on i{background:#5fd0a8;color:#082018}
 #dialogModal .stepDots .d.done{color:#a9d9c9;background:rgba(63,143,118,.10)}
 #dialogModal .stepDots .d.done i{background:#3f8f76;color:white}
+/* ---- bond duel ----
+   The three-question chain is one fight, so the guardian's bar sits above the
+   question and never moves. The three families share one geometry and differ
+   only in hue, because the colour is the lesson: blue ionic, green covalent,
+   gold metallic, the same three colours the world zones and the diagram keys
+   already use. Nothing here is decorative-only — every element carries a
+   reading the player needs (name, state, remaining HP, what it is made of). */
+.duelBar{position:relative;margin:0 0 14px;padding:12px 16px 11px;border-radius:14px;
+  border:1px solid rgba(125,211,203,.26);background:linear-gradient(150deg,rgba(19,42,48,.92),rgba(9,22,29,.92));
+  box-shadow:inset 0 0 34px rgba(95,208,168,.05)}
+.duelBar.ionic{border-color:rgba(118,207,255,.34);background:linear-gradient(150deg,rgba(18,40,58,.92),rgba(9,20,32,.92))}
+.duelBar.covalent{border-color:rgba(122,222,164,.34);background:linear-gradient(150deg,rgba(17,46,38,.92),rgba(9,26,23,.92))}
+.duelBar.metallic{border-color:rgba(255,216,106,.34);background:linear-gradient(150deg,rgba(48,40,20,.92),rgba(27,22,12,.92))}
+.duelHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.duelKicker{font-size:17px;font-weight:850;letter-spacing:.12em;color:#8ff0c8}
+.duelBar.ionic .duelKicker{color:#9fd8ff}
+.duelBar.metallic .duelKicker{color:#ffd86a}
+.duelName{font-size:19.5px;font-weight:750;color:#f0fff9;letter-spacing:.02em}
+.duelState{margin-left:auto;font-size:17px;font-weight:700;letter-spacing:.08em;color:#b5d9ce;
+  padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.06)}
+.duelBar.defeated .duelState{color:#06231c;background:#8ff0c8}
+.duelTrack{position:relative;height:12px;border-radius:7px;background:rgba(0,0,0,.42);overflow:hidden;
+  border:1px solid rgba(255,255,255,.07)}
+.duelFill{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#3f8f76,#8ff0c8);
+  transition:width .42s cubic-bezier(.22,.9,.28,1)}
+.duelBar.ionic .duelFill{background:linear-gradient(90deg,#2f6f9c,#9fd8ff)}
+.duelBar.metallic .duelFill{background:linear-gradient(90deg,#9c7c2f,#ffd86a)}
+.duelBar.defeated .duelFill{background:linear-gradient(90deg,#33605a,#4a7a70)}
+.duelFoot{display:flex;align-items:baseline;gap:12px;margin-top:8px}
+.duelHp{font-size:18px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
+.duelLine{font-size:17px;line-height:1.35;color:#8fb3a9;flex:1}
+/* The strike report. It prints the arithmetic because the difference between
+   "clean" and "needed a retry" is the whole mechanic, and a vague sparkle effect
+   would hide exactly the number the player needs to learn from. */
+.duelStrike{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;
+  border-radius:10px;font-size:17px;font-weight:700;letter-spacing:.04em}
+.duelStrike.clean{background:rgba(95,208,168,.14);border:1px solid rgba(95,208,168,.4);color:#bff5dd}
+.duelStrike.sloppy{background:rgba(255,196,106,.12);border:1px solid rgba(255,196,106,.36);color:#ffdda6}
+.duelStrike.miss{background:rgba(255,138,138,.12);border:1px solid rgba(255,138,138,.36);color:#ffc9c9}
+.duelDmg{font-size:20.8px;font-weight:850;color:#8ff0c8;font-variant-numeric:tabular-nums}
+.duelStrike.sloppy .duelDmg{color:#ffc46a}
+.duelHeal{color:#ffb0b0}
+.duelBreak{color:#ffd86a;letter-spacing:.1em}
+.duelLeft{margin-left:auto;font-variant-numeric:tabular-nums;opacity:.85}
+/* Recap version: same bar, but flatter, because it is now a record of what
+   happened rather than a live thing the player is fighting. */
+.duelRecap{margin:0 0 14px;padding:13px 16px;border-radius:14px;border:1px solid rgba(125,211,203,.24);
+  background:linear-gradient(150deg,rgba(19,42,48,.9),rgba(9,22,29,.9))}
+.duelRecap.ionic{border-color:rgba(118,207,255,.3)}
+.duelRecap.covalent{border-color:rgba(122,222,164,.3)}
+.duelRecap.metallic{border-color:rgba(255,216,106,.3)}
+.duelRecap.won{border-color:rgba(143,240,200,.5);box-shadow:inset 0 0 30px rgba(95,208,168,.08)}
+.duelRecapHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.duelRecapHead span{font-size:17px;font-weight:850;letter-spacing:.12em;color:#8ff0c8}
+.duelRecapHead b{font-size:19.5px;color:#f0fff9}
+.duelRecapHead i{margin-left:auto;font-style:normal;font-size:17px;font-weight:700;letter-spacing:.08em;
+  color:#b5d9ce;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.06)}
+.duelRecap.won .duelRecapHead i{color:#06231c;background:#8ff0c8}
+.duelRecapFoot{display:flex;align-items:baseline;gap:12px;margin-top:8px}
+.duelRecapFoot>span:first-child{font-size:18px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
+.duelWhy{margin:10px 0 0;font-size:17.6px;line-height:1.5;color:#b4d1c8}
+.rewardChip.duelChip{background:rgba(255,216,106,.14);border-color:rgba(255,216,106,.45);color:#ffe9a8}
+
 .lessonObjective{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .lessonObjective span{padding:4px 8px;border-radius:5px;background:#5fd0a8;color:#09231a;font-size:17.32px;font-weight:850;letter-spacing:.09em}
 .lessonObjective b{font-size:17.98px;letter-spacing:.08em;color:#b5d9ce;font-weight:650}
@@ -361,8 +424,37 @@ body{-webkit-user-select:none;user-select:none}
  #dialogModal .stepDots .d{padding:0 6px;justify-content:center}#dialogModal .stepDots .d span{display:none}
  .elementCards{min-height:100px}.elementCards>div{width:85px;height:85px}.elementCards b{font-size:27.6px}
  #dialogModal .npcLine{font-size:17.72px}.lessonObjective{margin-bottom:9px}.chemQuestion .opt{min-height:51px;font-size:18.52px}
+ /* The duel bar costs 177 px tall on a phone when every line wraps, which is
+    most of a 390x844 dialog body. Same information, packed: kicker and state
+    share a row with the name, the flavour line is the only thing dropped. */
+ .duelBar{padding:9px 12px 8px;margin-bottom:11px}
+ .duelHead{gap:7px;margin-bottom:7px}
+ .duelKicker{font-size:17px;letter-spacing:.08em}
+ .duelName{font-size:17.72px}
+ .duelState{margin-left:0;font-size:17px;padding:1px 7px}
+ .duelFoot{margin-top:6px;gap:9px}
+ .duelHp{font-size:17px}
+ .duelLine{display:none}
 }
 @media(max-height:720px) and (min-width:801px){.chemFormula{font-size:34.65px}.chemArt{min-height:115px}.chemArt svg{max-height:130px}.chemCaption{margin-top:8px}.chemKey{margin-top:7px;padding-top:7px}.chemVisual{padding:12px}.chemQuestion .opt{min-height:48px}.chemQuestion .qBlock{font-size:20.15px}}
+
+/* Short screens: the dialogue head used to eat the whole card. On a 360x640
+   phone the chapter kicker plus the sage's quote measured 500 px of a 578 px
+   card, leaving .modalBody at height 0 — the question, the options and the duel
+   bar were all unreachable. The kicker is meta (the chapter is already named in
+   the world and the step dots show progress), so it goes; the quote stays but
+   scrolls inside its own box, so no story text is lost. */
+@media (max-height:700px){
+  #dialogModal .modalCard{padding:13px 16px}
+  #dialogModal .modalHead{margin-bottom:7px;gap:8px}
+  #dialogModal #npcChapter{display:none}
+  /* No fade mask: a permanent gradient would dim the final line even after the
+     player scrolled to the end. A line sliced mid-height at the box edge is the
+     affordance instead, and the scrollbar is kept for pointer users. */
+  #dialogModal #npcLine{max-height:6.2em;overflow-y:auto;font-size:17.4px;line-height:1.34}
+  #dialogModal #npcName{font-size:19.5px}
+  .duelBar{margin-bottom:9px}
+}
 
 /* Electron counting: the two boxes the F4E brief asks for */
 .pairsAsk{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin:14px 0 6px}

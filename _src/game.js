@@ -312,6 +312,11 @@
     updateCombatHUD();
     return { xp: REWARD_RULES.perfectXp, gold: REWARD_RULES.perfectGold, crystals: REWARD_RULES.perfectCrystals };
   }
+  /* Defeating a duel guardian pays through the same economy as everything else,
+     so the HUD, the streak multiplier and the save file stay in agreement. */
+  function awardDuelDefeat() {
+    return awardCorrectStep(DUEL_RULES.defeatXp, DUEL_RULES.defeatGold);
+  }
 
   /* Hook the world combat engine to the reward economy. */
   function initCombat() {
@@ -1882,6 +1887,10 @@
     const trainingRun = (tutStep === 4 || tutStep === 5);
     dlg = { node, c, step: 0, picks: [], hintUsed: false, wrongSteps: 0, lastAnswer: null, kinds,
       practice: trainingRun };
+    /* The duel opens with the dialog and dies with it. Nothing is persisted:
+       a re-opening is a fresh guardian, which is what "the lattice re-forms"
+       means in the fiction and what keeps the mechanic from grinding. */
+    duelBegin(c, node);
     if (tutStep === 4) tutAdvance(5);   // training: the player actually pressed E!
     $('npcName').textContent = node.label.en + ' · ' + c.f;
     $('npcAvatar').textContent = c.f.replace(/[₀-₉]/g, '').slice(0, 2);
@@ -2087,8 +2096,110 @@ function chemistryDiagram(c, kind) {
   function questionShell(c, kind, content) {
     const total = dlg.kinds.length;
     const objective = { comp: 'LOOK · Identify the elements', ebeh: 'TRACE · Follow the outer electrons', bond: 'CONCLUDE · Name the attraction', pairs: 'COUNT · Account for electron pairs', structure: 'COMPARE · Molecule or giant structure?' }[kind];
-    return '<div class="lessonObjective"><span>STEP ' + (dlg.step + 1) + ' / ' + total + '</span><b>' + objective + '</b></div>' +
+    /* The duel bar goes above the step line, not inside the question: it belongs
+       to the whole encounter, and it has to stay put while the question under it
+       changes. Every branch of renderDialogStep goes through here, so this is the
+       one place that can guarantee the bar exists on all five step kinds. */
+    return duelMarkup() +
+      '<div class="lessonObjective"><span>STEP ' + (dlg.step + 1) + ' / ' + total + '</span><b>' + objective + '</b></div>' +
       '<div class="chemLessonGrid">' + chemistryDiagram(c, kind) + '<section class="chemQuestion">' + content + '</section></div>';
+  }
+
+  /* ---------------- bond duel ----------------
+     The chain of three questions becomes one fight. State lives on `dlg` so a
+     re-render (retry, language toggle) never resets the bar, and so closing the
+     dialog throws the whole fight away with no cleanup path to forget.
+
+     Every number below is derived, never stored twice: `dlg.duel.hp` is the only
+     mutable value, and the bar, the numbers and the strike text all read it. */
+  function duelBegin(c, node) {
+    const g = DUEL_GUARDIANS[c.bond] || DUEL_GUARDIANS[1];
+    const steps = dlg.kinds.length;
+    const base = Math.ceil(DUEL_RULES.maxHp / steps);
+    dlg.duel = {
+      id: g.id, family: g.family, name: g.name, zh: g.zh, line: g.line, lineZh: g.lineZh,
+      maxHp: DUEL_RULES.maxHp, hp: DUEL_RULES.maxHp,
+      base: base,
+      /* one entry per question, so the recap can say which link in the chain
+         broke rather than only how many answers were wrong */
+      strikes: [], slips: 0, defeated: false,
+      practice: !!dlg.practice
+    };
+    return dlg.duel;
+  }
+
+  /* Two distinct events, deliberately kept apart:
+       hitting  = answered correctly. A first-try answer is a clean strike at
+                  full force; an answer that needed a retry still lands, but at
+                  reduced force, because the guardian had time to re-form.
+       missing  = answered incorrectly. It does not damage the guardian; it lets
+                  it recover. Damage on a wrong answer would reward guessing.
+     Returning the numbers lets the feedback panel print the arithmetic instead
+     of a vague effect. */
+  function duelResolve(clean) {
+    const d = dlg && dlg.duel;
+    if (!d || d.defeated) return null;
+    const dmg = Math.round(d.base * (clean ? DUEL_RULES.cleanMul : DUEL_RULES.sloppyMul));
+    const before = d.hp;
+    d.hp = Math.max(0, d.hp - dmg);
+    d.strikes.push({ dmg: dmg, clean: clean, heal: 0 });
+    if (d.hp <= 0) { d.hp = 0; d.defeated = true; }
+    return { kind: 'hit', dmg: dmg, heal: 0, before: before, after: d.hp, defeated: d.defeated, clean: clean };
+  }
+
+  function duelMiss() {
+    const d = dlg && dlg.duel;
+    if (!d || d.defeated) return null;
+    const healPct = d.practice ? DUEL_RULES.practiceHealPct : DUEL_RULES.healPct;
+    const heal = Math.round(d.maxHp * healPct);
+    const before = d.hp;
+    if (heal > 0) d.hp = Math.min(d.maxHp, d.hp + heal);
+    d.slips++;
+    if (heal > 0) return { kind: 'miss', dmg: 0, heal: d.hp - before, before: before, after: d.hp, defeated: false, clean: false };
+    return null;
+  }
+
+  /* The bar lives in the dialog head, above the question, because the whole
+     point is that the question and the fight are the same act. */
+  function duelMarkup() {
+    const d = dlg && dlg.duel;
+    if (!d) return '';
+    const pct = Math.max(0, Math.min(100, (d.hp / d.maxHp) * 100));
+    const fam = d.family;
+    const name = isZh() ? d.zh : d.name;
+    const line = isZh() ? d.lineZh : d.line;
+    const state = d.defeated
+      ? bi('DEFEATED', '已擊破')
+      : d.hp <= d.maxHp * 0.34 ? bi('STAGGERING', '搖搖欲墜')
+        : d.hp <= d.maxHp * 0.67 ? bi('PRESSED', '受壓')
+          : bi('FULLY BONDED', '鍵結完整');
+    return '<div class="duelBar ' + fam + (d.defeated ? ' defeated' : '') + '" id="duelBar">' +
+      '<div class="duelHead"><span class="duelKicker">' + bi('BOND DUEL', '鍵結決鬥') + '</span>' +
+      '<b class="duelName">' + name + '</b>' +
+      '<span class="duelState">' + state + '</span></div>' +
+      '<div class="duelTrack"><i class="duelFill" id="duelFill" style="width:' + pct.toFixed(1) + '%"></i></div>' +
+      '<div class="duelFoot"><span class="duelHp" id="duelHp">' + d.hp + ' / ' + d.maxHp + '</span>' +
+      '<span class="duelLine">' + line + '</span></div>' +
+      '</div>';
+  }
+
+  /* The strike report sits in the answer feedback, next to the reasoning. It
+     states the damage and the recovery as numbers because the player has to be
+     able to tell "I am winning" from "I am guessing". */
+  function duelStrikeMarkup(res) {
+    const d = dlg && dlg.duel;
+    if (!d || !res) return '';
+    const bits = [];
+    if (res.kind === 'miss') {
+      bits.push('<span class="duelMiss">' + bi('no strike', '未能擊中') + '</span>');
+      if (res.heal > 0) bits.push('<span class="duelHeal">' + bi('guardian recovers +', '守衛回復 +') + res.heal + '</span>');
+      bits.push('<span class="duelLeft">' + res.after + ' / ' + d.maxHp + '</span>');
+      return '<div class="duelStrike miss">' + bits.join('') + '</div>';
+    }
+    bits.push('<span class="duelDmg">−' + res.dmg + '</span>');
+    if (res.defeated) bits.push('<span class="duelBreak">' + bi('BOND BROKEN', '鍵結崩解') + '</span>');
+    else bits.push('<span class="duelLeft">' + res.after + ' / ' + d.maxHp + '</span>');
+    return '<div class="duelStrike ' + (res.clean ? 'clean' : 'sloppy') + '">' + bits.join('') + '</div>';
   }
 
   function renderDialogStep() {
@@ -2392,12 +2503,17 @@ function chemistryDiagram(c, kind) {
       const reward = awardCorrectStep(REWARD_RULES.stepXp, REWARD_RULES.stepGold);
       SFX.correct();
       answerJuice(btn, reward, false);
-      dlg.lastAnswer = { ok, v, expected, opts, ex, why, correctOption, chosenOpt, structure, reward };
+      /* First try on this question = clean strike. dlg.tries counts attempts on
+         the current step and is reset when the step advances, so this reads
+         exactly as "did the player get it without a retry". */
+      dlg.lastAnswer = { ok, v, expected, opts, ex, why, correctOption, chosenOpt, structure, reward,
+        duel: duelResolve((dlg.tries || 0) === 0) };
     } else {
       SFX.bad();
       dlg.wrongSteps++;
       if (!dlg.practice) breakStreak();
-      dlg.lastAnswer = { ok, v, expected, opts, ex, why, correctOption, chosenOpt, structure, reward: null, practice: !!dlg.practice };
+      dlg.lastAnswer = { ok, v, expected, opts, ex, why, correctOption, chosenOpt, structure, reward: null, practice: !!dlg.practice,
+        duel: duelMiss() };
     }
     renderDialogFeedback();
 
@@ -2497,12 +2613,17 @@ function chemistryDiagram(c, kind) {
     if (ok) {
       const reward = awardCorrectStep(REWARD_RULES.stepXp, REWARD_RULES.stepGold);
       SFX.correct();
-      dlg.lastAnswer = { ok, v: 1, expected: 1, opts, ex, why, correctOption, chosenOpt, structure: false, reward };
+      dlg.lastAnswer = { ok, v: 1, expected: 1, opts, ex, why, correctOption, chosenOpt, structure: false, reward,
+        duel: duelResolve((dlg.tries || 0) === 0) };
     } else {
       SFX.bad();
       dlg.wrongSteps++;
-      breakStreak();
-      dlg.lastAnswer = { ok, v: 0, expected: 1, opts, ex, why, correctOption, chosenOpt, structure: false, reward: null };
+      /* Training must not punish. pickOption already guards this; the counting
+         step silently did not, so a wrong count in the tutorial broke the
+         player's streak while every other kind of wrong answer did not. */
+      if (!dlg.practice) breakStreak();
+      dlg.lastAnswer = { ok, v: 0, expected: 1, opts, ex, why, correctOption, chosenOpt, structure: false, reward: null,
+        duel: duelMiss() };
     }
     renderDialogFeedback();
     dlg.tries = (dlg.tries || 0) + 1;
@@ -2542,13 +2663,38 @@ function chemistryDiagram(c, kind) {
     const rewardHtml = a.reward
       ? '<div class="rewardChip">+' + a.reward.xp + ' XP · +' + a.reward.gold + ' gold' + (a.reward.streak >= REWARD_RULES.streakAt ? ' · STREAK ×' + a.reward.mult.toFixed(1) : '') + '</div>'
       : '';
+    /* The strike report leads, before the reasoning. The reasoning is what the
+       player reads next; the strike is what tells them, at a glance, whether
+       this answer moved the fight. */
+    const strikeHtml = a.duel ? duelStrikeMarkup(a.duel) : '';
     fb.className = 'fb show answerFeedback ' + (a.ok ? 'isCorrect' : 'isWrong');
-    fb.innerHTML = a.ok
+    fb.innerHTML = strikeHtml + (a.ok
       ? '<div class="answerKey"><span>' + bi('✓ REASONING LOCKED IN', '✓ 推理正確') + '</span><strong>' + textOf(a.correctOption) + '</strong><p>' + exText + '</p>' + rewardHtml + '</div>'
       : '<div class="answerMiss misconceptionRepair"><span>' + bi('MISCONCEPTION REPAIR', '錯誤觀念修正') + '</span><strong>' + textOf(a.chosenOpt) + '</strong>' + detail + '</div>' +
-        '<div class="answerKey"><span>' + bi('✓ THE WORKING RULE', '✓ 正確規則') + '</span><strong>' + textOf(a.correctOption) + '</strong><p>' + exText + '</p></div>';
+        '<div class="answerKey"><span>' + bi('✓ THE WORKING RULE', '✓ 正確規則') + '</span><strong>' + textOf(a.correctOption) + '</strong><p>' + exText + '</p></div>');
     if (dlg.c.note && dlg.kinds[dlg.step] === 'bond') {
       fb.innerHTML += '<span class="fbZh" style="margin-top:8px">💡 ' + textOf(dlg.c.note) + '</span>';
+    }
+    /* The bar is not re-rendered wholesale: the question under it must not be
+       touched, and re-running the shell would drop the answer feedback that was
+       just written. Updating the two numbers and the fill keeps the bar honest
+       without destroying the rest of the screen. */
+    refreshDuelBar();
+  }
+
+  function refreshDuelBar() {
+    const d = dlg && dlg.duel; if (!d) return;
+    const fill = $('duelFill'), hpEl = $('duelHp'), bar = $('duelBar');
+    if (fill) fill.style.width = Math.max(0, Math.min(100, (d.hp / d.maxHp) * 100)).toFixed(1) + '%';
+    if (hpEl) hpEl.textContent = d.hp + ' / ' + d.maxHp;
+    if (bar) {
+      bar.classList.toggle('defeated', !!d.defeated);
+      const st = bar.querySelector('.duelState');
+      if (st) st.textContent = d.defeated
+        ? bi('DEFEATED', '已擊破')
+        : d.hp <= d.maxHp * 0.34 ? bi('STAGGERING', '搖搖欲墜')
+          : d.hp <= d.maxHp * 0.67 ? bi('PRESSED', '受壓')
+            : bi('FULLY BONDED', '鍵結完整');
     }
   }
 
@@ -2637,9 +2783,43 @@ function chemistryDiagram(c, kind) {
     done.add(dlg.node.id); questCelebrate();
     WORLD.setNodeState(dlg.node.id, 'done');
     const bondName = ['', 'IONIC', 'COVALENT', 'METALLIC'][c.bond];
+    /* The duel lands or it does not, and the recap has to say which plainly. It
+       never blocks progress: the quest is complete either way, because a wrong
+       answer is a teaching event everywhere else in this game and the fight must
+       not quietly become the one place that punishes. What it changes is the
+       reward and the sentence the player leaves with. */
+    const duel = dlg.duel;
+    const duelWon = !!(duel && duel.defeated);
+    /* Paid once, here, rather than per strike: a per-strike payout would make
+       the same guardian farm-able just by reopening the dialog. */
+    const duelReward = duelWon ? awardDuelDefeat() : null;
+    const duelRecap = duel ? (function () {
+      const name = isZh() ? duel.zh : duel.name;
+      const line = isZh() ? duel.lineZh : duel.line;
+      const stateTxt = duelWon
+        ? bi('BOND BROKEN', '鍵結崩解')
+        : duel.hp <= duel.maxHp * 0.34 ? bi('LEFT STAGGERING', '搖搖欲墜地留下')
+          : duel.hp <= duel.maxHp * 0.67 ? bi('LEFT PRESSED', '受壓而退')
+            : bi('STILL BONDED', '鍵結未破');
+      const why = duelWon && duel.slips === 0
+        ? bi('Every link in the chain held. That is what a clean answer looks like.',
+             '推理鏈每一環都成立，這就是「答得乾淨」的樣子。')
+        : duelWon
+          ? bi('It broke, but ' + duel.slips + ' wrong pick(s) let it re-form along the way. Answer all of them first time and it never gets that chance.',
+               '它崩解了，但途中 ' + duel.slips + ' 次答錯讓它重新凝聚。全部一次答對的話，它連回復的機會都沒有。')
+          : bi('The answer was right in the end, so the quest is done — but ' + duel.slips + ' wrong pick(s) let it re-form faster than you could break it. Replay and break it outright.',
+               '最後答案對了，任務照樣完成 —— 但 ' + duel.slips + ' 次答錯讓它重新凝聚得比你擊破得快。重玩一次，把它徹底擊破。');
+      const pct = Math.max(0, Math.min(100, (duel.hp / duel.maxHp) * 100));
+      return '<div class="duelRecap ' + (duelWon ? 'won' : 'lost') + ' ' + duel.family + '">' +
+        '<div class="duelRecapHead"><span>' + bi('BOND DUEL', '鍵結決鬥') + '</span><b>' + name + '</b><i>' + stateTxt + '</i></div>' +
+        '<div class="duelTrack"><i class="duelFill" style="width:' + pct.toFixed(1) + '%"></i></div>' +
+        '<div class="duelRecapFoot"><span>' + duel.hp + ' / ' + duel.maxHp + '</span><span class="duelLine">' + line + '</span></div>' +
+        '<p class="duelWhy">' + why + '</p></div>';
+    })() : '';
     const pairRecap = dlg.kinds.includes('pairs') && c.pairs ? '<div class="recapStep"><i>4</i><div><b>' + c.pairs.lone + ' lone pair(s) · ' + c.pairs.bond + ' bond pair(s)</b><p>' + textOf(pairsExplanation(c)) + '</p></div></div>' : '';
     $('dialogBody').innerHTML =
       '<div class="challengeComplete' + (perfect ? ' perfect' : '') + '"><span>' + (perfect ? '★ PERFECT BOND' : '✓ CHALLENGE COMPLETE') + '</span><h2>' + c.f + ' = ' + bondName + '</h2><p>' + bi('Here is your full reasoning chain:', '你已完成以下完整推理：') + '</p></div>' +
+      duelRecap +
       (dlg.story && !wasDone ? '<div class="recapStory"><span>' + bi('STORY', '劇情') + ' · ' + dlg.story.client + '</span><p>' + dlg.story.done + '</p><b>✦ ' + dlg.story.reward + '</b></div>' : '') +
       '<div class="recapHead"><span>✓ WHAT YOU LEARNED</span><p>' +
         bi('Four steps, one chain. This is the answer you can reuse on any compound you meet — including ones you have never seen.',
@@ -2650,6 +2830,7 @@ function chemistryDiagram(c, kind) {
       '<div class="recapStep"><i>2</i><div><b>' + textOf(optionSets(c)[1].find(o => o.v === c.ebeh)) + '</b><p>' + textOf(explain(c, 2)) + '</p></div></div>' +
       '<div class="recapStep"><i>3</i><div><b>' + bondName + ' BOND</b><p>' + textOf(explain(c, 3)) + '</p></div></div>' + pairRecap + '</div>' +
       (bonus ? '<div class="rewardChip perfect">+' + bonus.xp + ' XP · +' + bonus.gold + ' gold · +' + bonus.crystals + ' crystal</div>' : '') +
+      (duelReward ? '<div class="rewardChip duelChip">' + bi('GUARDIAN DEFEATED', '守衛已擊破') + ' · +' + duelReward.xp + ' XP · +' + duelReward.gold + ' gold</div>' : '') +
       '<div class="recapHandoff"><b>' +
         bi('Copy this chain onto your poster', '把這條推理鏈抄到你的海報') +
         '</b><span>' +

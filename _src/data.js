@@ -727,6 +727,46 @@ const PARTY_RULES = {
   squadSize: 4, squadCount: 2
 };
 
+/* ---------- bond duel (the three-question chain as a fight) ----------
+   The classification chain already asks the right three questions; what it
+   lacked was a reason to care about getting them all. A duel turns the chain
+   into one continuous act: every correct answer is a strike, every wrong one
+   gives the guardian its footing back, and a clean run empties the bar.
+
+   Tuning is deliberately arithmetic rather than vibes:
+     clean  = base * cleanMul   (answered first try)
+     sloppy = base * sloppyMul  (answered after a retry)
+     heal   = maxHp * healPct   (per wrong answer)
+   base = ceil(maxHp / steps), so a flawless run always wins. With cleanMul
+   1.20 and sloppyMul 0.60 one retry still wins a 4-step chain and a 3-step
+   chain lands exactly on zero; two retries in a 3-step chain lose. That is
+   the shape we want: one slip is survivable, guessing is not. */
+const DUEL_RULES = {
+  maxHp: 100,
+  cleanMul: 1.20,
+  sloppyMul: 0.60,
+  healPct: 0.05,
+  /* Training is a rehearsal, so the guardian does not heal there: a wrong pick
+     in the tutorial already costs nothing anywhere else in the game. */
+  practiceHealPct: 0,
+  defeatXp: 12,
+  defeatGold: 8
+};
+
+/* One guardian per bond family. The name states what the fight is about, so a
+   player who reads it before the first question already has the frame. */
+const DUEL_GUARDIANS = {
+  1: { id:'ionicWard',    family:'ionic',    name:'Ionic Warden',      zh:'離子守衛',
+       line:'A lattice of + and − ions. Break the reasoning and it re-forms.',
+       lineZh:'正負離子排成的晶格。推理一斷，它就會重新凝聚。' },
+  2: { id:'covalentWisp', family:'covalent', name:'Covalent Wisp',     zh:'共價幽靈',
+       line:'Two nuclei sharing one pair. Answer loosely and the pair drifts apart.',
+       lineZh:'兩個原子核共用一對電子。答得含糊，那對電子就會散開。' },
+  3: { id:'metalTide',    family:'metallic', name:'Metallic Tide',     zh:'金屬潮汐',
+       line:'Cations in a sea of delocalised electrons. It closes every gap you leave.',
+       lineZh:'陽離子浸在離域電子海。你留下的每個破口，它都會補上。' }
+};
+
 /* Reward tuning. */
 const COMBAT_RULES = {
   hitScore: 2,            // score per successful hit

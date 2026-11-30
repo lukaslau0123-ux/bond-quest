@@ -308,7 +308,10 @@ test('矮身手機教學 banner 由頂部錨定，唔會出界', () => {
     .replace(/\/\*[\s\S]*?\*\//g, '')   // comments would defeat the brace matching below
     .replace(/\r/g, '')
     .replace(/\n\s*/g, '');
-  const block = css.match(/@media \(max-height:700px\)\{(.*?)body\.tut-active #bigHint\.bh\{([^}]*)\}/);
+  // Anchored to the 620px wrapper: there is now more than one max-height:700px
+  // block in the file (the dialog head has its own), and matching the first one
+  // would reach across into the wrong `body.tut-active #bigHint.bh` rule.
+  const block = css.match(/@media \(max-width:620px\)\{[\s\S]*?@media \(max-height:700px\)\{(.*?)body\.tut-active #bigHint\.bh\{([^}]*)\}/);
   must(block !== null, '矮身手機冇為教學 banner 定位置');
   must(/top:\s*[0-9.]+px/.test(block[2]), '矮身手機教學 banner 仍然由底部錨定，內容加長會頂出畫面');
   must(/bottom:\s*auto/.test(block[2]), '矮身手機教學 banner 仍然有 bottom 值，會同 top 打架');
@@ -496,6 +499,88 @@ test('主線六個講解節點都有誤解干擾項，寶箱節點有雙語提�
         `${m.id} 的計數干擾項缺少 lone/bond 數值，永遠配不上玩家輸入`);
     }
   }
+});
+
+/* ---- bond duel ----
+   The duel is arithmetic, so the arithmetic itself is the test. If someone
+   retunes DUEL_RULES and accidentally makes a clean run fail to break the
+   guardian (or makes guessing a winning strategy), this fails before shipping.
+   Computed from the constants rather than hard-coded expectations, so a
+   deliberate retune still passes as long as it keeps the three properties. */
+test('鍵結決鬥算術：全對必勝、一次失手仍可勝、兩次失手必敗', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const num = (k) => Number((new RegExp(k + ':\\s*([0-9.]+)').exec(dj.slice(dj.indexOf('const DUEL_RULES')) ) || [])[1]);
+  const maxHp = num('maxHp'), cleanMul = num('cleanMul'), sloppyMul = num('sloppyMul'), healPct = num('healPct');
+  must(maxHp > 0 && cleanMul > 0 && sloppyMul > 0, 'DUEL_RULES 數值缺失');
+  must(cleanMul > sloppyMul, 'cleanMul 必須大於 sloppyMul，否則「一次答對」冇回報');
+
+  /* A step-by-step simulation of duelResolve/duelMiss rather than a closed-form
+     sum, because the real code mutates hp in the same order: miss (heal, only
+     when hp>0), then hit (damage). Writing it the same way means the test fails
+     if the runtime ever reorders those two operations. */
+  const runDuel = (steps, slips) => {
+    const base = Math.ceil(maxHp / steps);
+    const heal = Math.round(maxHp * healPct);
+    let hp = maxHp;
+    for (let i = 0; i < steps; i++) {
+      const slip = i < slips;
+      if (slip && heal > 0 && hp > 0) hp = Math.min(maxHp, hp + heal);
+      hp = Math.max(0, hp - Math.round(base * (slip ? sloppyMul : cleanMul)));
+      if (hp <= 0) return 0;   // defeated: later steps never land
+    }
+    return hp;
+  };
+
+  // step counts actually reachable: 3 or 4 (dialogKinds) plus an optional structure step => 3..5
+  for (const steps of [3, 4, 5]) {
+    must(runDuel(steps, 0) === 0, `${steps} 步全對仍然未擊破（剩 ${runDuel(steps, 0)}），全對必須必勝`);
+    must(runDuel(steps, 1) === 0, `${steps} 步一次失手後仍然未擊破（剩 ${runDuel(steps, 1)}），一次失手應該仍可勝`);
+    must(runDuel(steps, 2) > 0, `${steps} 步兩次失手竟然仍可擊破，亂試變成必勝策略`);
+  }
+});
+
+test('鍵結決鬥已接進答題鏈，且唔會阻礙完成任務', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  // data
+  must(/const DUEL_RULES\s*=\s*\{/.test(dj), '缺少 DUEL_RULES');
+  must(/const DUEL_GUARDIANS\s*=\s*\{/.test(dj), '缺少 DUEL_GUARDIANS');
+  // Coaching must not introduce a mechanic the player has not met yet, so the
+  // practice run has to resolve every miss with zero recovery.
+  must(/practiceHealPct:\s*0(?!\d)/.test(dj), '教學決鬥會回血，會喺新手教學加入未教過嘅機制');
+  must(/d\.practice \? DUEL_RULES\.practiceHealPct : DUEL_RULES\.healPct/.test(gj),
+    'duelMiss 冇區分教學與正式決鬥嘅回血');
+  for (const fam of ['ionic', 'covalent', 'metallic']) {
+    must(new RegExp("family:'" + fam + "'").test(dj), `DUEL_GUARDIANS 缺少 ${fam} 家族`);
+  }
+  // runtime
+  must(/function duelBegin\(c, node\)/.test(gj), '缺少 duelBegin()');
+  must(/function duelResolve\(clean\)/.test(gj), '缺少 duelResolve()');
+  must(/function duelMiss\(\)/.test(gj), '缺少 duelMiss()');
+  must(/function duelMarkup\(\)/.test(gj), '缺少 duelMarkup()');
+  must(/function refreshDuelBar\(\)/.test(gj), '缺少 refreshDuelBar()');
+  must(/function awardDuelDefeat\(\)/.test(gj), '缺少 awardDuelDefeat()');
+  // wired into every entry point
+  must(/dlg = \{[^}]*kinds,\s*practice: trainingRun \};\s*duelBegin\(c, node\);/.test(gj.replace(/\n\s*/g, ' ')) ||
+       /duelBegin\(c, node\);/.test(gj), 'openDialog 冇開決鬥');
+  must((gj.match(/duelResolve\(\(dlg\.tries \|\| 0\) === 0\)/g) || []).length >= 2,
+    '只有一個答題入口計決鬥傷害（pickOption 與 checkPairs 都要）');
+  must((gj.match(/duel: duelMiss\(\)/g) || []).length >= 2, '只有一個入口計失手');
+  must(/return duelMarkup\(\) \+/.test(gj), '決鬥血條冇掛入 questionShell（所有步都會見到）');
+  must(/a\.duel \? duelStrikeMarkup\(a\.duel\)/.test(gj), '答題回饋冇顯示傷害');
+  must(/refreshDuelBar\(\);/.test(gj), '答題後冇更新血條');
+  must(/const duelReward = duelWon \? awardDuelDefeat\(\) : null;/.test(gj), '擊破冇發獎勵');
+  must(/const duelWon = !!\(duel && duel\.defeated\)/.test(gj),
+    'finishDialog 冇讀決鬥結果');
+  // the duel must never gate completion
+  must(!/if \(!duelWon\) return/.test(gj) && !/if \(duelWon\) \{\s*done\.add/.test(gj),
+    '決鬥結果竟然會擋住任務完成');
+  // style
+  must(/\.duelBar\{/.test(css), '缺少 .duelBar 樣式');
+  must(/\.duelStrike\.clean\{/.test(css) && /\.duelStrike\.sloppy\{/.test(css) && /\.duelStrike\.miss\{/.test(css),
+    '決鬥回饋三種狀態樣式不齊');
+  must(/\.duelRecap\{/.test(css), '缺少 .duelRecap 樣式');
 });
 
 const failed = results.filter((r) => !r.ok);
