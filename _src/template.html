@@ -28,6 +28,7 @@
     <div class="spacer"></div>
     <button class="iconBtn labBtn" id="labBtn" title="Open the next chemistry challenge">Chem Lab</button>
     <button class="iconBtn dailyHudBtn" id="dailyBtn" title="Daily 3-question set · double rewards">☀ <span id="dailyBadge">0/3</span></button>
+    <button class="iconBtn reviewHudBtn" id="reviewBtn" title="Practise the steps you got wrong">↻ <span id="reviewBadge">0</span></button>
     <button class="iconBtn gachaHudBtn" id="gachaBtn" title="Companion draw · one charge per 2 challenges">✦ <span id="gachaBadge"></span></button>
     <button class="iconBtn langBtn" id="langBtn" title="Switch challenge language">EN</button>
     <button class="iconBtn" id="authBtn" title="Sign in / Register">◎</button>
@@ -199,6 +200,7 @@
       </div>
     <div class="modalFoot">
       <button class="ghost" id="helpTutBtn">Replay the tutorial</button>
+      <button class="ghost" id="helpReviewBtn">Practise my misses</button>
       <button class="ghost" id="helpCoachBtn">Replay text guide</button>
       <button class="primary" id="helpCloseBtn">Got it, let's play</button>
     </div>
@@ -558,6 +560,27 @@
     <div class="modalFoot">
       <button class="ghost" id="wpMapBtn">Show on map</button>
       <button class="primary" id="wpCloseBtn">Leave</button>
+    </div>
+  </div>
+</div>
+
+<div id="reviewModal" class="modal">
+  <div class="modalCard reviewCard">
+    <div class="modalHead">
+      <div class="chestIcon reviewIcon">↻</div>
+      <div>
+        <div class="kicker">REPEAT PRACTICE · YOUR MISSES</div>
+        <h2 class="helpTitle" id="reviewTitle">Practise my misses</h2>
+        <div class="npcLine" id="reviewSub"></div>
+      </div>
+      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
+    </div>
+    <div class="modalBody">
+      <div class="reviewProgress" id="reviewProgress"></div>
+      <div id="reviewBody"></div>
+    </div>
+    <div class="modalFoot">
+      <button class="ghost" id="reviewCloseBtn">Close</button>
     </div>
   </div>
 </div>

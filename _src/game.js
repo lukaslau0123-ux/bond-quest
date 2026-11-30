@@ -266,6 +266,100 @@
   function addGold(n) { COMBAT.gold += n; saveCombat(); updateCombatHUD(); }
   function addCrystals(n) { COMBAT.crystals = Math.max(0, COMBAT.crystals + n); saveCombat(); updateCombatHUD(); }
 
+  /* ---------------- repeat practice (the miss list) ----------------
+     A wrong answer is the most useful thing a player produces, and until now it
+     was thrown away: `attempts` lives in memory, so by the next reload the one
+     question that actually taught something was gone. The list below is the
+     only place a miss survives.
+
+     It is keyed by compound AND by the step that failed, because "I can name
+     the bond but I cannot count the pairs" needs a different repair from "I
+     cannot classify the elements". A drill then asks only those steps, so a
+     practice run is short by construction instead of being a second full run
+     of the whole chain.
+
+     Storage is deliberately narrow: ids, step names, a miss count and a stamp.
+     No answers, no scores - so a save can be merged across devices without
+     ever inventing progress. */
+  const KINDS = ['comp', 'ebeh', 'bond', 'pairs', 'structure'];
+  const REVIEW_KEY = 'bq_review_v1';
+  const REVIEW = { items: {} };
+  let reviewOpen = false;
+  /* { ids: [compoundId...], index } while a drill is running, else null. */
+  let reviewRun = null;
+
+  function loadReview() {
+    try {
+      const d = JSON.parse(localStorage.getItem(REVIEW_KEY) || 'null');
+      if (!d || !d.items || typeof d.items !== 'object') return;
+      Object.keys(d.items).forEach(function (id) {
+        /* A renamed or deleted compound must not survive as a phantom entry that
+           no node can ever drill. */
+        if (!COMP[id]) return;
+        const it = d.items[id] || {};
+        const kinds = (Array.isArray(it.kinds) ? it.kinds : []).filter(function (k) { return KINDS.indexOf(k) >= 0; });
+        if (!kinds.length) return;
+        REVIEW.items[id] = { kinds: kinds, misses: Math.min(99, Math.max(1, Number(it.misses) || 1)), last: Number(it.last) || 0 };
+      });
+    } catch (e) { }
+  }
+  function saveReview() {
+    try { localStorage.setItem(REVIEW_KEY, JSON.stringify({ items: REVIEW.items })); } catch (e) { }
+    try { CLOUD.save(); } catch (e) { }
+  }
+  function reviewAdd(c, kind) {
+    if (!c || KINDS.indexOf(kind) < 0) return;
+    const it = REVIEW.items[c.id] || (REVIEW.items[c.id] = { kinds: [], misses: 0, last: 0 });
+    if (it.kinds.indexOf(kind) < 0) it.kinds.push(kind);
+    it.misses = Math.min(99, it.misses + 1);
+    it.last = Date.now();
+    saveReview();
+  }
+  /* Replace this compound's entry with exactly the steps that are still wrong.
+     Called at the end of a challenge, so a clean run leaves the list and a run
+     that only dropped the pairs step keeps only that step. */
+  function reviewSet(c, kinds) {
+    if (!c) return;
+    const list = (kinds || []).filter(function (k) { return KINDS.indexOf(k) >= 0; });
+    if (!list.length) { reviewRemove(c); return; }
+    const it = REVIEW.items[c.id] || (REVIEW.items[c.id] = { kinds: [], misses: 0, last: 0 });
+    it.kinds = list;
+    it.misses = Math.min(99, Math.max(1, it.misses));
+    it.last = Date.now();
+    saveReview();
+    updateCombatHUD();
+  }
+  function reviewRemove(c) {
+    if (c && REVIEW.items[c.id]) { delete REVIEW.items[c.id]; saveReview(); updateCombatHUD(); }
+  }
+  function reviewCount() { return Object.keys(REVIEW.items).length; }
+
+  /* A miss is recorded the moment it happens, not at the end of the challenge:
+     a player who misses the bond step and then closes the tab mid-dialog still
+     has the one question worth re-asking. `dlg.missedKinds` additionally keeps
+     it on the current run so finishDialog() can write the final shape. */
+  function markWrong(kind) {
+    if (!dlg || !dlg.c) return;
+    /* Training is a rehearsal: a first-timer missing three steps must not open
+       the game to a list of homework. The tutorial already refuses to punish
+       misses, so it must not queue them either. */
+    if (dlg.practice) return;
+    if (!dlg.missedKinds) dlg.missedKinds = [];
+    if (dlg.missedKinds.indexOf(kind) < 0) dlg.missedKinds.push(kind);
+    reviewAdd(dlg.c, kind);
+    updateCombatHUD();
+  }
+  /* Most-missed first, then oldest: the questions the player keeps getting wrong
+     are the ones worth asking again, and among equals the longest-neglected one
+     wins so the list rotates instead of repeating the same three. */
+  function reviewQueue() {
+    return Object.keys(REVIEW.items)
+      .map(function (id) { return { id: id, it: REVIEW.items[id], node: NODES.find(function (n) { return n.compound === id; }) }; })
+      .filter(function (x) { return !!x.node && !!COMP[x.id]; })
+      .sort(function (a, b) { return (b.it.misses - a.it.misses) || (a.it.last - b.it.last); })
+      .slice(0, REVIEW_RULES.maxQueue);
+  }
+
   function ensureDaily() {
     const key = todayKey();
     if (!COMBAT.daily || COMBAT.daily.date !== key) {
@@ -321,6 +415,7 @@
   /* Hook the world combat engine to the reward economy. */
   function initCombat() {
     loadCombat();
+    loadReview();
     saveCombat();   // ensure a baseline record exists from the first session
     WORLD.setCombatHooks({
       onHit: function (enemy, dmg, combo, isSkill, attackType) {
@@ -1046,6 +1141,17 @@
         } catch (e) { }
         return tutFlagFromSave ? true : null;
       })(),
+      /* The miss list travels with the account for the same reason the tutorial
+         flag does: a player who gets the counting step wrong on a laptop should
+         find that exact question queued on their phone, not a fresh empty list. */
+      review: (function () {
+        const out = {};
+        Object.keys(REVIEW.items).forEach(function (id) {
+          const it = REVIEW.items[id];
+          out[id] = { kinds: it.kinds.slice(), misses: it.misses, last: it.last };
+        });
+        return out;
+      })(),
       combat: {
         score: COMBAT.score, gold: COMBAT.gold, weapons: COMBAT.weapons.slice(),
         characters: COMBAT.characters.slice(), skins: COMBAT.skins.slice(),
@@ -1122,6 +1228,22 @@
     updateHUD();
     renderQuestPanel();
     applyWaypoints();
+    /* The miss list is restored, never invented: a save with no `review` field is
+       an older save, and it must come back empty rather than be filled with
+       guesses. Entries naming a compound or step this build does not know are
+       dropped by the same validation loadReview() uses. */
+    if (p.review && typeof p.review === 'object') {
+      REVIEW.items = {};
+      Object.keys(p.review).forEach(function (id) {
+        const it = p.review[id];
+        if (!COMP[id] || !it) return;
+        const kinds = (Array.isArray(it.kinds) ? it.kinds : []).filter(function (k) { return KINDS.indexOf(k) >= 0; });
+        if (!kinds.length) return;
+        REVIEW.items[id] = { kinds: kinds, misses: Math.min(99, Math.max(1, Number(it.misses) || 1)), last: Number(it.last) || 0 };
+      });
+      saveReview();
+      updateCombatHUD();
+    }
     /* returning save with all main objectives already done → boss is present */
     const mains = NODES.filter(n => n.main);
     if (mains.length && mains.every(n => done.has(n.id)) && typeof BOSS !== 'undefined' && WORLD.spawnBoss) {
@@ -1410,6 +1532,14 @@
     const d = ensureDaily();
     const db = $('dailyBadge'); if (db) db.textContent = d.done ? '✓' : (d.answers.length + '/3');
     const dailyBtn = $('dailyBtn'); if (dailyBtn) dailyBtn.classList.toggle('ready', !d.done);
+    const queued = reviewCount();
+    const rb = $('reviewBadge'); if (rb) rb.textContent = queued > 0 ? String(queued) : '';
+    const reviewBtn = $('reviewBtn'); if (reviewBtn) {
+      reviewBtn.classList.toggle('ready', queued > 0);
+      reviewBtn.title = queued > 0
+        ? 'Practise the ' + queued + ' compound(s) you got wrong'
+        : 'Practise the steps you got wrong · nothing queued yet';
+    }
     const charges = drawCharges();
     const gb = $('gachaBadge'); if (gb) gb.textContent = charges > 0 ? String(charges) : '';
     const gachaBtn = $('gachaBtn'); if (gachaBtn) {
@@ -1561,7 +1691,7 @@
 
   /* ---------------- modal helpers ---------------- */
   function syncPaused() {
-    paused = (state !== STATE.WORLD) || helpOpen || mapOpen || coachOn || shopOpen || guildOpen || beaconOpen || wpOpen || charModalOpen || gachaOpen || dailyOpen || $('glossaryDrawer').classList.contains('show');
+    paused = (state !== STATE.WORLD) || helpOpen || mapOpen || coachOn || shopOpen || guildOpen || beaconOpen || wpOpen || charModalOpen || gachaOpen || dailyOpen || reviewOpen || $('glossaryDrawer').classList.contains('show');
     if (paused) { const cb = $('comboBadge'); if (cb) cb.classList.remove('show'); }
   }
   function releasePointerForModal() {
@@ -2511,6 +2641,7 @@ function chemistryDiagram(c, kind) {
     } else {
       SFX.bad();
       dlg.wrongSteps++;
+      markWrong(kind);
       if (!dlg.practice) breakStreak();
       dlg.lastAnswer = { ok, v, expected, opts, ex, why, correctOption, chosenOpt, structure, reward: null, practice: !!dlg.practice,
         duel: duelMiss() };
@@ -2618,6 +2749,7 @@ function chemistryDiagram(c, kind) {
     } else {
       SFX.bad();
       dlg.wrongSteps++;
+      markWrong('pairs');
       /* Training must not punish. pickOption already guards this; the counting
          step silently did not, so a wrong count in the tutorial broke the
          player's streak while every other kind of wrong answer did not. */
@@ -2780,6 +2912,11 @@ function chemistryDiagram(c, kind) {
          heading (NaCl = IONIC). The card prints its own PERFECT BOND chip. */
     }
     if (tutStep === 5) tutComplete();   // training: the player finished a whole challenge
+    /* The miss list is rewritten, not appended to: a run that only fumbled the
+       counting step must not keep the bond step on the list as well. A clean run
+       empties it, and a training run never touches it - the lesson is a
+       rehearsal, so it should not seed homework. */
+    if (!dlg.practice) reviewSet(dlg.c, dlg.missedKinds || []);
     done.add(dlg.node.id); questCelebrate();
     WORLD.setNodeState(dlg.node.id, 'done');
     const bondName = ['', 'IONIC', 'COVALENT', 'METALLIC'][c.bond];
@@ -5208,6 +5345,249 @@ function chemistryDiagram(c, kind) {
     renderDaily();
   }
 
+  /* ---------------- repeat practice (the miss list, on screen) ----------------
+     The list is only worth keeping if the player can reach it, so it gets the same
+     treatment as the daily drill: a HUD button with a count, a modal, and one
+     question at a time. A step leaves the list the moment it is answered right -
+     the list is a to-do, not a trophy case - which also stops the same three
+     questions being farmed for XP. */
+  function reviewItems() {
+    const out = [];
+    reviewQueue().forEach(function (q) {
+      q.it.kinds.forEach(function (k) {
+        out.push({ c: COMP[q.id], kind: k, misses: q.it.misses });
+      });
+    });
+    return out;
+  }
+  function reviewKindLabel(kind) {
+    return ({
+      comp: bi('Elements', '元素'),
+      ebeh: bi('Electrons', '電子'),
+      bond: bi('Bond type', '鍵型'),
+      pairs: bi('Electron pairs', '電子對'),
+      structure: bi('Structure', '結構')
+    })[kind] || kind;
+  }
+  /* Rebuild the one question the player actually got wrong, in the shape the
+     dialog would have shown it: same options, same misconception distractor when
+     the compound carries one for that step. */
+  function reviewQuestion(it) {
+    const c = it.c;
+    const kind = it.kind;
+    const sym = (c.pairs && c.pairs.sym) || '';
+    if (kind === 'structure') {
+      const sq = structureQuestion(c);
+      return { text: sq ? (isZh() ? sq.zhLabel : sq.label) : c.f, opts: sq ? sq.opts.slice() : [], expected: sq ? sq.expected : null };
+    }
+    if (kind === 'pairs') {
+      return {
+        text: bi('In one molecule of ' + c.f + ', how many lone pairs and bond pairs are around the ' + sym + ' atom?',
+                 c.f + ' 一個分子中，' + sym + ' 原子外圍有幾多 lone pair(s)、幾多 bond pair(s)？'),
+        opts: [], expected: null, pairs: true
+      };
+    }
+    const idx = { comp: 0, ebeh: 1, bond: 2 }[kind];
+    const set = optionSets(c)[idx];
+    const opts = set.slice();
+    const stepNo = dialogKinds(c).indexOf(kind) + 1;
+    if (c.trap && c.trap.step === stepNo) opts.push({ v: -1, en: c.trap.en, zh: c.trap.zh, trap: true });
+    return { text: reviewStepLabel(c, kind, sym), opts: opts, expected: { comp: c.comp, ebeh: c.ebeh, bond: c.bond }[kind] };
+  }
+  function reviewStepLabel(c, kind, sym) {
+    if (isZh()) return ({
+      comp: c.f + ' 含有哪類元素？',
+      ebeh: c.id === 'nh4cl' ? '固體 NH₄Cl 中的 ions 靠什麼互相吸引？' : c.f + ' 的外層電子 (outer electrons) 會怎樣？',
+      bond: '什麼 bond 把 ' + c.f + ' 結合在一起？'
+    })[kind];
+    return ({
+      comp: 'What types of elements are in ' + c.f + '?',
+      ebeh: c.id === 'nh4cl' ? 'What holds the ions in solid NH₄Cl together?' : 'What happens to the outer electrons in ' + c.f + '?',
+      bond: 'What type of bond holds ' + c.f + ' together?'
+    })[kind];
+  }
+  function reviewExplanation(it) {
+    const c = it.c;
+    if (it.kind === 'structure') return structureExplanation(c);
+    if (it.kind === 'pairs') return pairsExplanation(c);
+    return explain(c, { comp: 1, ebeh: 2, bond: 3 }[it.kind]);
+  }
+  /* Answering a step right takes it off the list for good; answering it wrong puts
+     it straight back with one more miss, so the counter still means what it says. */
+  function reviewClear(c, kind) {
+    const it = REVIEW.items[c.id];
+    if (!it) return;
+    it.kinds = it.kinds.filter(function (k) { return k !== kind; });
+    if (!it.kinds.length) { reviewRemove(c); return; }
+    it.last = Date.now();
+    saveReview();
+    updateCombatHUD();
+  }
+  function openReview() {
+    if (!started || CLOUD.isOpen()) return;
+    if (helpOpen) closeHelp();
+    reviewOpen = true;
+    reviewRun = null;
+    renderReview();
+    $('reviewModal').classList.add('show');
+    WORLD.setLocked(true);
+    syncPaused();
+  }
+  function closeReview() {
+    reviewOpen = false;
+    reviewRun = null;
+    $('reviewModal').classList.remove('show');
+    syncPaused();
+    if (state === STATE.WORLD && !gachaOpen) WORLD.relock();
+  }
+  function startReviewRun() {
+    const items = reviewItems();
+    if (!items.length) return;
+    reviewRun = { items: items, index: 0, answered: 0, correct: 0, last: null };
+    renderReview();
+  }
+  function renderReview() {
+    /* The list screen shows one row per compound, so it needs the queue shape
+       ({ id, it, node }), not the flattened per-question shape reviewItems()
+       returns for the drill. Mixing the two is what threw "reading 'kinds'". */
+    const rows = reviewQueue();
+    const list = reviewItems();
+    const total = reviewCount();
+    $('reviewTitle').textContent = bi('Practise my misses', '重練我答錯嘅題');
+    $('reviewSub').textContent = total
+      ? bi('Every step you got wrong is queued here, most-missed first. Clear one and it leaves the list for good.',
+           '每次答錯嘅步驟都會排喺度，錯得最多排最前。清咗一項，佢就會永遠離開清單。')
+      : bi('Nothing queued yet — a wrong answer files the exact step you missed right here.',
+           '暫時未有存貨 —— 答錯邊一步，嗰一步就會自動排入嚟。');
+    $('reviewCloseBtn').textContent = bi('Close', '關閉');
+    if (reviewRun) { renderReviewRun(); return; }
+    if (!rows.length) {
+      $('reviewProgress').innerHTML = '';
+      $('reviewBody').innerHTML =
+        '<div class="reviewEmpty"><b>' + bi('Nothing to practise', '暫時冇嘢要練') + '</b>' +
+        '<p>' + bi('Answer a challenge in the Chem Lab. Any step you miss lands here with its own reason, so you can re-ask just that question instead of replaying the whole compound.',
+                   '去 Chem Lab 做一個挑戰。答錯邊一步，嗰一步連解釋會排到呢度，你可以只重問嗰一條，唔用成個化合物由頭做。') + '</p>' +
+        '<span>' + bi('Tasks you already finished never come back — the list only holds misses.', '已經完成嘅任務唔會返轉頭 —— 清單只裝答錯嘅步驟。') + '</span></div>';
+      return;
+    }
+    $('reviewProgress').innerHTML = '<span class="reviewCountTag">' + bi(total + ' compound(s) queued', total + ' 個化合物待練') + '</span>';
+    $('reviewBody').innerHTML =
+      '<div class="reviewList">' + rows.map(function (item) {
+        const stubborn = item.it.misses >= REVIEW_RULES.stubbornAt;
+        return '<div class="reviewRow' + (stubborn ? ' stubborn' : '') + '">' +
+          '<b class="reviewFormula">' + COMP[item.id].f + '</b>' +
+          '<span class="reviewKinds">' + item.it.kinds.map(function (k) {
+            return '<i class="reviewTag">' + reviewKindLabel(k) + '</i>';
+          }).join('') + '</span>' +
+          '<span class="reviewMisses">' + (stubborn ? bi('missed ' + item.it.misses + '×', '錯咗 ' + item.it.misses + ' 次') : bi('×' + item.it.misses, '×' + item.it.misses)) + '</span>' +
+          '</div>';
+      }).join('') + '</div>' +
+      '<button class="primary reviewStartBtn" id="reviewStartBtn">' +
+      bi('Start practising ' + list.length + ' question(s)',
+         '開始重練 ' + list.length + ' 題') + '</button>';
+    $('reviewStartBtn').addEventListener('click', startReviewRun);
+  }
+  function renderReviewRun() {
+    const run = reviewRun;
+    const it = run.items[run.index];
+    const done = run.index;
+    $('reviewProgress').innerHTML = run.items.map(function (x, i) {
+      return '<span class="reviewPip ' + (i < done ? 'done' : i === done ? 'now' : '') + '">' + (i + 1) + '</span>';
+    }).join('') + '<span class="reviewCountTag">' + bi(run.correct + ' / ' + run.answered + ' right', '答對 ' + run.correct + ' / ' + run.answered) + '</span>';
+    if (done >= run.items.length) {
+      $('reviewBody').innerHTML =
+        '<div class="reviewDone">' + bi('Practice set complete', '重練完成') + '</div>' +
+        '<p class="reviewDoneNote">' + bi(run.correct + ' of ' + run.answered + ' right. Anything still wrong is back on the list.',
+          '答對 ' + run.correct + ' / ' + run.answered + '。仍然錯嘅會留返喺清單。') + '</p>' +
+        '<button class="primary" id="reviewAgainBtn">' + bi('Back to the list', '返回清單') + '</button>';
+      $('reviewAgainBtn').addEventListener('click', function () { reviewRun = null; renderReview(); });
+      return;
+    }
+    const q = reviewQuestion(it);
+    const head = '<div class="reviewAsk"><span class="reviewKind">' + it.c.f + ' · ' + reviewKindLabel(it.kind) + '</span>' +
+      '<b>' + q.text + '</b></div>';
+    if (run.last) {
+      const a = run.last;
+      const exText = textOf(reviewExplanation(it));
+      const key = a.ok ? bi('✓ CLEARED', '✓ 已清走') : bi('✓ THE WORKING RULE', '✓ 正確規則');
+      const right = q.pairs ? (it.c.pairs.lone + ' lone · ' + it.c.pairs.bond + ' bond') : textOf(a.right);
+      $('reviewBody').innerHTML = head +
+        '<div class="fb show answerFeedback ' + (a.ok ? 'isCorrect' : 'isWrong') + '"><div class="answerKey"><span>' + key + '</span>' +
+        '<strong>' + right + '</strong><p>' + exText + '</p></div>' +
+        (a.ok ? '' : '<div class="answerMiss"><span>' + bi('× Your answer', '× 你的答案') + '</span><strong>' + a.mine + '</strong></div>') +
+        '</div>' +
+        (a.reward ? '<div class="rewardChip">+' + a.reward.xp + ' XP · +' + a.reward.gold + ' gold</div>' : '') +
+        '<button class="primary" id="reviewNextBtn">' +
+        (run.index >= run.items.length - 1 ? bi('Finish practice', '完成重練') : bi('Next question', '下一題')) + '</button>';
+      $('reviewNextBtn').addEventListener('click', function () {
+        run.index++;
+        run.last = null;
+        renderReview();
+      });
+      return;
+    }
+    if (q.pairs) {
+      const sym = (it.c.pairs && it.c.pairs.sym) || '';
+      $('reviewBody').innerHTML = head +
+        '<div class="qZh">' + bi('Set both counts, then check them together.', '先設好兩個數目，再一次過檢查。') + '</div>' +
+        '<div class="pairsAsk">' +
+        '<label><span>' + bi('LONE PAIRS on ' + sym, sym + ' 的孤對電子') +
+        '<div class="numberStepper"><button type="button" data-rstep="reviewLone:-1" aria-label="Decrease lone pairs">−</button>' +
+        '<input type="number" id="reviewLone" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0">' +
+        '<button type="button" data-rstep="reviewLone:1" aria-label="Increase lone pairs">+</button></div></label>' +
+        '<label><span>' + bi('BOND PAIRS around ' + sym, sym + ' 周圍的鍵對') +
+        '<div class="numberStepper"><button type="button" data-rstep="reviewBond:-1" aria-label="Decrease bond pairs">−</button>' +
+        '<input type="number" id="reviewBond" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0">' +
+        '<button type="button" data-rstep="reviewBond:1" aria-label="Increase bond pairs">+</button></div></label></div>' +
+        '<button class="primary reviewCheckBtn" id="reviewCheckBtn">' + bi('Check electron count', '檢查電子數目') + '</button>';
+      $('reviewBody').querySelectorAll('[data-rstep]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const parts = b.dataset.rstep.split(':');
+          const inp = $(parts[0]);
+          inp.value = Math.max(0, Math.min(8, (Number(inp.value) || 0) + Number(parts[1])));
+        });
+      });
+      $('reviewCheckBtn').addEventListener('click', function () {
+        const lone = Math.max(0, Number($('reviewLone').value) || 0);
+        const bond = Math.max(0, Number($('reviewBond').value) || 0);
+        answerReview(it, lone === it.c.pairs.lone && bond === it.c.pairs.bond, lone + ' lone · ' + bond + ' bond');
+      });
+      return;
+    }
+    $('reviewBody').innerHTML = head +
+      '<div class="qZh">' + bi('Choose the best answer. You will see the reason immediately.', '選最佳答案，之後會即時見到原因。') + '</div>' +
+      '<div class="options" id="reviewOpts">' + q.opts.map(function (o, i) {
+        return '<button class="opt" data-v="' + o.v + '" data-i="' + i + '"><span class="optLetter">' +
+          String.fromCharCode(65 + i) + '</span><span class="optText">' + textOf(o) + '</span><span class="optArrow">→</span></button>';
+      }).join('') + '</div>';
+    $('reviewOpts').querySelectorAll('.opt').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const v = Number(btn.dataset.v);
+        const chosen = q.opts.filter(function (o) { return o.v === v; })[0];
+        const right = q.opts.filter(function (o) { return o.v === q.expected; })[0];
+        answerReview(it, v === q.expected, chosen ? textOf(chosen) : '—', right ? textOf(right) : '—');
+      });
+    });
+  }
+  function answerReview(it, ok, mine, right) {
+    const run = reviewRun;
+    if (!run || run.last) return;
+    run.answered++;
+    let reward = null;
+    if (ok) {
+      run.correct++;
+      reviewClear(it.c, it.kind);
+      reward = awardCorrectStep(REWARD_RULES.stepXp, REWARD_RULES.stepGold);
+      SFX.correct();
+    } else {
+      reviewAdd(it.c, it.kind);
+      SFX.bad();
+    }
+    run.last = { ok: ok, mine: mine, right: right || null, reward: reward };
+    logEvent({ type: 'review', compound: it.c.f, kind: it.kind, correct: ok, reward: reward });
+    updateCombatHUD();
+    renderReview();
+  }
 
   function renderGuild() {
     const p = WORLD.player.position;
@@ -5473,6 +5853,9 @@ function chemistryDiagram(c, kind) {
       else if (!gachaRevealed) revealGacha();
     });
     $('dailyCloseBtn').addEventListener('click', closeDaily);
+    $('reviewBtn').addEventListener('click', openReview);
+    $('reviewCloseBtn').addEventListener('click', closeReview);
+    $('helpReviewBtn').addEventListener('click', function () { closeHelp(); openReview(); });
     $('langBtn').addEventListener('click', toggleLanguage);
     document.querySelectorAll('[data-lang-toggle]').forEach(b => b.addEventListener('click', toggleLanguage));
     $('labBtn').addEventListener('click', openNextLab);
@@ -5535,7 +5918,13 @@ function chemistryDiagram(c, kind) {
       tut: { show: tutShow, advance: tutAdvance, complete: tutComplete, step: () => tutStep, hide: tutHide, seen: tutSeen, tick: tickTutorial, look: () => tutLook, moved: () => tutMoved, skip: tutSkip,
         /* a save written before the flag existed has no key at all; clearing
            the key is what a brand-new browser looks like */
-        reset: () => { tutFlagFromSave = false; try { localStorage.removeItem(TUT_KEY); } catch (e) { } } }, getState: () => ({ state, helpOpen, mapOpen, wpOpen }), wp: { list: () => [...unlockedWp], open: openWpList, tp: doTeleport, pop: showTpPop, all: WAYPOINTS, dbg: () => { const c = BM.canvas, r = c.getBoundingClientRect(), wr = $('mapWrap').getBoundingClientRect(); return { cw: c.width, ch: c.height, rw: r.width, rh: r.height, rl: r.left - wr.left, rt: r.top - wr.top, s: bmScale(), zoom: BM.zoom, cx: BM.cx, cz: BM.cz }; } } };
+        reset: () => { tutFlagFromSave = false; try { localStorage.removeItem(TUT_KEY); } catch (e) { } } },
+      /* The miss list, for QA and for the "did the fix survive a reload" probe:
+         reading it must never require driving the UI. */
+      review: { items: () => reviewItems(), count: reviewCount, open: openReview, close: closeReview, run: () => reviewRun,
+        add: (id, kind) => reviewAdd(COMP[id], kind), clear: (id, kind) => reviewClear(COMP[id], kind),
+        reset: () => { REVIEW.items = {}; saveReview(); updateCombatHUD(); } },
+      getState: () => ({ state, helpOpen, mapOpen, wpOpen }), wp: { list: () => [...unlockedWp], open: openWpList, tp: doTeleport, pop: showTpPop, all: WAYPOINTS, dbg: () => { const c = BM.canvas, r = c.getBoundingClientRect(), wr = $('mapWrap').getBoundingClientRect(); return { cw: c.width, ch: c.height, rw: r.width, rh: r.height, rl: r.left - wr.left, rt: r.top - wr.top, s: bmScale(), zoom: BM.zoom, cx: BM.cx, cz: BM.cz }; } } };
     requestAnimationFrame(loop);
   }
 

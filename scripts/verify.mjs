@@ -583,6 +583,81 @@ test('鍵結決鬥已接進答題鏈，且唔會阻礙完成任務', () => {
   must(/\.duelRecap\{/.test(css), '缺少 .duelRecap 樣式');
 });
 
+test('重練清單：答錯入清單、答對即刻清走、教學唔會污染清單', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const tj = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  must(/const REVIEW_RULES\s*=\s*\{[^}]*maxQueue:\s*\d+/.test(dj.replace(/\n\s*/g, ' ')), '缺少 REVIEW_RULES.maxQueue');
+  // storage
+  must(/const REVIEW_KEY = 'bq_review_v1'/.test(gj), '缺少獨立的 localStorage key，清單會同存檔撞車');
+  must(/function loadReview\(\)/.test(gj) && /function saveReview\(\)/.test(gj), '缺少 loadReview/saveReview');
+  must(/loadReview\(\);/.test(gj), 'initCombat 冇載入清單，重開之後清單會消失');
+  // every wrong answer reaches the list, both entry points
+  must((gj.match(/markWrong\(/g) || []).length >= 2, '只有一個答題入口記錄答錯（pickOption 與 checkPairs 都要）');
+  must(/markWrong\('pairs'\)/.test(gj), '電子對那一步冇記錄答錯');
+  // a miss is filed immediately, and the challenge end rewrites the whole entry
+  must(/function markWrong\(kind\)/.test(gj), '缺少 markWrong()');
+  must(/if \(!dlg\.practice\) reviewSet\(dlg\.c, dlg\.missedKinds \|\| \[\]\);/.test(gj),
+    'finishDialog 冇用整條鏈覆寫清單，舊的錯誤會殘留');
+  // training is a rehearsal: it must not fill the list for a new player
+  must(!/reviewAdd\(dlg\.c, kind\);\s*\}\s*function finishDialog/.test(gj), '教學答錯會寫入清單');
+  must(/if \(!dlg\.practice\) reviewSet/.test(gj), '教學完成會改寫清單');
+  // answering right in the drill actually removes the item
+  must(/function reviewClear\(c, kind\)/.test(gj), '缺少 reviewClear()，答對都清唔走');
+  must(/reviewClear\(it\.c, it\.kind\);/.test(gj), '重練答對冇清走項目，清單會永遠唔清');
+  // the list must survive a reload and a sign-in
+  must(/review: \(function \(\)/.test(gj), 'snapshotProgress 冇帶清單，換機就冇咗');
+  must(/if \(p\.review && typeof p\.review === 'object'\)/.test(gj), 'applyProgress 冇還原清單');
+  // ui
+  must(/id="reviewModal"/.test(tj), '缺少 #reviewModal');
+  must(/id="reviewBtn"/.test(tj), '缺少 HUD 入口按鈕');
+  must(/id="helpReviewBtn"/.test(tj), 'Help 面板冇入口');
+  must(/reviewOpen \|\|/.test(gj), 'syncPaused 冇計 reviewOpen，背景世界會繼續跑');
+  must(/function openReview\(\)/.test(gj) && /function closeReview\(\)/.test(gj), '缺少 openReview/closeReview');
+  must(/\$\('reviewBtn'\)\.addEventListener\('click', openReview\)/.test(gj), 'HUD 按鈕冇接上');
+  must(/\.reviewCard\{/.test(css) && /\.reviewRow\{/.test(css) && /\.reviewTag\{/.test(css),
+    '缺少重練清單樣式');
+});
+
+/* Two classes of silent breakage cost real debugging time, so both are now
+   gates rather than conventions. */
+test('冇「font: … inherit」這種靜靜失效的字體宣告', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  /* `font:` accepts a size and a family, never the keyword `inherit` as a
+     family — the whole declaration is dropped and the element falls back to the
+     browser's 13.33 px, which is exactly the bug this rule caught. */
+  const bad = [];
+  css.split('}').forEach((chunk) => {
+    chunk.split(';').forEach((decl) => {
+      const d = decl.trim();
+      if (!d.startsWith('font:')) return;
+      const after = d.slice(5).trim();
+      const parts = after.split(/\s+/);
+      if (parts.length >= 2 && /^inherit$/.test(parts[parts.length - 1])) bad.push(d.slice(0, 70));
+    });
+  });
+  must(bad.length === 0, 'font 簡寫用 inherit 當字族，整條宣告會失效：' + bad.join(' | '));
+});
+
+test('彈出面板一定高過章節卡，唔會被蓋住', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  /* The declarations can start after a newline or after another rule's brace, so
+     anchor on the selector itself rather than on the preceding character. */
+  const z = (sel) => {
+    const m = css.match(new RegExp('(?:^|[\\n}])' + sel + '\\{[^}]*?z-index:\\s*(-?\\d+)'));
+    return m ? Number(m[1]) : null;
+  };
+  const modal = z('\\.modal');
+  const chapter = z('#chapterCard');
+  must(modal !== null && chapter !== null, '搵唔到 .modal 或 #chapterCard 的 z-index');
+  /* A chapter announcement used to outrank every modal at 62, so it painted
+     over an open dialog, the miss list and the shop alike. */
+  must(chapter < modal, `章節卡 z-index ${chapter} 高過面板 ${modal}，會蓋住對話框`);
+  /* the review modal sits in the same stacking context, so it inherits .modal */
+  must(/\.reviewCard\{/.test(css), '缺少 .reviewCard');
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);

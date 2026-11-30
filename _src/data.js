@@ -767,7 +767,26 @@ const DUEL_GUARDIANS = {
        lineZh:'陽離子浸在離域電子海。你留下的每個破口，它都會補上。' }
 };
 
-/* Reward tuning. */
+/* ---------- repeat practice (the miss list) ----------
+   A wrong answer is the most useful thing a player produces, and until now it
+   vanished: `attempts` lives in memory, so the one question that actually
+   taught something was gone by the next reload. This keeps a persistent list of
+   the compounds a player got wrong, keyed by compound id AND by the step they
+   got wrong, because "I can name the bond but I cannot count the pairs" is a
+   different repair from "I cannot classify the elements".
+
+   `maxQueue` caps one drill: ten questions is already a long sitting, and a
+   queue that cannot be finished in one go reads as homework rather than as a
+   fix. `clearOnClean` means a compound leaves the list only when the whole
+   chain is answered first try - a lucky guess on the step that happened to be
+   asked is not the same as knowing the chain. */
+const REVIEW_RULES = {
+  maxQueue: 8,
+  /* A compound missed this many times stops being worth re-asking in the same
+     drill and is flagged as "needs the recap" instead. */
+  stubbornAt: 3
+};
+
 const COMBAT_RULES = {
   hitScore: 2,            // score per successful hit
   hitGold: 1,             // gold per successful hit
