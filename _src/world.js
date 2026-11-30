@@ -107,15 +107,22 @@ const WORLD = (function () {
     const fogFalloff = params.fogFalloff == null ? 0.055 : params.fogFalloff;
     const wind = !!params.wind;
     const flatShading = !!params.flatShading;
+    /* `double` is this module's shorthand for a two-sided plane (banners,
+       cloth). MeshToonMaterial has no such option, so it used to be forwarded
+       verbatim and only ever produced a console warning - the banners stayed
+       single-sided. Translate it to the real property. */
+    const doubleSide = !!params.double;
     delete params.rimColor;
     delete params.rimStrength;
     delete params.fogBase;
     delete params.fogFalloff;
     delete params.wind;
     delete params.flatShading;
+    delete params.double;
     if (!params.gradientMap) params.gradientMap = TOON;
 
     const material = new THREE.MeshToonMaterial(params);
+    if (doubleSide) material.side = THREE.DoubleSide;
     material.flatShading = flatShading;
     material.userData.windTime = wind ? { value: 0 } : null;
     material.onBeforeCompile = function (shader) {

@@ -1188,9 +1188,13 @@ body.is-touch #hpMeter{bottom:290px;width:170px}
    character, session timer, streak, boss/compound counter. */
 @media (max-width:1580px){#weaponPill{display:none}}
 @media (max-width:1470px){#charPill{display:none}}
-@media (max-width:1260px){#timerPill{display:none}}
+/* 1366x768 laptops are common, and at that width the six read-outs need 1082 px
+   while the bar only has ~1080: every pill ended up wearing an ellipsis. The
+   timer and the mission counter are the two the player can live without here -
+   the counter is already in the MISSIONS panel, and the timer is not a deadline.
+   Dropping both leaves the rest of the row at full text. */
+@media (max-width:1380px){#timerPill,#counterPill{display:none}}
 @media (max-width:1200px){#streakPill{display:none}}
-@media (max-width:1115px){#counterPill{display:none}}
 /* Last strip before the bar is allowed to wrap onto two rows: the score is also
    on the summary card, so it is the cheapest thing to drop here. */
 @media (max-width:1010px){#scorePill{display:none}}
@@ -1492,6 +1496,43 @@ body.lang-zh .qBlock{letter-spacing:.1px}
 
 @media (max-width:900px){
   #topbar .labBtn{flex:0 0 auto;white-space:nowrap}
+}
+
+/* ---------- touch tablets (621 px and wider) ----------
+   Every `body.tut-active` rule above lives inside the <=620 px block, so an iPad
+   got none of them: at 768x1024 the banner landed on the quest panel (92 px) and
+   the thumb cluster (88 px) on all five steps. It was also much taller than it
+   needed to be - a fixed element with `left:50%` and no width shrink-to-fits
+   against the 50% it is offered, so a 768 px screen gave it 384 px and the
+   chemistry line wrapped to four lines (measured height 506 px). Giving it an
+   explicit width is most of the fix; the rest is the same hand-over the phone
+   layout already does. */
+@media (min-width:621px){
+  body.is-touch.tut-active #bigHint.bh{
+    width:min(690px,calc(100vw - 60px));
+    max-width:min(690px,calc(100vw - 60px));
+    bottom:auto;top:104px;box-sizing:border-box;
+  }
+  body.is-touch.tut-active #questPanel{transform:translateX(-118%);opacity:0;pointer-events:none}
+  body.is-touch.tut-active .qpTab{transform:translateX(0);opacity:1;pointer-events:auto}
+  body.is-touch.tut-active #hpMeter,
+  body.is-touch.tut-active #skillMeter,
+  body.is-touch.tut-active #ultMeter{display:none}
+  /* Give back the corner only when the banner actually needs it - tutFit()
+     measures the two rects and sets .tut-cramped. A 1024 px tablet has room
+     for both; a 768 px one does not. */
+  body.is-touch.tut-active #minimap{width:150px;height:150px;top:96px}
+  body.is-touch.tut-active.tut-cramped #minimap{display:none}
+  body.is-touch.tut-active #lockHint{display:none}
+  /* Landscape tablets are short, not narrow: the same problem the 360x640 phone
+     has, so the same answer - the readout bar yields and the banner hugs the top
+     edge instead of leaving a gap it cannot afford. */
+  @media (max-height:760px){
+    body.is-touch.tut-active #topbar{display:none}
+    body.is-touch.tut-active #bigHint.bh{top:10px;padding:11px 20px}
+    body.is-touch.tut-active #bigHint .bhSub{line-height:1.3}
+    body.is-touch.tut-active #bigHint .bhLoop{display:none}
+  }
 }
 
 @media (max-width:620px){

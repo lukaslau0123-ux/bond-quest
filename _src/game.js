@@ -611,7 +611,10 @@
     const bh = $('bigHint');
     if (!bh || !document.body.classList.contains('tut-active')) return;
     document.body.classList.remove('tut-cramped');
-    if (innerWidth > 620) return;
+    /* Measure everywhere, not just under 620 px: an iPad is 768 px wide and had
+       exactly the same overlap. The hide rule is scoped to
+       `body.is-touch.tut-active.tut-cramped`, so a desktop that never overlaps
+       is unaffected even if this class were set. */
     const map = $('minimap');
     if (!map || getComputedStyle(map).display === 'none') return;
     const a = bh.getBoundingClientRect();

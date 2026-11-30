@@ -275,6 +275,40 @@ test('手機教學 banner 唔會壓住小地圖（縮圖 + 實測避讓）', () 
   );
 });
 
+/* Every `body.tut-active` rule used to live inside the <=620 px block, so an
+   iPad (768 px) received none of them and the banner landed on the quest panel
+   and the thumb cluster on all five steps. It was also half-width there: a fixed
+   element with `left:50%` and no width shrink-to-fits against the 50% it was
+   offered, which wrapped the chemistry line to four lines. */
+test('觸控平板教學 banner 有讓位，唔會半寬換行', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\r/g, '')
+    .replace(/\n\s*/g, '');
+  const block = css.match(/@media \(min-width:621px\)\{(.*)$/);
+  must(block !== null, '冇為 >620px 的觸控裝置寫任何教學讓位規則');
+  const banner = block[1].match(/body\.is-touch\.tut-active #bigHint\.bh\{([^}]*)\}/);
+  must(banner !== null, '平板教學 banner 冇獨立定位');
+  must(
+    /width:\s*min\([0-9]+px,calc\(100vw - [0-9]+px\)\)/.test(banner[1]),
+    '平板教學 banner 冇設實際寬度，fixed + left:50% 只會拿到半個畫面',
+  );
+  must(/top:\s*[0-9.]+px/.test(banner[1]), '平板教學 banner 仍然由底部錨定');
+  must(
+    /body\.is-touch\.tut-active #questPanel\{transform:translateX\(-118%\)/.test(block[1]),
+    '平板教學期間任務面板冇讓位，會壓住 banner',
+  );
+  must(
+    /body\.is-touch\.tut-active #hpMeter,body\.is-touch\.tut-active #skillMeter,body\.is-touch\.tut-active #ultMeter\{display:none\}/.test(block[1]),
+    '平板教學期間三個計仍然顯示，banner 冇位放化學句',
+  );
+  const js = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(
+    !/tut-cramped'\);\s*if \(innerWidth > 620\) return;/.test(js),
+    'tutFit() 仍然在 620px 就停手，平板重疊永遠測唔到',
+  );
+});
+
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
