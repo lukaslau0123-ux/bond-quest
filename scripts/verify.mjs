@@ -1209,6 +1209,32 @@ test('總結有學習目標清單，逐個步驟顯示成績', () => {
   must(/untried/.test(obj) && /not tried/.test(obj), '未試過的目標會被靜靜隱藏');
   must(/objGoals/.test(obj), '總結只列步驟，冇寫出整體學習目標');
 });
+/* A beginner's first screen had thirteen unlabelled glyphs in one row and two
+   readouts that were ellipsised to "0 /..." and "00:...". The five rarest
+   controls now live in a labelled menu, and the three readouts never shrink. */
+test('新手第一屏：HUD 唔會擠到省略，次要功能有字', () => {
+  const th = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/id="moreMenu"/.test(th), '冇「更多功能」選單');
+  must(/id="moreBtn"/.test(th), '冇打開選單嘅掣');
+  const menu = th.slice(th.indexOf('id="moreMenu"'), th.indexOf('id="moreMenu"') + 1600);
+  ['charBtn', 'glossaryBtn', 'authBtn', 'exportBtn', 'muteBtn'].forEach((id) => {
+    must(menu.indexOf('id="' + id + '"') >= 0, id + ' 唔在選單內，仍然係 HUD 上一個無字嘅圖案');
+    must(new RegExp('data-more="' + id.replace('Btn', '') + '"').test(menu), id + ' 冇中文／英文標籤');
+  });
+  must(/function renderMoreMenu\(\)/.test(gj), '選單標籤冇跟語言切換');
+  must(/if \(moreOpen\) \{ closeMore\(\); return; \}/.test(gj), 'Escape 關唔到選單');
+  /* The readouts a beginner reads first must not ellipsise. */
+  must(/#topbar #zoneLabel,#topbar #counterPill,#topbar #timerPill\{flex:0 0 auto;overflow:visible\}/.test(css),
+    '地區／進度／時間三個讀數仍然會被壓到省略號');
+  must(/\.hudSecondary\{display:none\}/.test(css), '重複資訊嘅 pill 仍然佔住 HUD 位置');
+  must(/id="weaponPill" class="pill hudSecondary"|class="pill hudSecondary" id="weaponPill"/.test(th),
+    '武器 pill 未收埋');
+  /* Two buttons used the same glyph: ▦ meant both the index and the map. */
+  const mapBtn = th.slice(th.indexOf('id="mapBtn"'), th.indexOf('id="mapBtn"') + 90);
+  must(!/▦/.test(mapBtn), '地圖同圖鑑仍然用同一個圖案');
+});
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }

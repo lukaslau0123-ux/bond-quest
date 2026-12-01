@@ -23,8 +23,8 @@
     <div class="pill" id="scorePill" title="Unlock XP from combat and chemistry"><span class="pico">⚡</span> XP <b id="scoreNum">0</b></div>
     <div class="pill" id="goldPill"><span class="pico">◉</span> <b id="goldNum">0</b></div>
     <div class="pill" id="streakPill" title="Consecutive correct chemistry answers"><span class="pico">🔥</span> <b id="streakNum">0</b> <span id="streakMul">×1.0</span></div>
-    <div class="pill" id="weaponPill"><span class="pico">⚔</span> <b id="weaponName">Bond Blade</b></div>
-    <div class="pill" id="charPill" title="Active character · role · squad"><span class="pico">☻</span> <b id="charName">Elara</b> <span id="charRole"></span></div>
+    <div class="pill hudSecondary" id="weaponPill"><span class="pico">⚔</span> <b id="weaponName">Bond Blade</b></div>
+    <div class="pill hudSecondary" id="charPill" title="Active character · role · squad"><span class="pico">☻</span> <b id="charName">Elara</b> <span id="charRole"></span></div>
     <div class="spacer"></div>
     <button class="iconBtn labBtn" id="labBtn" title="Open the next chemistry challenge">Chem Lab</button>
     <button class="iconBtn dailyHudBtn" id="dailyBtn" title="Daily 3-question set · double rewards">☀ <span id="dailyBadge">0/3</span></button>
@@ -32,13 +32,20 @@
 <button class="iconBtn indexHudBtn" id="indexBtn" title="Compound index — what you can explain"><span id="indexBadge">▦ 0</span></button>
     <button class="iconBtn gachaHudBtn" id="gachaBtn" title="Companion draw · one charge per 2 challenges">✦ <span id="gachaBadge"></span></button>
     <button class="iconBtn langBtn" id="langBtn" title="Switch challenge language">EN</button>
-    <button class="iconBtn" id="authBtn" title="Sign in / Register">◎</button>
-    <button class="iconBtn" id="mapBtn" title="World map (M)">▦</button>
+    <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
     <button class="iconBtn" id="helpBtn" title="How to play">?</button>
-    <button class="iconBtn" id="glossaryBtn" title="Glossary">Aa</button>
-    <button class="iconBtn" id="charBtn" title="Switch character (C)">☻</button>
-    <button class="iconBtn" id="exportBtn" title="Export data">↓</button>
-    <button class="iconBtn" id="muteBtn" title="Sound on/off">🔊</button>
+    <button class="iconBtn moreBtn" id="moreBtn" title="More" aria-haspopup="true" aria-expanded="false">⋯</button>
+    <!-- The five buttons below were five more glyphs in the same row, which is
+         how a beginner ended up looking at thirteen unlabelled icons and two
+         ellipsised readouts. They keep their ids and handlers; they now live in
+         a labelled menu, so each one says what it does in words. -->
+    <div id="moreMenu" class="moreMenu" hidden>
+      <button class="moreItem" id="charBtn" title="Switch character (C)"><span class="moreGlyph">☻</span><span class="moreLabel" data-more="char">Character</span><span class="moreKey">C</span></button>
+      <button class="moreItem" id="glossaryBtn" title="Glossary"><span class="moreGlyph">Aa</span><span class="moreLabel" data-more="glossary">Glossary</span></button>
+      <button class="moreItem" id="authBtn" title="Sign in / Register"><span class="moreGlyph" id="authGlyph">◎</span><span class="moreLabel" data-more="auth">Sign in</span></button>
+      <button class="moreItem" id="exportBtn" title="Export data"><span class="moreGlyph">↓</span><span class="moreLabel" data-more="export">Export data</span></button>
+      <button class="moreItem" id="muteBtn" title="Sound on/off"><span class="moreGlyph" id="muteGlyph">🔊</span><span class="moreLabel" data-more="mute">Sound</span></button>
+    </div>
   </div>
 
   <!-- Kid-friendly step banner: WALK → PRESS E → done -->

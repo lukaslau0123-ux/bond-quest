@@ -24,6 +24,27 @@ body{-webkit-user-select:none;user-select:none}
    the text pills give up width instead. */
 #topbar .iconBtn{flex:0 0 auto}
 #topbar .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* One labelled menu instead of five more glyphs in the row. #topbar is already
+   position:absolute, so the menu anchors to it without touching its geometry -
+   an earlier draft set position:relative here and pulled the whole bar under
+   the minimap. */
+.moreBtn{font-weight:700;letter-spacing:2px}
+.moreMenu{position:absolute;top:44px;right:6px;z-index:60;display:flex;flex-direction:column;gap:2px;
+  min-width:250px;padding:7px;border-radius:14px;background:rgba(9,18,22,.97);
+  border:1px solid rgba(143,240,200,.28);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.moreMenu[hidden]{display:none}
+.moreItem{display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border-radius:10px;
+  background:transparent;border:0;color:#dbe9e4;font-family:inherit;font-size:17.72px;text-align:left;cursor:pointer}
+.moreItem:hover,.moreItem:focus-visible{background:rgba(95,208,168,.16);outline:none}
+.moreGlyph{flex:0 0 26px;text-align:center;font-size:18.52px;color:#8ff0c8}
+.moreLabel{flex:1 1 auto}
+.moreKey{flex:0 0 auto;font-size:17.32px;color:#8fb2a6;padding:1px 7px;border-radius:6px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+.hudSecondary{display:none}
+/* The three pills a new player actually needs never ellipsize: "0 /..." and
+   "00:..." were what a beginner saw at 1440 px, because nine pills and thirteen
+   buttons were sharing one row. */
+#topbar #zoneLabel,#topbar #counterPill,#topbar #timerPill{flex:0 0 auto;overflow:visible}
 .pill{background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:7px 9px;font-size:18.16px;letter-spacing:.2px;color:#dbe9e4}
 .pill b{color:#8ff0c8;font-weight:600}
 #zoneLabel{color:#a8e6d0;font-weight:500}

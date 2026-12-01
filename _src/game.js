@@ -343,6 +343,9 @@
   let indexFilter = 'all';
   /* Same reason as indexOpen: syncPaused() reads it on the very first boot. */
   let recordOpen = false;
+  /* The top-bar overflow menu. It never pauses the world - it is a menu, not a
+     panel - so syncPaused() does not read it. */
+  let moreOpen = false;
   /* The misconception clinic. Same reason again: syncPaused() reads it before
      the panel code below has run, so it is declared with the other flags. */
   let misOpen = false;
@@ -1904,6 +1907,9 @@
   /* ---------------- language toggle ---------------- */  function syncLanguageUI() {
     document.body.classList.toggle('lang-zh', isZh());
     const lb = $('langBtn'); if (lb) lb.textContent = isZh() ? '中文' : 'EN';
+    /* The menu labels are the one place a player reads a glyph as a word, so
+       they follow the language like everything else. */
+    renderMoreMenu();
     document.querySelectorAll('[data-lang-toggle]').forEach(b => { b.textContent = isZh() ? '中文 / EN' : 'EN / 中文'; });
     const ch = $('controlsHint');
     if (ch) {
@@ -1995,6 +2001,47 @@
     $(id).classList.remove('show');
     syncPaused();
   }
+
+  /* ---------------- top-bar overflow menu ----------------
+     Thirteen unlabelled glyphs in one row is the first thing a new player sees,
+     and five of them are things a beginner touches once a session at most. They
+     live here, with words next to the glyph, and the row keeps the six controls
+     the lesson actually uses. */
+  function renderMoreMenu() {
+    const labels = {
+      char: bi('Character', '角色'),
+      glossary: bi('Glossary', '詞彙表'),
+      auth: bi('Sign in', '登入'),
+      export: bi('Export data', '匯出資料'),
+      mute: bi('Sound', '音效')
+    };
+    const mb = $('moreBtn');
+    if (mb) {
+      mb.title = bi('More actions', '更多功能');
+      mb.setAttribute('aria-label', bi('More actions', '更多功能'));
+    }
+    document.querySelectorAll('#moreMenu [data-more]').forEach(function (el) {
+      const k = el.dataset.more;
+      if (labels[k]) el.textContent = labels[k];
+    });
+  }
+  function openMore() {
+    if (moreOpen) return;
+    moreOpen = true;
+    const m = $('moreMenu');
+    if (m) m.hidden = false;
+    const b = $('moreBtn');
+    if (b) b.setAttribute('aria-expanded', 'true');
+  }
+  function closeMore() {
+    if (!moreOpen) return;
+    moreOpen = false;
+    const m = $('moreMenu');
+    if (m) m.hidden = true;
+    const b = $('moreBtn');
+    if (b) b.setAttribute('aria-expanded', 'false');
+  }
+  function toggleMore() { moreOpen ? closeMore() : openMore(); }
 
   /* ---------------- focus follows the panel ----------------
      Twenty-odd call sites open a panel by adding `show` and nothing else, so a
@@ -7094,6 +7141,7 @@ function chemistryDiagram(c, kind) {
       if (reviewOpen) { closeReview(); return; }
       if (indexOpen) { closeIndex(); return; }
       if (recordOpen) { closeRecord(); return; }
+      if (moreOpen) { closeMore(); return; }
       if (misOpen) { closeMis(); return; }
       if (wpOpen) { closeWpList(); return; }
       if (beaconOpen) { closeBeacon(); return; }
@@ -7230,7 +7278,10 @@ function chemistryDiagram(c, kind) {
     // mute toggle
     const muteBtn = $('muteBtn');
     if (muteBtn) {
-      const syncMute = () => { muteBtn.textContent = SFX.isMuted() ? '🔇' : '🔊'; muteBtn.title = SFX.isMuted() ? 'Sound off' : 'Sound on'; };
+      /* Same reason as the auth button: the row's word must survive, so only the
+         glyph is swapped. */
+      const glyph = $('muteGlyph') || muteBtn;
+      const syncMute = () => { glyph.textContent = SFX.isMuted() ? '🔇' : '🔊'; muteBtn.title = SFX.isMuted() ? 'Sound off' : 'Sound on'; };
       syncMute();
       muteBtn.addEventListener('click', () => { SFX.toggleMute(); syncMute(); });
     }
@@ -7256,6 +7307,18 @@ function chemistryDiagram(c, kind) {
     $('recordCloseBtn').addEventListener('click', closeRecord);
     $('recordCopyBtn').addEventListener('click', copyRecord);
     $('recordExportBtn').addEventListener('click', exportData);
+    /* The menu closes the moment one of its items is used, so the panel the item
+       opens is never left sitting behind an open menu. */
+    $('moreBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleMore(); });
+    $('moreMenu').addEventListener('click', function (e) {
+      const item = e.target.closest('.moreItem');
+      if (item) setTimeout(closeMore, 0);
+    });
+    document.addEventListener('click', function (e) {
+      if (!moreOpen) return;
+      if (e.target.closest('#moreMenu') || e.target.closest('#moreBtn')) return;
+      closeMore();
+    });
     $('helpMisBtn').addEventListener('click', function () { closeHelp(); openMis(); });
     $('misCloseBtn').addEventListener('click', closeMis);
     $('misCopyBtn').addEventListener('click', copyMis);
@@ -7338,6 +7401,9 @@ function chemistryDiagram(c, kind) {
          text a student would paste into the poster without a clipboard prompt. */
       record: { open: openRecord, close: closeRecord, text: recordPlainText,
         open_: () => recordOpen },
+      /* Top-bar menu, for QA: it is DOM state, so a probe can assert that the
+         labelled items exist and that Escape closes them. */
+      more: { open: openMore, close: closeMore, isOpen: () => moreOpen },
       /* Misconception clinic, for QA: the catalogue a probe can assert against,
          which ones were triggered, and a reset so a probe starts from zero. */
       mis: { open: openMis, close: closeMis, text: misPlainText,

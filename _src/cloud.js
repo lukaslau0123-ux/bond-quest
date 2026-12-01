@@ -102,7 +102,10 @@ const CLOUD = (function () {
     const btn = $('authBtn');
     if (btn) {
       const me = userOf(session);
-      btn.textContent = me ? (me.name || 'P').slice(0, 1) : 'IN';
+      /* Only the glyph changes: this button is a labelled row in the top-bar
+         menu now, and writing textContent would wipe the word "Sign in". */
+      const glyph = $('authGlyph') || btn;
+      glyph.textContent = me ? (me.name || 'P').slice(0, 1) : '◎';
       btn.title = me ? ('Signed in: ' + me.name) : 'Sign in / Register';
       btn.classList.toggle('signed', !!me);
     }
