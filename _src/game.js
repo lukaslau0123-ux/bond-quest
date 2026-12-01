@@ -6676,10 +6676,13 @@ function chemistryDiagram(c, kind) {
     const allSteps = new Set(all.map(function (m) { return m.step; }));
     const hitSteps = new Set(hit.map(function (m) { return m.step; }));
 
+    /* Three columns on a phone leave 88 px each, which breaks "Named
+       misconceptions" mid-word; the short labels say the same thing. */
+    const misNarrow = window.innerWidth <= 620;
     $('misStats').innerHTML =
-      stat(bi('Named misconceptions', '具名迷思'), String(all.length)) +
-      stat(bi('You picked', '你揀過'), String(hit.length) + ' / ' + all.length) +
-      stat(bi('Steps covered', '覆蓋步驟'), String(hitSteps.size) + ' / ' + allSteps.size);
+      stat(bi(misNarrow ? 'Named' : 'Named misconceptions', misNarrow ? '具名' : '具名迷思'), String(all.length)) +
+      stat(bi(misNarrow ? 'Picked' : 'You picked', '你揀過'), String(hit.length) + ' / ' + all.length) +
+      stat(bi(misNarrow ? 'Steps' : 'Steps covered', '覆蓋步驟'), String(hitSteps.size) + ' / ' + allSteps.size);
 
     if (!all.length) {
       $('misList').innerHTML = '<div class="misEmpty">' + bi('No misconceptions are defined yet.', '暫時未有任何迷思定義。') + '</div>';
@@ -7340,6 +7343,9 @@ function chemistryDiagram(c, kind) {
       mis: { open: openMis, close: closeMis, text: misPlainText,
         list: misCatalogue, count: misCount, open_: () => misOpen,
         hits: () => Object.keys(MIS.items).filter(k => MIS.items[k].hits > 0),
+        /* QA: force a recorded hit so the clinic can be screenshotted in its
+           "you picked this" state without driving a whole dialogue. */
+        hit: (c, step) => { misAdd(c, step); renderMis(); },
         reset: () => { MIS.items = {}; saveMis(); } },
       /* The dot-and-cross electron ledger, for QA: what the panel is reading off
          the drawing right now, so a probe can prove the totals match the data. */

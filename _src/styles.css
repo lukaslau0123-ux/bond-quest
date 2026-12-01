@@ -2592,6 +2592,12 @@ body.is-touch .kbdHint{display:none}
 
 /* ---------- misconception clinic panel (rubric R3) ---------- */
 .misCard .modalHead{flex-wrap:wrap}
+/* Same trap as the dot-and-cross header: the badge and the language button are
+   fixed-width, and without this the middle block is squeezed to 256 px on a
+   360 px phone, wrapping the intro to eight lines and eating the whole card.
+   The badge is excluded because it is a div too - without :not() it inherited
+   the growth and stretched to the full card width. */
+.misCard .modalHead>div:not(.chestIcon){flex:1 1 auto;min-width:0}
 .misIcon{background:rgba(255,150,150,.14)!important;border-color:rgba(255,150,150,.4)!important;color:#ffb0a0}
 .misList{display:grid;gap:9px;margin-top:4px}
 .misEmpty{padding:16px;border-radius:12px;background:rgba(255,255,255,.04);
@@ -2612,6 +2618,35 @@ body.is-touch .kbdHint{display:none}
 @media (max-width:620px){
   .misName{font-size:18.16px}
   .misClaim,.misWhy{font-size:17.4px}
+  /* The header text is the panel's own instructions, so it stays - but the
+     language toggle moves out of the flow and the intro is capped, the same
+     trade the dot-and-cross header makes. */
+  .misCard{padding:14px 16px;position:relative}
+  .misCard .modalHead{margin-bottom:8px;gap:8px}
+  .misCard .modalHead>div:not(.chestIcon){align-items:flex-start}
+  .misIcon{width:34px;height:34px;flex:0 0 34px;font-size:17.6px}
+  .misCard .langToggle{position:absolute;top:11px;right:12px;padding:5px 9px;font-size:17px}
+  #misKicker{font-size:17.4px;line-height:1.3;padding-right:68px}
+  #misTitle{font-size:18.16px}
+  #misSub{max-height:5.4em;overflow-y:auto;font-size:17.4px;line-height:1.34;padding-right:5px;
+    scrollbar-width:thin;overscroll-behavior:contain}
+  #misSub::-webkit-scrollbar{width:4px}
+  #misSub::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
+  .misCard .modalBody{padding-right:3px}
+  /* On a 293 px card the three totals fell into three rows because 120 px is
+     the minimum track. They are single numbers; 88 px is enough for all three
+     across. */
+  #misStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
+  #misStats .statBox{padding:7px 8px}
+  #misStats .lbl{font-size:17px;line-height:1.25}
+  #misStats .val{font-size:19.32px}
+  /* The kicker repeats the title that sits directly under it, so on the phone
+     the title row alone carries the name and the heading costs three lines. */
+  #misKicker{display:none}
+  #misTitle{font-size:19.09px;margin-bottom:3px}
+  #misSub{max-height:4.4em;font-size:17.32px}
+  .misCard2{padding:9px 10px}
+  .misList{gap:7px}
 }
 
 /* The summary footer held four buttons that each took a full row on a phone,
