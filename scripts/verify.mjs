@@ -876,6 +876,23 @@ test('Escape 可以關閉所有面板，包括最後新增的兩個', () => {
   must(/if \(indexOpen\) \{ closeIndex\(\); return; \}/.test(gj),
     'Escape 唔會關閉圖鑑面板，玩家只可以用滑鼠撳關閉');
 });
+/* The lesson teaches "arrows choose, Enter confirms". The drill is where a
+   player lands after getting exactly that wrong, so it has to answer to the
+   same keys - otherwise the one screen built for repairing a mistake is the
+   one screen that needs a mouse. */
+test('重練可以用鍵盤作答，同教學教嘅操作一致', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function moveReviewChoice\(delta\)/.test(gj), '重練冇方向鍵處理函數');
+  must(/function focusReviewChoice\(idx\)/.test(gj), '重練冇聚焦選項嘅函數');
+  must(/if \(reviewOpen && \(e\.key === 'ArrowDown'/.test(gj),
+    '方向鍵冇接到重練面板，玩家要用滑鼠揀答案');
+  must(/focusReviewChoice\(0\);/.test(gj), '重練開題時冇預先聚焦第一個選項');
+  must(/reviewKeyIndex = 0;/.test(gj), '重練開題時冇重設鍵盤焦點索引');
+  /* A highlight that is only a class is invisible to native Enter: the button
+     has to actually hold focus for the browser to activate it. */
+  must(/opts\[reviewKeyIndex\]\.focus\(\{ preventScroll: true \}\)/.test(gj),
+    '重練嘅高亮冇真正 focus，瀏覽器嘅 Enter 唔會啟動它');
+});
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);

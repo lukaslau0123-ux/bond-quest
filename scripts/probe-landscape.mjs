@@ -33,6 +33,18 @@
       if (r.width < 2 || r.height < 2) return null;
       return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height), w: Math.round(r.width) };
     };
+    /* Layout does not depend on opacity. A .modalCard fades in over 500 ms, and
+       treating "still translucent" as "no box" made this probe report the two
+       new panels as unmeasurable on some runs and fine on others - the same
+       element, the same layout, a different moment in the entrance animation. */
+    const layoutBox = (el) => {
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none') return null;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return null;
+      return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height), w: Math.round(r.width), op: Math.round(Number(cs.opacity) * 100) / 100 };
+    };
     const hit = (a, b) => {
       if (!a || !b) return 0;
       const ox = Math.min(a.r, b.r) - Math.max(a.l, b.l);
@@ -82,7 +94,7 @@
     await settled(document.querySelector('#reviewModal .modalCard'), 2600);
     await sleep(300);
     const rvClose = box(document.getElementById('reviewCloseBtn'));
-    const rvCard = box(document.querySelector('#reviewModal .modalCard'));
+    const rvCard = layoutBox(document.querySelector('#reviewModal .modalCard'));
     const rvBody = document.getElementById('reviewBody');
     out.review = {
       card: rvCard,
@@ -100,7 +112,7 @@
     await settled(document.querySelector('#indexModal .modalCard'), 2600);
     await sleep(300);
     const ixClose = box(document.getElementById('indexCloseBtn'));
-    const ixCard = box(document.querySelector('#indexModal .modalCard'));
+    const ixCard = layoutBox(document.querySelector('#indexModal .modalCard'));
     out.index = {
       card: ixCard,
       cardInView: !!(ixCard && ixCard.t >= 0 && ixCard.b <= innerHeight + 2),

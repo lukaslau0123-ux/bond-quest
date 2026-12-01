@@ -308,6 +308,7 @@
   const REVIEW_KEY = 'bq_review_v1';
   const REVIEW = { items: {} };
   let reviewOpen = false;
+  let reviewKeyIndex = 0;
   /* Declared up here with the other panel flags: syncPaused() reads them, and a
      `let` further down would sit in its temporal dead zone on the first boot. */
   let indexOpen = false;
@@ -6171,6 +6172,26 @@ function chemistryDiagram(c, kind) {
         answerReview(it, v === q.expected, chosen ? textOf(chosen) : '—', right ? textOf(right) : '—');
       });
     });
+    /* The lesson teaches "arrows choose, Enter confirms" and this is the screen
+       a player reaches after getting exactly that wrong, so it has to answer to
+       the same keys. Without it the one place built for repairing a mistake was
+       the one place that needed a mouse. */
+    reviewKeyIndex = 0;
+    focusReviewChoice(0);
+  }
+  function focusReviewChoice(idx) {
+    const opts = Array.from(document.querySelectorAll('#reviewOpts .opt')).filter(function (b) { return !b.disabled; });
+    if (!opts.length) return;
+    reviewKeyIndex = ((idx % opts.length) + opts.length) % opts.length;
+    opts.forEach(function (b, i) { b.classList.toggle('kbdFocus', i === reviewKeyIndex); });
+    try { opts[reviewKeyIndex].focus({ preventScroll: true }); } catch (e) { }
+  }
+  function moveReviewChoice(delta) {
+    if (!reviewOpen || !reviewRun || reviewRun.last) return false;
+    const opts = document.querySelectorAll('#reviewOpts .opt');
+    if (!opts.length) return false;
+    focusReviewChoice((reviewKeyIndex || 0) + delta);
+    return true;
   }
   function answerReview(it, ok, mine, right) {
     const run = reviewRun;
@@ -6347,6 +6368,9 @@ function chemistryDiagram(c, kind) {
     }
     if (state === STATE.DIALOG && (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft')) {
       if (moveDialogChoice(e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1)) { e.preventDefault(); return; }
+    }
+    if (reviewOpen && (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft')) {
+      if (moveReviewChoice(e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1)) { e.preventDefault(); return; }
     }
     if (state === STATE.DOTCROSS && (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowLeft')) {
       if (moveDCFocus(e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1)) { e.preventDefault(); return; }
