@@ -123,12 +123,24 @@
          so crossing a border is audible before the fog has finished changing —
          the ear knows where you are even when you walked in facing backwards.
          Deliberately quiet: this fires on every border crossing, and a loud cue
-         on a thing that happens this often becomes a thing players mute. */
-      zone(tone) {
-        if (!tone || tone.length < 2) return;
-        tone(261.6, tone[0], 0.22, 'sine', 0.06);
-        tone(tone[0], tone[1], 0.34, 'triangle', 0.055, 0.06);
-        tone(tone[1], tone[1] * 1.5, 0.5, 'sine', 0.035, 0.12);
+         on a thing that happens this often becomes a thing players mute.
+
+         The parameter is `pair`, not `tone`: naming it `tone` shadowed the
+         tone() helper above, so every call threw "tone is not a function" and
+         the arrival cue was silent in production for the whole first pass. */
+      zone(pair) {
+        if (!pair || pair.length < 2) return;
+        tone(261.6, pair[0], 0.22, 'sine', 0.06);
+        tone(pair[0], pair[1], 0.34, 'triangle', 0.055, 0.06);
+        tone(pair[1], pair[1] * 1.5, 0.5, 'sine', 0.035, 0.12);
+      },
+      /* The guardian changes stance. Rising, short, and quieter than a correct
+         answer so it reads as a change of state rather than a reward. Two steps
+         only: pressed, then staggering. */
+      phase(n) {
+        if ((n | 0) >= 2) { tone(300, 470, 0.16, 'triangle', 0.1); tone(470, 300, 0.24, 'sine', 0.08, 0.16); }
+        else { tone(360, 540, 0.14, 'sine', 0.09); }
+        noise(0.16, 0.05, 520);
       },
       isMuted() { return muted; },
       toggleMute() { muted = !muted; try { localStorage.setItem('bq_mute', muted ? '1' : '0'); } catch (e) { } return muted; },
@@ -314,9 +326,26 @@
         const it = d.items[id] || {};
         const kinds = (Array.isArray(it.kinds) ? it.kinds : []).filter(function (k) { return KINDS.indexOf(k) >= 0; });
         if (!kinds.length) return;
-        REVIEW.items[id] = { kinds: kinds, misses: Math.min(99, Math.max(1, Number(it.misses) || 1)), last: Number(it.last) || 0 };
+        REVIEW.items[id] = {
+          kinds: kinds,
+          misses: Math.min(99, Math.max(1, Number(it.misses) || 1)),
+          last: Number(it.last) || 0,
+          streaks: reviewStreaks(it.streaks, kinds)
+        };
       });
     } catch (e) { }
+  }
+  /* A save written before streaks existed has no `streaks` field, and every
+     step it carries starts a fresh run at zero. That is the safe reading: an
+     old entry records that the step was wrong, never how many times it was
+     since answered right. */
+  function reviewStreaks(raw, kinds) {
+    const out = {};
+    (kinds || []).forEach(function (k) {
+      const n = raw && typeof raw === 'object' ? Number(raw[k]) : 0;
+      out[k] = Math.max(0, Math.min(99, n || 0));
+    });
+    return out;
   }
   function saveReview() {
     try { localStorage.setItem(REVIEW_KEY, JSON.stringify({ items: REVIEW.items })); } catch (e) { }
@@ -324,8 +353,13 @@
   }
   function reviewAdd(c, kind) {
     if (!c || KINDS.indexOf(kind) < 0) return;
-    const it = REVIEW.items[c.id] || (REVIEW.items[c.id] = { kinds: [], misses: 0, last: 0 });
+    const it = REVIEW.items[c.id] || (REVIEW.items[c.id] = { kinds: [], misses: 0, last: 0, streaks: {} });
     if (it.kinds.indexOf(kind) < 0) it.kinds.push(kind);
+    if (!it.streaks) it.streaks = {};
+    /* Getting it wrong wipes any run of correct answers on that step, because
+       the streak is evidence about the CURRENT run of reasoning. Left standing,
+       one wrong answer followed by one right one would still clear the step. */
+    it.streaks[kind] = 0;
     it.misses = Math.min(99, it.misses + 1);
     it.last = Date.now();
     saveReview();
@@ -337,7 +371,13 @@
     if (!c) return;
     const list = (kinds || []).filter(function (k) { return KINDS.indexOf(k) >= 0; });
     if (!list.length) { reviewRemove(c); return; }
-    const it = REVIEW.items[c.id] || (REVIEW.items[c.id] = { kinds: [], misses: 0, last: 0 });
+    const it = REVIEW.items[c.id] || (REVIEW.items[c.id] = { kinds: [], misses: 0, last: 0, streaks: {} });
+    if (!it.streaks) it.streaks = {};
+    /* Steps that were dropped from the entry lose their streak too; steps that
+       stay keep theirs, because replaying the chain is not a reset. */
+    const kept = {};
+    list.forEach(function (k) { kept[k] = it.streaks[k] || 0; });
+    it.streaks = kept;
     it.kinds = list;
     it.misses = Math.min(99, Math.max(1, it.misses));
     it.last = Date.now();
@@ -379,14 +419,26 @@
   }
   function indexBit(kind) { const i = KINDS.indexOf(kind); return i < 0 ? 0 : (1 << i); }
   function indexMark(c, kind) {
-    if (!c) return;
+    if (!c) return false;
     const bit = indexBit(kind);
-    if (!bit) return;
+    if (!bit) return false;
+    const wasMastered = indexState(c).mastered;
     const now = (INDEX.items[c.id] || 0) | bit;
-    if (now === (INDEX.items[c.id] || 0)) return;
+    if (now === (INDEX.items[c.id] || 0)) return false;
     INDEX.items[c.id] = now;
     saveIndex();
+    /* A step landing is a small thing; the last step of a chain landing is the
+       only moment the index can say something the player did not already know.
+       The reward is deliberately informational, not gold: the claim being made
+       is "you can reason this one through end to end", and paying for it would
+       turn the record into a currency to farm. */
+    if (!wasMastered && indexState(c).mastered) {
+      SFX.perfect();
+      const nm = isZh() && c.zh ? c.zh : c.f;
+      toast(isZh() ? nm + ' · 全條推理鏈打通' : nm + ' · whole chain reasoned through');
+    }
     updateCombatHUD();
+    return true;
   }
   /* Which steps this compound actually has. dialogKinds() is the chain, and
      openDialog() appends a structure step on top of it - the index has to use
@@ -403,11 +455,20 @@
     const steps = indexSteps(c);
     const mask = INDEX.items[c.id] || 0;
     const known = steps.filter(function (k) { return (mask & indexBit(k)) !== 0; });
+    /* masteredAll is the rule the panel labels rows by, so it has to be the rule
+       that decides. In a worked index (masteredAll false) a compound counts as
+       mastered once the thinking steps are solid, without the counting/summary
+       extras — this is the shape a future "quick check" mode would need, and
+       leaving it unread was the reason the flag existed but did nothing. */
+    const need = INDEX_RULES.masteredAll === false
+      ? steps.filter(function (k) { return k === 'comp' || k === 'ebeh' || k === 'bond'; })
+      : steps;
+    const needKnown = need.filter(function (k) { return known.indexOf(k) >= 0; });
     return {
       known: known.length,
       total: steps.length,
       steps: steps.map(function (k) { return { kind: k, done: known.indexOf(k) >= 0 }; }),
-      mastered: steps.length > 0 && known.length === steps.length
+      mastered: need.length > 0 && needKnown.length === need.length
     };
   }
   function indexSeenCount() { return Object.keys(INDEX.items).filter(function (id) { return (INDEX.items[id] || 0) !== 0; }).length; }
@@ -1236,7 +1297,7 @@
         const out = {};
         Object.keys(REVIEW.items).forEach(function (id) {
           const it = REVIEW.items[id];
-          out[id] = { kinds: it.kinds.slice(), misses: it.misses, last: it.last };
+          out[id] = { kinds: it.kinds.slice(), misses: it.misses, last: it.last, streaks: Object.assign({}, it.streaks || {}) };
         });
         return out;
       })(),
@@ -1336,7 +1397,12 @@
         if (!COMP[id] || !it) return;
         const kinds = (Array.isArray(it.kinds) ? it.kinds : []).filter(function (k) { return KINDS.indexOf(k) >= 0; });
         if (!kinds.length) return;
-        REVIEW.items[id] = { kinds: kinds, misses: Math.min(99, Math.max(1, Number(it.misses) || 1)), last: Number(it.last) || 0 };
+        REVIEW.items[id] = {
+          kinds: kinds,
+          misses: Math.min(99, Math.max(1, Number(it.misses) || 1)),
+          last: Number(it.last) || 0,
+          streaks: reviewStreaks(it.streaks, kinds)
+        };
       });
       saveReview();
       updateCombatHUD();
@@ -2372,9 +2438,37 @@ function chemistryDiagram(c, kind) {
       /* one entry per question, so the recap can say which link in the chain
          broke rather than only how many answers were wrong */
       strikes: [], slips: 0, defeated: false,
+      /* Stance is derived from hp, never stored as its own truth. `phase` here is
+         only the last stance the player was shown, so a transition can be
+         detected - if it were the source of truth the bar and the label could
+         drift apart after any re-render. */
+      phase: duelPhase(DUEL_RULES.maxHp, DUEL_RULES.maxHp),
       practice: !!dlg.practice
     };
     return dlg.duel;
+  }
+
+  /* Stance thresholds live in DUEL_RULES.phaseAt so the cue, the label and the
+     bar colour all read the same two numbers. Index 0 = intact, 1 = pressed,
+     2 = staggering. */
+  function duelPhase(hp, maxHp) {
+    const at = DUEL_RULES.phaseAt || [0.67, 0.34];
+    const r = maxHp > 0 ? (hp / maxHp) : 0;
+    if (r <= at[1]) return 2;
+    if (r <= at[0]) return 1;
+    return 0;
+  }
+
+  /* "One clean answer ends it" as a fact about this exact fight, not a feeling.
+     Being in the staggering stance and being one strike from the end are two
+     different things: on a five-question chain the guardian is already
+     staggering at 28 hp while a clean strike only does 24, so a stance-based
+     announcement would promise a kill it cannot deliver. The honest test is the
+     arithmetic itself — would the next clean strike reach zero? */
+  function duelFinisher() {
+    const d = dlg && dlg.duel;
+    if (!d || d.defeated) return false;
+    return d.hp <= Math.round(d.base * DUEL_RULES.cleanMul);
   }
 
   /* Two distinct events, deliberately kept apart:
@@ -2390,10 +2484,33 @@ function chemistryDiagram(c, kind) {
     if (!d || d.defeated) return null;
     const dmg = Math.round(d.base * (clean ? DUEL_RULES.cleanMul : DUEL_RULES.sloppyMul));
     const before = d.hp;
+    const wasPhase = d.phase;
     d.hp = Math.max(0, d.hp - dmg);
     d.strikes.push({ dmg: dmg, clean: clean, heal: 0 });
     if (d.hp <= 0) { d.hp = 0; d.defeated = true; }
-    return { kind: 'hit', dmg: dmg, heal: 0, before: before, after: d.hp, defeated: d.defeated, clean: clean };
+    /* A stance change is the only pacing beat this fight has, so it gets its own
+       sound and its own flash on the bar. Without it a five-step chain is one
+       flat number counting down and the player has no sense of getting anywhere
+       until the last answer. */
+    const nowPhase = duelPhase(d.hp, d.maxHp);
+    const phaseChanged = !d.defeated && nowPhase > wasPhase;
+    d.phase = nowPhase;
+    if (phaseChanged) {
+      try { SFX.phase(nowPhase); } catch (e) { }
+      const bar = $('duelBar');
+      if (bar) {
+        bar.classList.remove('stance');
+        void bar.offsetWidth;
+        bar.classList.add('stance');
+        setTimeout(function () { bar.classList.remove('stance'); }, 720);
+      }
+    }
+    return {
+      kind: 'hit', dmg: dmg, heal: 0, before: before, after: d.hp,
+      defeated: d.defeated, clean: clean,
+      phase: nowPhase, phaseChanged: phaseChanged,
+      finisher: clean && !d.defeated && duelFinisher()
+    };
   }
 
   function duelMiss() {
@@ -2417,14 +2534,21 @@ function chemistryDiagram(c, kind) {
     const fam = d.family;
     const name = isZh() ? d.zh : d.name;
     const line = isZh() ? d.lineZh : d.line;
+    const ph = duelPhase(d.hp, d.maxHp);
     const state = d.defeated
       ? bi('DEFEATED', '已擊破')
-      : d.hp <= d.maxHp * 0.34 ? bi('STAGGERING', '搖搖欲墜')
-        : d.hp <= d.maxHp * 0.67 ? bi('PRESSED', '受壓')
+      : ph >= 2 ? bi('STAGGERING', '搖搖欲墜')
+        : ph === 1 ? bi('PRESSED', '受壓')
           : bi('FULLY BONDED', '鍵結完整');
-    return '<div class="duelBar ' + fam + (d.defeated ? ' defeated' : '') + '" id="duelBar">' +
+    /* The finisher is announced when the question is shown, not only after it is
+       answered. Knowing "one clean answer ends this" before choosing is what
+       makes the last question feel like a last question; discovering it
+       afterwards is just a label. */
+    const fin = !d.defeated && duelFinisher();
+    return '<div class="duelBar ' + fam + (d.defeated ? ' defeated' : '') + ' p' + ph + (fin ? ' fin' : '') + '" id="duelBar">' +
       '<div class="duelHead"><span class="duelKicker">' + bi('BOND DUEL', '鍵結決鬥') + '</span>' +
       '<b class="duelName">' + name + '</b>' +
+      (fin ? '<span class="duelFin">' + bi('FINISH IT', '一擊而定') + '</span>' : '') +
       '<span class="duelState">' + state + '</span></div>' +
       '<div class="duelTrack"><i class="duelFill" id="duelFill" style="width:' + pct.toFixed(1) + '%"></i></div>' +
       '<div class="duelFoot"><span class="duelHp" id="duelHp">' + d.hp + ' / ' + d.maxHp + '</span>' +
@@ -2448,7 +2572,18 @@ function chemistryDiagram(c, kind) {
     bits.push('<span class="duelDmg">−' + res.dmg + '</span>');
     if (res.defeated) bits.push('<span class="duelBreak">' + bi('BOND BROKEN', '鍵結崩解') + '</span>');
     else bits.push('<span class="duelLeft">' + res.after + ' / ' + d.maxHp + '</span>');
-    return '<div class="duelStrike ' + (res.clean ? 'clean' : 'sloppy') + '">' + bits.join('') + '</div>';
+    /* Announcing the finisher is the point of the pacing work: the last question
+       of a chain should not look like the third. */
+    let cls = res.clean ? 'clean' : 'sloppy';
+    if (res.finisher) {
+      cls += ' finisher';
+      bits.push('<span class="duelFinish">' + bi('LAST BOND · ONE CLEAN ANSWER ENDS IT', '最後一鍵 · 一次答對即破') + '</span>');
+    } else if (res.phaseChanged) {
+      bits.push('<span class="duelTurn">' + (res.phase >= 2
+        ? bi('STANCE BROKEN', '架勢崩解')
+        : bi('STANCE CRACKING', '架勢鬆動')) + '</span>');
+    }
+    return '<div class="duelStrike ' + cls + '">' + bits.join('') + '</div>';
   }
 
   function renderDialogStep() {
@@ -2942,11 +3077,17 @@ function chemistryDiagram(c, kind) {
     if (hpEl) hpEl.textContent = d.hp + ' / ' + d.maxHp;
     if (bar) {
       bar.classList.toggle('defeated', !!d.defeated);
+      /* The stance class is what repaints the bar; the label is derived from the
+         same duelPhase() call, so a re-render can never leave a "PRESSED" label
+         over a bar that is already drawing the staggering colour. */
+      const ph = duelPhase(d.hp, d.maxHp);
+      bar.classList.remove('p0', 'p1', 'p2');
+      bar.classList.add('p' + ph);
       const st = bar.querySelector('.duelState');
       if (st) st.textContent = d.defeated
         ? bi('DEFEATED', '已擊破')
-        : d.hp <= d.maxHp * 0.34 ? bi('STAGGERING', '搖搖欲墜')
-          : d.hp <= d.maxHp * 0.67 ? bi('PRESSED', '受壓')
+        : ph >= 2 ? bi('STAGGERING', '搖搖欲墜')
+          : ph === 1 ? bi('PRESSED', '受壓')
             : bi('FULLY BONDED', '鍵結完整');
     }
   }
@@ -5635,16 +5776,32 @@ function chemistryDiagram(c, kind) {
     if (it.kind === 'pairs') return pairsExplanation(c);
     return explain(c, { comp: 1, ebeh: 2, bond: 3 }[it.kind]);
   }
-  /* Answering a step right takes it off the list for good; answering it wrong puts
-     it straight back with one more miss, so the counter still means what it says. */
+  /* One right answer is not proof of repair. The drill asks a single question
+     with three options, so a lucky guess would empty the list and erase the
+     record of what was actually broken. A step only leaves after
+     REVIEW_RULES.clearStreak correct answers in a row; until then the streak is
+     shown so the player can see the step is on its way out rather than feeling
+     that the answer was ignored. */
   function reviewClear(c, kind) {
     const it = REVIEW.items[c.id];
-    if (!it) return;
-    it.kinds = it.kinds.filter(function (k) { return k !== kind; });
-    if (!it.kinds.length) { reviewRemove(c); return; }
+    if (!it) return { cleared: false, streak: 0, need: REVIEW_RULES.clearStreak };
+    if (!it.streaks) it.streaks = {};
+    const need = Math.max(1, Number(REVIEW_RULES.clearStreak) || 1);
+    const run = (it.streaks[kind] || 0) + 1;
+    if (run >= need) {
+      it.streaks[kind] = 0;
+      it.kinds = it.kinds.filter(function (k) { return k !== kind; });
+      if (!it.kinds.length) { reviewRemove(c); return { cleared: true, streak: run, need: need }; }
+      it.last = Date.now();
+      saveReview();
+      updateCombatHUD();
+      return { cleared: true, streak: run, need: need };
+    }
+    it.streaks[kind] = run;
     it.last = Date.now();
     saveReview();
     updateCombatHUD();
+    return { cleared: false, streak: run, need: need };
   }
   function openReview() {
     if (!started || CLOUD.isOpen()) return;
@@ -5775,6 +5932,11 @@ function chemistryDiagram(c, kind) {
       : bi('Nothing queued yet — a wrong answer files the exact step you missed right here.',
            '暫時未有存貨 —— 答錯邊一步，嗰一步就會自動排入嚟。');
     $('reviewCloseBtn').textContent = bi('Close', '關閉');
+    /* Actions live in the footer, not in the scrolling body. Inside the body the
+       only button that moves the drill forward sat below the feedback card, so
+       on a 360 x 640 phone every single question required a scroll to continue -
+       present in the DOM, invisible to the player. */
+    $('reviewActions').replaceChildren();
     if (reviewRun) { renderReviewRun(); return; }
     if (!rows.length) {
       $('reviewProgress').innerHTML = '';
@@ -5796,11 +5958,14 @@ function chemistryDiagram(c, kind) {
           }).join('') + '</span>' +
           '<span class="reviewMisses">' + (stubborn ? bi('missed ' + item.it.misses + '×', '錯咗 ' + item.it.misses + ' 次') : bi('×' + item.it.misses, '×' + item.it.misses)) + '</span>' +
           '</div>';
-      }).join('') + '</div>' +
-      '<button class="primary reviewStartBtn" id="reviewStartBtn">' +
-      bi('Start practising ' + list.length + ' question(s)',
-         '開始重練 ' + list.length + ' 題') + '</button>';
-    $('reviewStartBtn').addEventListener('click', startReviewRun);
+      }).join('') + '</div>';
+    const startBtn = document.createElement('button');
+    startBtn.className = 'primary';
+    startBtn.id = 'reviewStartBtn';
+    startBtn.textContent = bi('Start practising ' + list.length + ' question(s)',
+      '開始重練 ' + list.length + ' 題');
+    $('reviewActions').appendChild(startBtn);
+    startBtn.addEventListener('click', startReviewRun);
   }
   function renderReviewRun() {
     const run = reviewRun;
@@ -5813,9 +5978,13 @@ function chemistryDiagram(c, kind) {
       $('reviewBody').innerHTML =
         '<div class="reviewDone">' + bi('Practice set complete', '重練完成') + '</div>' +
         '<p class="reviewDoneNote">' + bi(run.correct + ' of ' + run.answered + ' right. Anything still wrong is back on the list.',
-          '答對 ' + run.correct + ' / ' + run.answered + '。仍然錯嘅會留返喺清單。') + '</p>' +
-        '<button class="primary" id="reviewAgainBtn">' + bi('Back to the list', '返回清單') + '</button>';
-      $('reviewAgainBtn').addEventListener('click', function () { reviewRun = null; renderReview(); });
+          '答對 ' + run.correct + ' / ' + run.answered + '。仍然錯嘅會留返喺清單。') + '</p>';
+      const backBtn = document.createElement('button');
+      backBtn.className = 'primary';
+      backBtn.id = 'reviewAgainBtn';
+      backBtn.textContent = bi('Back to the list', '返回清單');
+      $('reviewActions').appendChild(backBtn);
+      backBtn.addEventListener('click', function () { reviewRun = null; renderReview(); });
       return;
     }
     const q = reviewQuestion(it);
@@ -5824,17 +5993,34 @@ function chemistryDiagram(c, kind) {
     if (run.last) {
       const a = run.last;
       const exText = textOf(reviewExplanation(it));
-      const key = a.ok ? bi('✓ CLEARED', '✓ 已清走') : bi('✓ THE WORKING RULE', '✓ 正確規則');
+      /* Correct is not the same as cleared. Showing "CLEARED" on the first right
+         answer would contradict the row still sitting on the list, so the label
+         states exactly where the step stands: how many right answers in a row it
+         now has, and what it needs. */
+      const cl = a.clear || null;
+      const key = !a.ok ? bi('✓ THE WORKING RULE', '✓ 正確規則')
+        : (cl && cl.cleared) ? bi('✓ CLEARED', '✓ 已清走')
+          : bi('✓ RIGHT · ' + (cl ? cl.streak : 1) + ' of ' + (cl ? cl.need : REVIEW_RULES.clearStreak),
+            '✓ 答對 · ' + (cl ? cl.streak : 1) + ' / ' + (cl ? cl.need : REVIEW_RULES.clearStreak));
+      /* Only promise it is off the list when it actually is. */
+      const stillKept = a.ok && cl && !cl.cleared;
       const right = q.pairs ? (it.c.pairs.lone + ' lone · ' + it.c.pairs.bond + ' bond') : textOf(a.right);
       $('reviewBody').innerHTML = head +
         '<div class="fb show answerFeedback ' + (a.ok ? 'isCorrect' : 'isWrong') + '"><div class="answerKey"><span>' + key + '</span>' +
-        '<strong>' + right + '</strong><p>' + exText + '</p></div>' +
+        '<strong>' + right + '</strong><p>' + exText + '</p>' +
+        (stillKept ? '<p class="reviewKept">' + bi('Right once. One more in a row and it leaves the list — so is it reasoning, or the same guess twice?',
+          '答對一次。再連續答對一次就會移出清單 —— 所以係推理，定係同一個猜測做兩次？') + '</p>' : '') +
+        '</div>' +
         (a.ok ? '' : '<div class="answerMiss"><span>' + bi('× Your answer', '× 你的答案') + '</span><strong>' + a.mine + '</strong></div>') +
         '</div>' +
-        (a.reward ? '<div class="rewardChip">+' + a.reward.xp + ' XP · +' + a.reward.gold + ' gold</div>' : '') +
-        '<button class="primary" id="reviewNextBtn">' +
-        (run.index >= run.items.length - 1 ? bi('Finish practice', '完成重練') : bi('Next question', '下一題')) + '</button>';
-      $('reviewNextBtn').addEventListener('click', function () {
+        (a.reward ? '<div class="rewardChip">+' + a.reward.xp + ' XP · +' + a.reward.gold + ' gold</div>' : '');
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'primary';
+      nextBtn.id = 'reviewNextBtn';
+      nextBtn.textContent = run.index >= run.items.length - 1
+        ? bi('Finish practice', '完成重練') : bi('Next question', '下一題');
+      $('reviewActions').appendChild(nextBtn);
+      nextBtn.addEventListener('click', function () {
         run.index++;
         run.last = null;
         renderReview();
@@ -5862,7 +6048,11 @@ function chemistryDiagram(c, kind) {
           inp.value = Math.max(0, Math.min(8, (Number(inp.value) || 0) + Number(parts[1])));
         });
       });
-      $('reviewCheckBtn').addEventListener('click', function () {
+      /* Same reasoning as the Next button: the one control that submits the
+         answer belongs in the footer so it cannot scroll out of reach. */
+      const checkInFoot = $('reviewCheckBtn');
+      $('reviewActions').appendChild(checkInFoot);
+      checkInFoot.addEventListener('click', function () {
         const lone = Math.max(0, Number($('reviewLone').value) || 0);
         const bond = Math.max(0, Number($('reviewBond').value) || 0);
         answerReview(it, lone === it.c.pairs.lone && bond === it.c.pairs.bond, lone + ' lone · ' + bond + ' bond');
@@ -5889,16 +6079,22 @@ function chemistryDiagram(c, kind) {
     if (!run || run.last) return;
     run.answered++;
     let reward = null;
+    let clear = null;
     if (ok) {
       run.correct++;
-      reviewClear(it.c, it.kind);
+      clear = reviewClear(it.c, it.kind);
       reward = awardCorrectStep(REWARD_RULES.stepXp, REWARD_RULES.stepGold);
       SFX.correct();
+      /* A step that is on its way out but not yet out is asked again before the
+         drill can end. Without this the player reads "correct", the item stays
+         on the list, and the drill finishes anyway - which looks like the answer
+         was not counted. */
+      if (clear && !clear.cleared) run.items.push(it);
     } else {
       reviewAdd(it.c, it.kind);
       SFX.bad();
     }
-    run.last = { ok: ok, mine: mine, right: right || null, reward: reward };
+    run.last = { ok: ok, mine: mine, right: right || null, reward: reward, clear: clear };
     logEvent({ type: 'review', compound: it.c.f, kind: it.kind, correct: ok, reward: reward });
     updateCombatHUD();
     renderReview();

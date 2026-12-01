@@ -127,6 +127,25 @@
     B.applyProgress(legacy);
     out.afterLegacy = B.index.seen();
 
+    /* The panel's own claim, checked against the data the panel reads. A row
+       that says "mastered" while the state says otherwise would make the panel
+       the least trustworthy place in the game. */
+    out.panelMatchesState = (function () {
+      const rows = Array.from(document.querySelectorAll('#indexBody .indexRow'));
+      const naclRow = rows.find(r => /NaCl/.test(r.textContent));
+      const misses = [];
+      if (!naclRow) misses.push('NaCl 行不存在');
+      else {
+        const saysMastered = naclRow.classList.contains('mastered');
+        if (saysMastered !== out.naclAfterFour.mastered) misses.push('NaCl 行標記同 state 唔一致');
+        const pips = naclRow.querySelectorAll('.indexPip');
+        const on = naclRow.querySelectorAll('.indexPip.on');
+        if (pips.length !== out.naclAfterFour.total) misses.push('pip 數目唔等於步數');
+        if (on.length !== out.naclAfterFour.known) misses.push('亮起的 pip 數目唔等於已知步數');
+      }
+      return { ok: misses.length === 0, misses: misses };
+    })();
+
     out.ok = out.emptySeen === 0 && out.visitOnlySeen === 0 && out.afterCloseSeen === 0 &&
       out.naclAfterOne.known === 1 && out.naclAfterOne.mastered === false &&
       out.naclAfterFour.mastered === true && out.h2State.mastered === true &&
@@ -136,7 +155,8 @@
       out.masteredRows === 2 && out.closedOk === true &&
       out.overflowX === false && out.tiny.length === 0 &&
       out.snapshotHasIndex === true && out.afterRestore > 0 &&
-      out.restoredNaclMastered === true && out.afterLegacy === 0;
+      out.restoredNaclMastered === true && out.afterLegacy === 0 &&
+      out.panelMatchesState.ok === true;
     return out;
   } catch (e) {
     return { err: String((e && e.stack) || e) };

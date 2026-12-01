@@ -775,7 +775,29 @@ const DUEL_RULES = {
      in the tutorial already costs nothing anywhere else in the game. */
   practiceHealPct: 0,
   defeatXp: 12,
-  defeatGold: 8
+  defeatGold: 8,
+  /* Pacing. The fight is a fixed number of questions, so the only thing that can
+     carry a shape across them is how the bar reads and how the guardian answers.
+
+     `phaseAt` are the two hp ratios (as fractions of maxHp) where the guardian
+     changes stance: intact above the first, pressed between the two, staggering
+     below the second. Crossing one plays a cue and flashes the bar, which gives
+     a long chain an audible middle instead of one flat metre draining away.
+
+     The thresholds are deliberately the SAME numbers the bar already coloured
+     itself with before this change. They are named here rather than repeated in
+     two files so the cue, the label and the colour can never disagree. */
+  phaseAt: [0.67, 0.34],
+  /* There is deliberately no `finisherAt` setting here. Whether the next clean
+     strike ends the fight is arithmetic (hp <= base * cleanMul), so it is
+     computed from the same numbers the damage uses rather than configured
+     separately — a threshold that could disagree with the damage is a promise
+     the fight cannot keep. */
+  /* Damage itself is deliberately untouched by pacing: every property the
+     arithmetic test pins (clean run wins, one slip still wins, two slips lose)
+     stays exactly true. A rhythm that silently retuned the numbers would make
+     those guarantees unprovable, and the numbers are the one part of this fight
+     a player can actually reason about. */
 };
 
 /* Compound index ("圖鑑"): one entry per compound, earned by evidence rather than
@@ -817,11 +839,19 @@ const DUEL_GUARDIANS = {
 
    `maxQueue` caps one drill: ten questions is already a long sitting, and a
    queue that cannot be finished in one go reads as homework rather than as a
-   fix. `clearOnClean` means a compound leaves the list only when the whole
-   chain is answered first try - a lucky guess on the step that happened to be
-   asked is not the same as knowing the chain. */
+   fix.
+
+   `clearStreak` is how many times IN A ROW a step must be answered right
+   before it leaves the list. One correct answer is not evidence of repair: the
+   drill asks a single question with three options, so a guess clears it, and a
+   list that empties on guesses teaches nothing and loses the record of what was
+   actually broken. Two in a row is still cheap to earn while being hard to earn
+   by accident (a guess lands the pair about one time in nine). A wrong answer
+   resets the streak, which is the whole point - the counter tracks the current
+   run of correct reasoning, not a lifetime tally. */
 const REVIEW_RULES = {
   maxQueue: 8,
+  clearStreak: 2,
   /* A compound missed this many times stops being worth re-asking in the same
      drill and is flagged as "needs the recap" instead. */
   stubbornAt: 3

@@ -583,6 +583,37 @@ test('鍵結決鬥已接進答題鏈，且唔會阻礙完成任務', () => {
   must(/\.duelRecap\{/.test(css), '缺少 .duelRecap 樣式');
 });
 
+test('決鬥有節奏：階段轉換會提示，終結一擊只在真正能結束時宣告', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+
+  must(/phaseAt:\s*\[\s*0\.\d+\s*,\s*0\.\d+\s*\]/.test(dj), 'DUEL_RULES 缺少 phaseAt 兩個門檻');
+  must(/function duelPhase\(hp, maxHp\)/.test(gj), '缺少 duelPhase()');
+  must(/function duelFinisher\(\)/.test(gj), '缺少 duelFinisher()');
+  /* The stance must be derived from hp in ONE place. If the label and the bar
+     colour each recompute their own thresholds they can disagree after a
+     re-render, which is exactly the bug this replaces. */
+  const phaseReads = (gj.match(/duelPhase\(/g) || []).length;
+  must(phaseReads >= 3, `duelPhase() 只有 ${phaseReads} 處調用，血條與標籤應該共用同一個判定`);
+  must(!/d\.hp <= d\.maxHp \* 0\.34/.test(gj) && !/d\.hp <= d\.maxHp \* 0\.67/.test(gj),
+    '仲有地方自己用寫死的 0.34/0.67 判階段，會同 phaseAt 講唔同嘅話');
+  must(/SFX\.phase\(nowPhase\)/.test(gj), '階段轉換冇提示音');
+  must(/phase\(n\) \{/.test(gj), 'SFX 缺少 phase() 音色');
+  must(/duelBar\.stance/.test(css) && /@keyframes duelTurn\{/.test(css), '階段轉換冇視覺提示');
+  must(/\.duelBar\.p1 \.duelFill\{/.test(css) && /\.duelBar\.p2 \.duelFill\{/.test(css),
+    '階段冇改變血條顏色，玩家睇唔出守衛狀態變了');
+  /* The finisher must be arithmetic, not a guess. A stance-based announcement
+     promises a kill on the fourth of five questions that it cannot deliver. */
+  must(/d\.hp <= Math\.round\(d\.base \* DUEL_RULES\.cleanMul\)/.test(gj),
+    '終結判定必須用實際傷害計（hp <= base*cleanMul），唔可以只靠階段');
+  must(/const fin = !d\.defeated && duelFinisher\(\);/.test(gj),
+    '決鬥血條冇在出題時就宣告終結一擊');
+  must(/duelBar\.fin\{/.test(css) && /\.duelFin\{/.test(css), '終結一擊冇視覺標記');
+  // the finisher must be announced BEFORE answering, not only in the strike report
+  must(/fin \? \'<span class="duelFin">\'/.test(gj), '終結標記冇出現在出題時的標頭');
+});
+
 test('重練清單：答錯入清單、答對即刻清走、教學唔會污染清單', () => {
   const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
   const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
@@ -603,9 +634,27 @@ test('重練清單：答錯入清單、答對即刻清走、教學唔會污染�
   // training is a rehearsal: it must not fill the list for a new player
   must(!/reviewAdd\(dlg\.c, kind\);\s*\}\s*function finishDialog/.test(gj), '教學答錯會寫入清單');
   must(/if \(!dlg\.practice\) reviewSet/.test(gj), '教學完成會改寫清單');
-  // answering right in the drill actually removes the item
+  // answering right in the drill eventually removes the item — but only after a run
   must(/function reviewClear\(c, kind\)/.test(gj), '缺少 reviewClear()，答對都清唔走');
-  must(/reviewClear\(it\.c, it\.kind\);/.test(gj), '重練答對冇清走項目，清單會永遠唔清');
+  must(/reviewClear\(it\.c, it\.kind\)/.test(gj), '重練答對冇清走項目，清單會永遠唔清');
+  /* One correct answer must not clear a step. The drill asks one question with
+     three options, so a guess would empty the list and destroy the record of
+     what was actually broken. The step has to be right clearStreak times in a
+     row, and a wrong answer resets the run. */
+  must(/clearStreak:\s*[2-9]/.test(dj.replace(/\n\s*/g, ' ')), 'clearStreak 必須 >= 2，一次答對就清走等於用猜測洗清單');
+  must(/const need = Math\.max\(1, Number\(REVIEW_RULES\.clearStreak\) \|\| 1\);/.test(gj),
+    'reviewClear 冇讀 clearStreak，仍然一次答對就清');
+  must(/if \(run >= need\)/.test(gj), 'reviewClear 冇比較連續答對次數');
+  must(/return \{ cleared: false, streak: run, need: need \};/.test(gj),
+    'reviewClear 冇回報「仲未清、已連續幾次」，玩家會以為答對冇用');
+  must(/it\.streaks\[kind\] = 0;/.test(gj), '答錯冇重設連續答對次數，錯一次再對一次就可以清走');
+  must(/run\.items\.push\(it\);/.test(gj),
+    '未清走嘅步驟冇重新排入本次重練，玩家會見到清單仲有但練習已完');
+  must(/stillKept \? '<p class="reviewKept">'/.test(gj), '答對但未清走時冇解釋，玩家會以為答錯咗');
+  must(/\.reviewKept\{/.test(css), '缺少 .reviewKept 樣式');
+  // the streak has to survive a reload and a sign-in too
+  must(/streaks: reviewStreaks\(it\.streaks, kinds\)/.test(gj), '讀存檔時冇還原連續答對次數');
+  must(/streaks: Object\.assign\(\{\}, it\.streaks \|\| \{\}\)/.test(gj), 'snapshotProgress 冇帶連續答對次數');
   // the list must survive a reload and a sign-in
   must(/review: \(function \(\)/.test(gj), 'snapshotProgress 冇帶清單，換機就冇咗');
   must(/if \(p\.review && typeof p\.review === 'object'\)/.test(gj), 'applyProgress 冇還原清單');
@@ -684,7 +733,12 @@ test('四個區域各有課程身份、強調色同到場音色', () => {
   must(/applyZoneAccent\(k\);/.test(gj), '切換區域時冇套用強調色');
   must(/showZoneCard\(k, false\);/.test(gj), '切換區域時冇顯示區域卡');
   must(/SFX\.zone\(Z && Z\.tone\)/.test(gj), '切換區域時冇播區域音色');
-  must(/zone\(tone\) \{/.test(gj), 'SFX 缺少 zone() 音色');
+  /* The arrival cue shipped silent once already: the method was written as
+     `zone(tone)` and the parameter shadowed the tone() helper it calls, so every
+     border crossing threw and nobody heard anything. Assert the shape that works
+     (parameter named something else) and specifically reject the shadowing. */
+  must(/zone\(pair\) \{/.test(gj), 'SFX.zone() 的參數必須叫 pair；叫 tone 會遮蔽同名的 tone() helper，令音色永遠播唔出');
+  must(!/zone\(tone\) \{/.test(gj), 'SFX.zone(tone) 的參數遮蔽了 tone() helper，區域音色會拋 TypeError 而靜音');
   must(/\$\([\'"]zcKicker[\'"]\)/.test(gj), '區域卡冇寫入 zcKicker');
   must(/\$\([\'"]zcCourse[\'"]\)/.test(gj), '區域卡冇寫入課程身份');
   must(/id="zoneCard"/.test(readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8')), '模版缺少 #zoneCard');
@@ -729,6 +783,13 @@ test('圖鑑只由答對解鎖，唔會因為行過就亮，亦唔會造假進�
   must(/#indexBtn\.ready\{/.test(css), '圖鑑入口冇 ready 樣式');
   must(/\.indexRow\.mastered\{/.test(css), '圖鑑缺少 mastered 樣式');
   must(/\.indexPip\.on\{/.test(css), '圖鑑缺少已答對的 pip 樣式');
+  /* masteredAll must actually decide something. It shipped declared-but-unread,
+     with indexState() hard-coding the same rule next to it, so the flag was a
+     comment pretending to be a setting. */
+  must(/INDEX_RULES\.masteredAll === false/.test(gj), 'indexState() 冇讀 INDEX_RULES.masteredAll，旗標形同虛設');
+  must(/const wasMastered = indexState\(c\)\.mastered;/.test(gj), 'indexMark 冇偵測「剛剛打通全條鏈」');
+  must(/if \(!wasMastered && indexState\(c\)\.mastered\)/.test(gj), '打通全條鏈時冇任何回饋');
+  must(/toast\(isZh\(\) \? nm \+ ' · 全條推理鏈打通'/.test(gj), '打通全條鏈冇 toast 通知');
 });
 
 const failed = results.filter((r) => !r.ok);
