@@ -1892,6 +1892,81 @@
     syncPaused();
   }
 
+  /* ---------------- focus follows the panel ----------------
+     Twenty-odd call sites open a panel by adding `show` and nothing else, so a
+     keyboard player had to Tab from the world canvas to reach a control that was
+     already on screen, and after closing, focus sat on <body> and Tab started
+     over from the top of the document. One observer covers every panel,
+     including the ones added since, instead of twenty edits that would each have
+     to remember to do it. */
+  const PANEL_SEL = '.modal, #glossaryDrawer';
+  const PANEL_FIRST = [
+    '[data-autofocus]', '.modalFoot .primary', '.gachaActions .primary',
+    '#reviewActions .primary', 'button.primary', '.modalFoot button', 'button', 'input', 'select', 'textarea'
+  ];
+  let focusReturn = null;
+  function firstFocusable(root) {
+    for (let i = 0; i < PANEL_FIRST.length; i++) {
+      const list = root.querySelectorAll(PANEL_FIRST[i]);
+      for (let j = 0; j < list.length; j++) if (buttonUsable(list[j]) && list[j].tabIndex >= 0) return list[j];
+    }
+    return null;
+  }
+  function notePanelFocus(el, open) {
+    if (open) {
+      /* The dialog focuses its first option itself, and a dot-cross board its own
+         grid; if anything inside already holds focus, that is a better target
+         than whatever we would pick. */
+      if (el.contains(document.activeElement)) return;
+      const prev = document.activeElement;
+      /* Only the first panel remembers where focus came from: a panel opened on
+         top of another would otherwise record a control inside that one and send
+         focus back into a panel that is closing. */
+      if (!focusReturn && prev && prev !== document.body && !el.contains(prev)) focusReturn = prev;
+      const target = firstFocusable(el);
+      if (target) { try { target.focus({ preventScroll: true }); } catch (e) { } }
+    } else if (focusReturn) {
+      /* Another panel may still be open (summary → review); returning focus out
+         from under it would leave the keyboard in the world behind a modal. */
+      const stillOpen = Array.prototype.some.call(document.querySelectorAll(PANEL_SEL), function (n) {
+        return n !== el && n.classList.contains('show');
+      });
+      if (stillOpen) return;
+      const back = focusReturn;
+      focusReturn = null;
+      if (back.isConnected && back.getClientRects().length) {
+        try { back.focus({ preventScroll: true }); } catch (e) { }
+      }
+    }
+  }
+  const panelObserver = new MutationObserver(function (records) {
+    for (let i = 0; i < records.length; i++) {
+      const t = records[i].target;
+      if (t.nodeType === 1 && t.matches && t.matches(PANEL_SEL)) onPanelClassChange(t);
+    }
+  });
+  /* Only act on a real open/close edge. Plenty of code toggles other classes on
+     an already-open panel, and re-running the focus pass on those would drag
+     focus back to the first button while the player is reading the third. */
+  const panelWasOpen = new WeakMap();
+  function panelEdge(el) {
+    const open = el.classList.contains('show');
+    if (panelWasOpen.get(el) === open) return null;
+    panelWasOpen.set(el, open);
+    return open;
+  }
+  function onPanelClassChange(el) {
+    const edge = panelEdge(el);
+    if (edge === null) return;
+    notePanelFocus(el, edge);
+  }
+  function watchPanels() {
+    document.querySelectorAll(PANEL_SEL).forEach(function (el) {
+      panelWasOpen.set(el, el.classList.contains('show'));
+      panelObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+
   /* ---------------- keyboard Enter = press the on-screen main button ----------------
      Everything in this game is clickable, but a keyboard-only player should never be
      forced to reach for the mouse. Enter presses the primary button of whichever
@@ -6464,6 +6539,7 @@ function chemistryDiagram(c, kind) {
     applyZoneAccent(WORLD.zoneNow);
     initBigMap();
     initCombat();
+    watchPanels();
     // shop tabs
     document.querySelectorAll('#shopTabs .shopTab').forEach(b => b.addEventListener('click', () => {
       shopTab = b.dataset.tab; renderShop();

@@ -893,6 +893,34 @@ test('重練可以用鍵盤作答，同教學教嘅操作一致', () => {
   must(/opts\[reviewKeyIndex\]\.focus\(\{ preventScroll: true \}\)/.test(gj),
     '重練嘅高亮冇真正 focus，瀏覽器嘅 Enter 唔會啟動它');
 });
+/* Every panel opened by adding a class, but nothing moved focus into it, so a
+   keyboard player tabbed from the world canvas through an invisible prefix of
+   the document to reach a control already on screen. */
+test('打開面板會把焦點移入，關閉會還原', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function firstFocusable\(root\)/.test(gj), '冇「面板第一個可用控件」嘅函數');
+  must(/new MutationObserver\(/.test(gj), '冇監察面板開關，焦點唔會跟住面板走');
+  must(/watchPanels\(\);/.test(gj), 'boot 冇啟動面板焦點監察');
+  must(/const PANEL_SEL = '\.modal, #glossaryDrawer';/.test(gj),
+    '焦點監察冇涵蓋全部面板（.modal 與詞彙抽屜）');
+  must(/if \(el\.contains\(document\.activeElement\)\) return;/.test(gj),
+    '通用焦點邏輯會蓋過對話框自己嘅首選項聚焦');
+  must(/if \(!focusReturn && prev && prev !== document\.body/.test(gj),
+    '嵌套面板會互相覆蓋「返回焦點」，關閉後會跳去錯嘅位置');
+  must(/const stillOpen = Array\.prototype\.some\.call\(document\.querySelectorAll\(PANEL_SEL\)/.test(gj),
+    '關閉一層面板時冇檢查仍有其他面板開住，焦點會漏到背後嘅世界');
+  must(/if \(panelWasOpen\.get\(el\) === open\) return null;/.test(gj),
+    '焦點監察冇判斷真正的開關邊緣，會不停搶走玩家嘅焦點');
+});
+/* Several world labels were written with the wrong character, and a label is the
+   only thing identifying a node on the map. 寐 (sleep) is not 箱 (chest). */
+test('世界地標嘅中文名冇用錯字', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const bad = ['寐', '鏁', '坳埚', '鉅窖', '鉅溴井', '鋁祠', '幹冰'];
+  const found = bad.filter((c) => dj.indexOf(c) >= 0);
+  must(found.length === 0, '地標中文名有錯字：' + found.join('、'));
+  must(/zh:'乾冰箱'/.test(dj), '乾冰被寫成錯字');
+});
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
