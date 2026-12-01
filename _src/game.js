@@ -6322,6 +6322,11 @@ function chemistryDiagram(c, kind) {
     if (k === 'escape') {
       if (CLOUD.isOpen()) { CLOUD.close(); return; }
       if (coachOn) { coachEnd(); return; }
+      /* The two panels added last were missing from this chain entirely: Escape
+         fell through every branch, did nothing, and left the world paused behind
+         a modal the player could only dismiss by finding the button. */
+      if (reviewOpen) { closeReview(); return; }
+      if (indexOpen) { closeIndex(); return; }
       if (wpOpen) { closeWpList(); return; }
       if (beaconOpen) { closeBeacon(); return; }
       if (gachaOpen) { closeGacha(); return; }

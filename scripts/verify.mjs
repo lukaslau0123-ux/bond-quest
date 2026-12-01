@@ -847,6 +847,35 @@ test('四項改造嘅一致性：回顧、路標、單項重練、總結', () =>
   must(!/Clear one and it leaves the list for good/.test(gj),
     '重練說明仍然講「清一次就永遠離開」，但實際要連續答對兩次');
 });
+/* Landscape phones are the one shape the whole rewrite missed: 740-930 px wide
+   clears the 620 px breakpoint, so they inherited the desktop rules, while
+   360-430 px of height left the banner 283 px tall over a 204 px thumb cluster
+   (measured 115 px overlap at 844x390). Guard the band that fixes it. */
+test('橫向手機有專用讓位規則，唔會用桌面規則硬塞', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\r/g, '');
+  must(/@media \(min-width:621px\) and \(max-height:520px\)\{/.test(css),
+    '冇橫向手機專用斷點，740-930px 寬 × 360-430px 高會沿用桌面規則');
+  const band = css.slice(css.indexOf('@media (min-width:621px) and (max-height:520px){'));
+  must(/body\.is-touch\.tut-active #bigHint\.bh\{[^}]*left:14px/.test(band.replace(/\n\s*/g, '')),
+    '橫向手機 banner 冇靠左定位，置中會撞到右手按鈕簇');
+  must(/body\.is-touch\.tut-active #bigHint\.bh\.show\{transform:translateY\(0\);animation:none\}/.test(band),
+    'bhFloat 動畫會把 translateX(-50%) 加回去，抵銷靠左定位');
+  must(/body\.is-touch\.tut-active #bigHint \.bhChem\{display:none\}/.test(band),
+    '橫向手機仍然顯示化學句，banner 會高到壓住按鈕簇');
+  must(/body\.is-touch\.tut-active #minimap\{display:none\}/.test(band),
+    '橫向手機仍然顯示小地圖，banner 與它爭同一條帶');
+  must(/#zoneCard\{[^}]*left:14px/.test(band),
+    '區域卡喺橫向手機仍然置中，會撞到按鈕簇');
+});
+/* Escape handled every old panel but neither of the two added last, so the key
+   did nothing and left the world paused behind a modal. */
+test('Escape 可以關閉所有面板，包括最後新增的兩個', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/if \(reviewOpen\) \{ closeReview\(\); return; \}/.test(gj),
+    'Escape 唔會關閉重練面板，玩家只可以用滑鼠撳關閉');
+  must(/if \(indexOpen\) \{ closeIndex\(\); return; \}/.test(gj),
+    'Escape 唔會關閉圖鑑面板，玩家只可以用滑鼠撳關閉');
+});
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
