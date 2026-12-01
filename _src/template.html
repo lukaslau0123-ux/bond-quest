@@ -110,6 +110,11 @@
       </div>
       <div class="qpBar"><i id="qpBarFill" style="width:0%"></i></div>
       <div class="qpStep" id="qpStep"></div>
+      <!-- Walking to nine glowing stations was most of a beginner's first ten
+           minutes, so the objective card can now carry them there instead of
+           describing a heading and a distance. -->
+      <button class="qpGo" id="qpGoBtn" title="Teleport to the current objective">Take me there <kbd>G</kbd></button>
+      <div class="qpEta" id="qpEta"></div>
     </div>
 
     <button class="qpToggle" id="qpToggle">Quest list <span id="qpCaret">▾</span></button>
@@ -473,6 +478,23 @@
   </div>
 </div>
 
+
+<div id="lessonWrapModal" class="modal">
+  <div class="modalCard lwCard">
+    <div class="kicker" id="lwKicker">Lesson complete · 3 of 3</div>
+    <h2 class="helpTitle" id="lwTitle">That is the whole lesson</h2>
+    <div class="modalBody">
+      <div id="lwClock" class="lwClock"></div>
+      <div id="lwLearned" class="lwBlock"></div>
+      <div id="lwWeak" class="lwBlock"></div>
+      <div id="lwNext" class="lwBlock"></div>
+    </div>
+    <div class="modalFoot">
+      <button class="ghost" id="lwMoreBtn">Keep reading</button>
+      <button class="primary" id="lwGoBtn">Next stop</button>
+    </div>
+  </div>
+</div>
 
 <div id="guildModal" class="modal">
   <div class="modalCard">

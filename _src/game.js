@@ -553,7 +553,10 @@
      giant structure. */
   function indexSteps(c) {
     if (!c) return [];
-    const kinds = dialogKinds(c).slice();
+    /* Same chain the dialog now walks: the hands-on core first, then the bonus
+       questions, then the structure check. Indexing the old chain would have
+       marked a compound "mastered" off steps the player never reaches. */
+    const kinds = dialogChain(c).slice();
     if (structureKind(c) && kinds.indexOf('structure') < 0) kinds.push('structure');
     return kinds;
   }
@@ -848,6 +851,14 @@
      the chemistry sits under a hairline, in a cooler colour. */
   function tutShow(step) {
     tutStep = step;
+    /* The objective card's "Take me there" is supposed to be dead while a
+       training step is running, because steps 1-3 teach walking and turning.
+       goBlockedReason() reads tutStep correctly, but it was only consulted when
+       the card next re-rendered - and the card re-renders on the HUD's slow
+       tick, so for up to a second after the step started the button was still
+       live and a click skipped the lesson. Pushing the state here closes that
+       window at the moment the step actually changes. */
+    refreshQuestGo();
     const bh = $('bigHint'); if (!bh) return;
     const touch = WORLD.isTouchMode();
     const S = {
@@ -1021,8 +1032,10 @@
       '收集晶體，解鎖一個化學詞彙。');
     const c = COMP[t.compound];
     if (!c) return bi('Talk to them — classify the compound.', '同佢傾偈 — 幫呢個化合物分類。');
-    return bi('Talk to them: classify ' + c.f + ' in ' + dialogKinds(c).length + ' questions.',
-      '同佢傾偈：用 ' + dialogKinds(c).length + ' 條問題幫 ' + c.f + ' 分類。');
+    /* The promise is what the player must answer to finish, which is the core -
+       bonus questions are optional and must not inflate the count. */
+    return bi('Talk to them: two hands-on steps finish ' + c.f + ' — count the pairs, then draw the bond.',
+      '同佢傾偈：兩步就完成 ' + c.f + ' —— 數電子對，然後畫鍵。');
   }
 
   /* force = the player explicitly asked for the lesson (Help > Replay the
@@ -1073,6 +1086,7 @@
        navigational aids, and stay up long enough to be read. */
     tutCelebrate = performance.now() + 10000;
     tutMarkDone();
+    refreshQuestGo();
   }
   /* The way out. Reaching the lesson by accident must never trap the player:
      one click (or Escape) ends it and returns them to free play, and the
@@ -1087,6 +1101,7 @@
         '已關閉新手教學。按 <b>Esc</b> 自由行動；想再看就到 Help &rsaquo; Replay the tutorial。'), 4200);
     }
     logEvent({ type: 'tutorial-skip' });
+    refreshQuestGo();
     refreshPrompt();
   }
   function formatTrialTime(sec) {
@@ -1695,7 +1710,62 @@
         $('qpStep').textContent = 'Follow the white arrow ' + bearingText(dx, dz) + ' for ' + Math.round(dist) + ' m, or press M for the big map.';
       }
     }
+    syncQuestGo(t);
     renderQuestList(t);
+  }
+
+  /* "Take me there" exists because of a measured beginner cost: the lesson is
+     meant to fit in six to ten minutes, and walking to nine stations ate most
+     of it. Pressing it puts the player 5.8 m from the tracked objective, already
+     facing it, so E is one step away.
+
+     It is deliberately OFF while a training step is running: steps 1-3 teach
+     walking, turning and arriving, and teleporting through them would skip the
+     only part of the lesson that needs the player's body. */
+  let qpGoSig = '';
+  function goBlockedReason(t) {
+    if (!t) return bi('No objective left', '已沒有目標');
+    if (state !== STATE.WORLD || paused) return bi('Close this window first', '先關掉這個視窗');
+    if (tutStep >= 1 && tutStep <= 5) return bi('Finish this training step first', '先完成這一步教學');
+    const lock = isLockedNode(t);
+    if (lock.locked) return bi('Locked until ' + lock.need + ' correct answers', '要答對 ' + lock.need + ' 題才解鎖');
+    return '';
+  }
+  /* The time budget, stated in the same units as the lesson: three compounds at
+     about two minutes each is the six-to-ten-minute goal, and the remaining six
+     stops are extra practice rather than a longer obligation. */
+  function etaText() {
+    const done = mainDone();
+    const mins = Math.max(1, Math.floor(activeTime / 60));
+    if (done >= 3) {
+      return bi('Lesson done in ' + mins + ' min · ' + (MAIN_TOTAL - done) + ' stops left for extra practice',
+        '已在 ' + mins + ' 分鐘內完成課程 · 仲有 ' + (MAIN_TOTAL - done) + ' 站可加深');
+    }
+    return bi('Lesson ' + done + ' of 3 compounds · about 2 min each · ~' + Math.max(1, (3 - done) * 2) + ' min to go',
+      '課程 ' + done + ' / 3 個化合物 · 每個約 2 分鐘 · 仲有大約 ' + Math.max(1, (3 - done) * 2) + ' 分鐘');
+  }
+  function syncQuestGo(t) {
+    const why = goBlockedReason(t);
+    const eta = etaText();
+    const sig = (why ? '0' : '1') + '|' + why + '|' + eta;
+    if (sig === qpGoSig) return;
+    qpGoSig = sig;
+    const b = $('qpGoBtn');
+    if (b) {
+      b.disabled = !!why;
+      b.title = why || bi('Teleport to the current objective', '傳送到目標');
+      b.innerHTML = bi('Take me there', '帶我去') + ' <kbd>G</kbd>';
+    }
+    const e = $('qpEta');
+    if (e) e.textContent = eta;
+  }
+  /* Push the "Take me there" state now, instead of waiting for the next HUD tick.
+     Anything that changes a reason the ride is refused (a tutorial step starting
+     or ending, a panel opening, a lock unlocking) calls this so the button can
+     never be live for a moment after its reason appeared. */
+  function refreshQuestGo() {
+    if (!started) return;
+    syncQuestGo(trackedNode());
   }
 
   function updateHUD() {
@@ -2420,14 +2490,14 @@
     hideChapter();
     releasePointerForModal();
     const c = COMP[node.compound];
-    const kinds = dialogKinds(c);
-    /* The structure step used to be hard-wired to node n9 (BF₃ vs diamond).
-       Requirement (g) of the brief asks the student to separate a giant ionic
-       lattice, a giant covalent structure and a metallic lattice from simple
-       molecules, so every compound that has a structure kind gets the step -
-       and structureKind() now derives it from the bond type for the compounds
-       that never carried an explicit tag. */
-    if (structureKind(c) && kinds.indexOf('structure') < 0) kinds.push('structure');
+    /* The chain opens on the two hands-on steps (count, then name the bond).
+       Everything the player used to be asked before touching an electron - the
+       element cards, the electron-behaviour question, the pair count, the
+       structure question - is still reachable, but only as a bonus round the
+       player opts into once the core is done. */
+    const kinds = dialogCore(c);
+    const bonus = dialogKinds(c).filter(k => kinds.indexOf(k) < 0);
+    if (structureKind(c) && bonus.indexOf('structure') < 0) bonus.push('structure');
     /* Genshin-style safe practice: the training question is a rehearsal, so a wrong
        pick costs nothing - no streak break, no score loss. Without this the very
        first question a new player ever sees punishes them for exploring, which is
@@ -2436,7 +2506,7 @@
        tutorial to step 5 in the same call. */
     const trainingRun = (tutStep === 4 || tutStep === 5);
     dlg = { node, c, step: 0, picks: [], hintUsed: false, wrongSteps: 0, lastAnswer: null, kinds,
-      practice: trainingRun };
+      bonus, bonusOpen: false, coreLen: kinds.length, practice: trainingRun };
     /* The duel opens with the dialog and dies with it. Nothing is persisted:
        a re-opening is a fresh guardian, which is what "the lattice re-forms"
        means in the fiction and what keeps the mechanic from grinding. */
@@ -2470,11 +2540,66 @@
      question. Ionic and metallic compounds stay at three questions. */
   function dialogKinds(c) {
     const kinds = ['comp', 'ebeh', 'bond'];
-    /* Counting pairs only makes sense for a simple molecule. Diamond, graphite and
-       C60 are giant covalent structures, so they keep the three-question flow. */
+    /* Counting pairs makes sense wherever the count is a property of one named
+       particle: the negative ion in an ionic compound, the central atom in a
+       simple molecule. Diamond, graphite and C60 are giant covalent networks, so
+       their "pairs around an atom" is not a fixed number and they keep the
+       three-question flow; the structure question carries their hands-on part. */
     const GIANT = { diamond: 1, graphite: 1, c60: 1 };
-    if (c.pairs && c.bond === 2 && !GIANT[c.id]) kinds.push('pairs');
+    if (pairsFor(c) && !GIANT[c.id] && c.bond !== 3) kinds.push('pairs');
     return kinds;
+  }
+
+  /* Every compound used to open on the same four or five questions, which pressed
+     five separate dimensions — element types, electron behaviour, bond name, pair
+     count, structure — on a player who had not drawn a single electron yet. The
+     chain now opens on the two HANDS-ON steps (count the outer electrons, then
+     say what the picture shows) and everything else is a bonus round the player
+     chooses to enter. */
+  /* A trap carries the step NUMBER of the original five-question chain (1 comp,
+     2 ebeh, 3 bond, 4 pairs). Steps are no longer walked in that order - the
+     hands-on pair count now opens the chain and the element question is a bonus -
+     so matching on `dlg.step + 1` would have fired the wrong misconception or none
+     at all. Traps are matched on the KIND they belong to instead, and this is the
+     one map from kind back to the stored number. */
+  const KIND_STEP = { comp: 1, ebeh: 2, bond: 3, pairs: 4 };
+  function kindStepNo(kind) { return KIND_STEP[kind] || 0; }
+  function dialogCore(c) {
+    const core = [];
+    if (pairsFor(c)) core.push('pairs');
+    /* Metals have no separate counting step in this table, so their second
+       hands-on step is the bond itself: say what holds the lattice together. */
+    core.push('bond');
+    return core;
+  }
+  function dialogChain(c) {
+    const core = dialogCore(c);
+    return core.concat(dialogKinds(c).filter(k => core.indexOf(k) < 0));
+  }
+
+  /* The pair count lives in the data for 24 compounds only. Deriving it from the
+     molecule table and from the ion list means the hands-on counting step exists
+     for every compound the game can open, instead of silently skipping four
+     fifths of them. */
+  function pairsFor(c) {
+    if (c.pairs) return c.pairs;
+    const m = MOLECULES[c.id];
+    if (m) {
+      const outer = OUTER_SHELL[m.centre];
+      if (outer === undefined) return null;
+      const bond = m.links.reduce((s, q) => s + q.pairs, 0);
+      return { sym: m.centre, lone: Math.max(0, Math.floor((outer - bond) / 2)), bond: bond };
+    }
+    if (c.ions && c.ions.length) {
+      for (let i = 0; i < c.ions.length; i++) {
+        const sym = c.ions[i][0], ch = c.ions[i][1];
+        if (ch >= 0) continue;
+        const outer = OUTER_SHELL[sym];
+        if (outer === undefined) return null;
+        return { sym: sym, lone: Math.floor((outer + Math.abs(ch)) / 2), bond: 0 };
+      }
+    }
+    return null;
   }
 
   
@@ -2603,7 +2728,7 @@ function chemistryDiagram(c, kind) {
         ? bi('One element only: every particle is the same kind of atom.', '只有一種元素：每粒粒子都是同一種原子。')
         : bi('Identify the particles before choosing a bond.', '先認清粒子，再判斷化學鍵。');
     } else if (kind === 'pairs') {
-      const p = c.pairs || { sym: '?', lone: 0, bond: 0 };
+      const p = pairsFor(c) || { sym: '?', lone: 0, bond: 0 };
       const spec = MOLECULES[c.id];
       const centre = spec ? spec.centre : p.sym;
       const links = spec ? spec.links : [{ sym: p.sym, pairs: Math.max(1, p.bond || 1) }];
@@ -2644,14 +2769,21 @@ function chemistryDiagram(c, kind) {
   }
 
   function questionShell(c, kind, content) {
-    const total = dlg.kinds.length;
+    /* The core has two questions; the bonus round is however many extras this
+       compound carries. Showing "STEP 3 / 2" during a bonus question would be a
+       lie, so the label says which round the player is in. */
+    const core = dlg.coreLen || dlg.kinds.length;
+    const bonus = kind && dlg.step >= core;
     const objective = { comp: 'LOOK · Identify the elements', ebeh: 'TRACE · Follow the outer electrons', bond: 'CONCLUDE · Name the attraction', pairs: 'COUNT · Account for electron pairs', structure: 'COMPARE · Molecule or giant structure?' }[kind];
+    const label = bonus
+      ? bi('BONUS ' + (dlg.step - core + 1) + ' / ' + Math.max(1, dlg.kinds.length - core), '加分題 ' + (dlg.step - core + 1) + ' / ' + Math.max(1, dlg.kinds.length - core))
+      : bi('STEP ' + (dlg.step + 1) + ' / ' + Math.min(core, 2), '第 ' + (dlg.step + 1) + ' / ' + Math.min(core, 2) + ' 步');
     /* The duel bar goes above the step line, not inside the question: it belongs
        to the whole encounter, and it has to stay put while the question under it
        changes. Every branch of renderDialogStep goes through here, so this is the
        one place that can guarantee the bar exists on all five step kinds. */
     return duelMarkup() +
-      '<div class="lessonObjective"><span>STEP ' + (dlg.step + 1) + ' / ' + total + '</span><b>' + objective + '</b></div>' +
+      '<div class="lessonObjective ' + (bonus ? 'isBonus' : '') + '"><span>' + label + '</span><b>' + objective + '</b></div>' +
       '<div class="chemLessonGrid">' + chemistryDiagram(c, kind) + '<section class="chemQuestion">' + content + '</section></div>';
   }
 
@@ -2664,7 +2796,16 @@ function chemistryDiagram(c, kind) {
      mutable value, and the bar, the numbers and the strike text all read it. */
   function duelBegin(c, node) {
     const g = DUEL_GUARDIANS[c.bond] || DUEL_GUARDIANS[1];
-    const steps = dlg.kinds.length;
+    /* The health bar is split across the questions the player MUST answer - the
+       two-step core - not across the bonus round they may never open. Sizing it
+       to the whole chain would leave a clean run unable to finish the guardian
+       when the player stops after the core.
+
+       Two questions is also the shortest honest fight: at that length a clean
+       run (2 x 60) breaks 100 hp, while one slip lets it re-form and the run
+       ends with it staggering. That asymmetry is the point - a replay is one
+       click away and the recap says plainly which link broke. */
+    const steps = Math.max(2, dlg.coreLen || dlg.kinds.length);
     const base = Math.ceil(DUEL_RULES.maxHp / steps);
     dlg.duel = {
       id: g.id, family: g.family, name: g.name, zh: g.zh, line: g.line, lineZh: g.lineZh,
@@ -2821,6 +2962,63 @@ function chemistryDiagram(c, kind) {
     return '<div class="duelStrike ' + cls + '">' + bits.join('') + '</div>';
   }
 
+  /* One footer for both answer screens. The core chain ends with a choice the
+     player could not make before: stop, or take the bonus questions this compound
+     carries. Finishing the core never forces the bonus round, which is the whole
+     point of separating them. */
+  function dialogFoot(ok, kinds) {
+    const foot = $('dialogActions');
+    foot.replaceChildren();
+    $('dialogHintBtn').style.display = 'none';
+    if (!ok) {
+      const retry = document.createElement('button');
+      retry.className = 'ghost';
+      retry.textContent = bi('Try again', '再試一次');
+      retry.addEventListener('click', () => {
+        renderDialogStep();
+        if ($('pairLone')) { try { $('pairLone').focus({ preventScroll: true }); } catch (e) { } }
+        else { const o = $('dlgOpts') && $('dlgOpts').querySelector('button'); if (o) o.focus(); }
+      });
+      foot.appendChild(retry);
+    }
+    const hasNext = dlg.step < dlg.kinds.length - 1;
+    const atCoreEnd = !hasNext && !dlg.bonusOpen && dlg.bonus && dlg.bonus.length > 0;
+    if (atCoreEnd) {
+      const go = document.createElement('button');
+      go.className = 'ghost';
+      go.id = 'bonusGoBtn';
+      go.textContent = bi('Bonus round (+' + dlg.bonus.length + ')', '加分題（+' + dlg.bonus.length + '）');
+      go.addEventListener('click', openBonusRound);
+      foot.appendChild(go);
+    }
+    const nb = document.createElement('button');
+    nb.className = 'primary';
+    nb.style.width = 'auto';
+    nb.id = 'dialogGoBtn';
+    nb.textContent = hasNext ? bi('Next question', '下一題')
+      : atCoreEnd ? bi('Finish challenge', '完成挑戰')
+        : dlg.bonusOpen ? bi('Finish challenge', '完成挑戰') : bi('Finish challenge', '完成挑戰');
+    nb.addEventListener('click', () => {
+      if (hasNext) { dlg.step++; dlg.tries = 0; renderDialogStep(); }
+      else finishDialog();
+    });
+    foot.appendChild(nb);
+    nb.focus({ preventScroll: true });
+  }
+
+  /* The bonus questions are the same kinds the old chain forced on everyone. They
+     keep the same renderer but append to the live chain, so the player can stop
+     after any of them without the core ever having been blocked on one. */
+  function openBonusRound() {
+    if (!dlg || !dlg.bonus || !dlg.bonus.length) return;
+    dlg.kinds = dlg.kinds.concat(dlg.bonus);
+    dlg.bonusOpen = true;
+    dlg.bonus = [];
+    dlg.step++;
+    dlg.tries = 0;
+    renderDialogStep();
+  }
+
   function renderDialogStep() {
     const _dc = document.querySelector('#dialogModal .modalCard');
     if (_dc) _dc.classList.remove('recapMode');
@@ -2832,7 +3030,7 @@ function chemistryDiagram(c, kind) {
     const structure = kind === 'structure';
     const pairsStep = kind === 'pairs';
     const total = kinds.length;
-    const sym = (c.pairs && c.pairs.sym) || '';
+    const sym = ((pairsFor(c) || {}).sym) || '';
     const sq = kind === 'structure' ? structureQuestion(c) : null;
     const stepLabel = isZh() ? ({
       comp: c.f + ' 含有哪類元素？',
@@ -2850,7 +3048,7 @@ function chemistryDiagram(c, kind) {
 
     const opts = structure ? (sq ? sq.opts.slice() : []) : pairsStep ? [] : sets[{ comp: 0, ebeh: 1, bond: 2 }[kind]].slice();
     const expected = structure ? (sq ? sq.expected : null) : pairsStep ? null : { comp: c.comp, ebeh: c.ebeh, bond: c.bond }[kind];
-    if (!pairsStep && c.trap && c.trap.step === dlg.step + 1) {
+    if (!pairsStep && c.trap && c.trap.step === kindStepNo(kind)) {
       opts.push({ v: -1, en: c.trap.en, zh: c.trap.zh, trap: true });
     }
     if (dlg.shuffleSeed === undefined) dlg.shuffleSeed = Math.floor(Math.random() * 999);
@@ -3167,30 +3365,7 @@ function chemistryDiagram(c, kind) {
     });
     logEvent({ type: 'classify', compound: c.f, step: dlg.step + 1, kind, chosen: v, correct: ok, hintUsed: dlg.hintUsed });
 
-    const foot = $('dialogActions');
-    foot.replaceChildren();
-    $('dialogHintBtn').style.display = 'none';
-    if (!ok) {
-      const retry = document.createElement('button');
-      retry.className = 'ghost';
-      retry.textContent = bi('Try again', '再試一次');
-      retry.addEventListener('click', () => {
-        renderDialogStep();
-        $('dlgOpts').querySelector('button').focus();
-      });
-      foot.appendChild(retry);
-    }
-    const nb = document.createElement('button');
-    nb.className = 'primary';
-    nb.style.width = 'auto';
-    const hasNext = dlg.step < dlg.kinds.length - 1;
-    nb.textContent = hasNext ? bi('Next question', '下一題') : bi('Finish challenge', '完成挑戰');
-    nb.addEventListener('click', () => {
-      if (hasNext) { dlg.step++; dlg.tries = 0; renderDialogStep(); }
-      else finishDialog();
-    });
-    foot.appendChild(nb);
-    nb.focus({ preventScroll: true });
+    dialogFoot(ok, dlg.kinds);
   }
 
   /* Outer-shell electron counts (period 2 and 3 main-group atoms only, which is
@@ -3204,7 +3379,7 @@ function chemistryDiagram(c, kind) {
      lone pair plus 2 per bond pair. Both numbers are stated so the player can see
      the octet check as well as the accounting. */
   function pairsExplanation(c) {
-    const p = c.pairs || { sym: '', lone: 0, bond: 0 };
+    const p = pairsFor(c) || { sym: '', lone: 0, bond: 0 };
     const around = p.lone * 2 + p.bond * 2;
     const name = p.sym;
     const outer = OUTER_SHELL[name] === undefined ? null : OUTER_SHELL[name];
@@ -3229,7 +3404,7 @@ function chemistryDiagram(c, kind) {
   }
 
   function checkPairs(c, kinds, total) {
-    const p = c.pairs;
+    const p = pairsFor(c) || { sym: '', lone: 0, bond: 0 };
     const gotLone = Number(($('pairLone') || {}).value);
     const gotBond = Number(($('pairBond') || {}).value);
     if (!isFinite(gotLone) || !isFinite(gotBond) || ($('pairLone').value === '') || ($('pairBond').value === '')) {
@@ -3238,19 +3413,23 @@ function chemistryDiagram(c, kind) {
     }
     const ok = gotLone === p.lone && gotBond === p.bond;
     const ex = pairsExplanation(c);
-    const correctOption = { en: p.lone + ' lone pair(s) · ' + p.bond + ' bond pair(s)', zh: p.lone + ' 對 lone pair(s) · ' + p.bond + ' 對 bond pair(s)' };
+    const correctOption = { en: p.lone + ' lone pair(s) · ' + p.bond + ' bond pair(s)  (= ' + (p.lone * 2) + ' + ' + (p.bond * 2) + ' electrons)', zh: p.lone + ' 對 lone pair(s) · ' + p.bond + ' 對 bond pair(s)（＝ ' + (p.lone * 2) + ' + ' + (p.bond * 2) + ' 粒電子）' };
     const chosenOpt = { en: gotLone + ' lone pair(s) · ' + gotBond + ' bond pair(s)', zh: gotLone + ' 對 lone pair(s) · ' + gotBond + ' 對 bond pair(s)' };
     let why;
     /* A counting distractor names the exact wrong pair of numbers a player is
        most likely to enter, so the feedback can explain that specific slip
        instead of the general recipe. Matched on both numbers so any other
        wrong answer still falls through to the targeted branches below. */
-    const trap = (c.trap && c.trap.step === dlg.step + 1 && c.trap.lone !== undefined &&
+    const trap = (c.trap && c.trap.step === 4 && c.trap.lone !== undefined &&
       gotLone === c.trap.lone && gotBond === c.trap.bond) ? c.trap : null;
     if (ok) why = ex;
     else if (trap) why = trap.why;
-    else if (gotLone === p.lone) why = { en: 'The lone pairs are right, but re-count the shared pairs: every bond is one shared pair, and each shared pair counts once.', zh: 'Lone pairs 對了，但要重數共用電子對：每條 bond 就是 one shared pair，只計一次。' };
-    else if (gotBond === p.bond) why = { en: 'The bond pairs are right, but the lone pairs are not: a lone pair is a pair that is NOT shared — it stays on ' + p.sym + ' only.', zh: 'Bond pairs 對了，但 lone pairs 不對：lone pair 是沒有共用的電子對，只留在 ' + p.sym + ' 上。' };
+    /* The two near-miss branches used to say "re-count the other one" without
+       saying which pair. Naming the difference - how many electrons, and whether
+       that pair is really shared or really lone - is what turns the mark into a
+       correction rather than a second guess. */
+    else if (gotLone === p.lone) why = { en: 'Your ' + gotLone + ' lone pair(s) (' + (gotLone * 2) + ' electrons) are right. The shared pairs are off by ' + Math.abs(gotBond - p.bond) + ': every bond in ' + p.sym + ' is ONE shared pair however many dots you see, and each shared pair counts once, so the answer is ' + p.bond + ', not ' + gotBond + '.', zh: '你數的 ' + gotLone + ' 對 lone pair（' + (gotLone * 2) + ' 粒電子）是對的。共用電子對相差 ' + Math.abs(gotBond - p.bond) + ' 對：' + p.sym + ' 每一條 bond 就是 one shared pair（不論你見到幾多粒點），而每對只計一次，所以應該是 ' + p.bond + ' 對，不是 ' + gotBond + ' 對。' };
+    else if (gotBond === p.bond) why = { en: 'Your ' + gotBond + ' bond pair(s) are right. The lone pairs are off by ' + Math.abs(gotLone - p.lone) + ': the ' + Math.abs(gotLone - p.lone) + ' pair(s) you counted as lone are actually shared with the other atom, so they belong to the bond pair count, not to ' + p.sym + ' alone. Leave ' + p.lone + ' lone pair(s) = ' + (p.lone * 2) + ' electrons on ' + p.sym + '.', zh: '你數的 ' + gotBond + ' 對 bond pair 是對的。Lone pair 相差 ' + Math.abs(gotLone - p.lone) + ' 對：你當成 lone 的那 ' + Math.abs(gotLone - p.lone) + ' 對其實與另一粒原子共用，屬於 bond pair，不是只留在 ' + p.sym + ' 上。留在 ' + p.sym + ' 的應該只有 ' + p.lone + ' 對，即 ' + (p.lone * 2) + ' 粒電子。' };
     else why = { en: 'Count the outer electrons on ' + p.sym + ', then split them: pairs that are shared are bond pairs, the rest are lone pairs. Total must be ' + (p.lone * 2 + p.bond * 2) + '.', zh: '先數 ' + p.sym + ' 的外層電子，再分開：有共用的就是 bond pair，其餘是 lone pair。總數必須是 ' + (p.lone * 2 + p.bond * 2) + '。' };
     const opts = [];
     if (ok) {
@@ -3276,27 +3455,7 @@ function chemistryDiagram(c, kind) {
     attempts.push({ type: 'pairs', compound: c.f, step: dlg.step + 1, chosen: gotLone * 10 + gotBond, correct: ok, hintUsed: dlg.hintUsed, attempt: dlg.tries });
     logEvent({ type: 'pairs', compound: c.f, lone: gotLone, bond: gotBond, correct: ok });
 
-    const foot = $('dialogActions');
-    foot.replaceChildren();
-    $('dialogHintBtn').style.display = 'none';
-    if (!ok) {
-      const retry = document.createElement('button');
-      retry.className = 'ghost';
-      retry.textContent = bi('Try again', '再試一次');
-      retry.addEventListener('click', () => { renderDialogStep(); });
-      foot.appendChild(retry);
-    }
-    const nb = document.createElement('button');
-    nb.className = 'primary';
-    nb.style.width = 'auto';
-    const hasNext = dlg.step < kinds.length - 1;
-    nb.textContent = hasNext ? bi('Next question', '下一題') : bi('Finish challenge', '完成挑戰');
-    nb.addEventListener('click', () => {
-      if (hasNext) { dlg.step++; dlg.tries = 0; renderDialogStep(); }
-      else finishDialog();
-    });
-    foot.appendChild(nb);
-    nb.focus({ preventScroll: true });
+    dialogFoot(ok, kinds);
   }
 
   function renderDialogFeedback() {
@@ -3574,14 +3733,15 @@ function chemistryDiagram(c, kind) {
         '<div class="duelRecapFoot"><span>' + duel.hp + ' / ' + duel.maxHp + '</span><span class="duelLine">' + line + '</span></div>' +
         '<p class="duelWhy">' + why + '</p></div>';
     })() : '';
-    const pairRecap = dlg.kinds.includes('pairs') && c.pairs ? '<div class="recapStep"><i>4</i><div><b>' + c.pairs.lone + ' lone pair(s) · ' + c.pairs.bond + ' bond pair(s)</b><p>' + textOf(pairsExplanation(c)) + '</p></div></div>' : '';
+    const _pp = pairsFor(c);
+    const pairRecap = dlg.kinds.includes('pairs') && _pp ? '<div class="recapStep"><i>4</i><div><b>' + _pp.lone + ' lone pair(s) · ' + _pp.bond + ' bond pair(s)</b><p>' + textOf(pairsExplanation(c)) + '</p></div></div>' : '';
     $('dialogBody').innerHTML =
       '<div class="challengeComplete' + (perfect ? ' perfect' : '') + '"><span>' + (perfect ? '★ PERFECT BOND' : '✓ CHALLENGE COMPLETE') + '</span><h2>' + c.f + ' = ' + bondName + '</h2><p>' + bi('Here is your full reasoning chain:', '你已完成以下完整推理：') + '</p></div>' +
       duelRecap +
       (dlg.story && !wasDone ? '<div class="recapStory"><span>' + bi('STORY', '劇情') + ' · ' + dlg.story.client + '</span><p>' + dlg.story.done + '</p><b>✦ ' + dlg.story.reward + '</b></div>' : '') +
       '<div class="recapHead"><span>✓ WHAT YOU LEARNED</span><p>' +
-        bi('Four steps, one chain. This is the answer you can reuse on any compound you meet — including ones you have never seen.',
-           '四個步驟一條推理鏈。以後遇到任何化合物（包括未見過的）都可以重用。') +
+        bi('Four steps, one chain — numbered in the order to write on your poster. The play order differs: you draw the bond and count the pairs first, then take the element and electron questions as the bonus round.',
+           '四個步驟一條推理鏈 —— 編號是海報上的書寫次序。遊戲次序不同：先畫鍵、數電子對，之後才把元素與電子行為當加分題。') +
         '</p></div>' +
       '<div class="reasonRecap">' +
       '<div class="recapStep"><i>1</i><div><b>' + textOf(optionSets(c)[0].find(o => o.v === c.comp)) + '</b><p>' + textOf(explain(c, 1)) + '</p></div></div>' +
@@ -3664,7 +3824,8 @@ function chemistryDiagram(c, kind) {
     releasePointerForModal();
     dcq = {
       node, q: DC[node.dc], marks: {}, charges: {}, bracket: false,
-      tool: 'pair', tries: 0, hintUsed: false, hintSlot: null, solved: false, hiAtom: -1, autoFilled: false
+      tool: 'pair', tries: 0, hintUsed: false, hintSlot: null, solved: false, hiAtom: -1, autoFilled: false,
+      spot: null
     };
     const q = dcq.q;
     $('dcTitle').textContent = q.compound + ' — ' + bi('Dot-and-cross diagram', 'Dot-and-cross 圖');
@@ -4030,6 +4191,32 @@ function chemistryDiagram(c, kind) {
           (m === 'dot' ? '#9ff5d0' : '#ffd27a') + '" pointer-events="none">' + (m === 'dot' ? '•' : '×') + '</text>';
       });
     });
+    /* Numbered dashed rings around the slots the checker rejected, drawn
+       outside the slot so the dots and crosses stay readable. Amber = nothing
+       placed yet, red = something placed but wrong. Kept until the next Check
+       so the player can work through them without the marks flickering. */
+    if (dcq.spot) {
+      dcq.spot.slots.forEach((si, k) => {
+        const s = (dcq.slots || [])[si];
+        if (!s) return;
+        const rr = s.kind === 'bond' ? 34 : 30;
+        const empty = (dcq.marks[si] || []).length === 0;
+        const col = empty ? '#ffcf7a' : '#ff8a8a';
+        svg += '<circle class="slotBad" cx="' + s.x + '" cy="' + s.y + '" r="' + rr + '" fill="none" stroke="' + col +
+          '" stroke-width="3" stroke-dasharray="7 5" pointer-events="none"/>';
+        svg += '<text class="slotBadNum" x="' + (s.x + rr * 0.8) + '" y="' + (s.y - rr * 0.74) +
+          '" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="' + col +
+          '" pointer-events="none">' + (k + 1) + '</text>';
+      });
+      if (dcq.spot.bracket) {
+        atoms.forEach(a => {
+          const radius = a.r + (a.lonePairs ? 46 : 14);
+          const bx = a.x - radius, by = a.y - radius, bw = radius * 2;
+          svg += '<path class="slotBracketBad" d="M' + (bx + 12) + ' ' + by + ' h-12 v' + bw + ' h12 M' +
+            (bx + bw - 12) + ' ' + by + ' h12 v' + bw + ' h-12" fill="none" stroke="#ffb0a0" stroke-width="3" stroke-dasharray="7 5" pointer-events="none"/>';
+        });
+      }
+    }
     svg += '</svg>';
 
     let extra = '';
@@ -4231,6 +4418,7 @@ function chemistryDiagram(c, kind) {
         errs.push({
           atom: i,
           title: a.sym + ' — ' + bi('Lone pairs', '孤對'),
+          spots: slots.map((s, si) => (s.kind === 'lone' && s.atom === i) ? si : -1).filter(si => si >= 0),
           you: { en: a.sym + ' currently has ' + loneCount[i] + ' lone-pair electron(s) drawn.',
                  zh: a.sym + ' 現時畫了 ' + loneCount[i] + ' 粒孤對電子。' },
           why: { en: a.sym + ' needs ' + a.lonePairs + ' lone pair' + (a.lonePairs > 1 ? 's' : '') + ' = ' + need + ' electrons' +
@@ -4247,6 +4435,11 @@ function chemistryDiagram(c, kind) {
 
     if (loneMix) errs.push({
       title: bi('Lone-pair symbols', '孤對符號'),
+      spots: slots.map((s, si) => {
+        if (s.kind !== 'lone') return -1;
+        const m = dcq.marks[si] || [];
+        return m.some(mark => mark !== (s.atom === 0 ? 'dot' : 'cross')) ? si : -1;
+      }).filter(si => si >= 0),
       you: { en: loneMix + ' lone pair slot(s) use a symbol from the other atom.',
              zh: loneMix + ' 對孤對用了另一粒原子的符號。' },
       why: { en: 'A covalent lone pair stays on its own atom, so use that atom’s symbol for both electrons.',
@@ -4258,6 +4451,7 @@ function chemistryDiagram(c, kind) {
     const transferTarget = atoms.reduce((sum, atom) => sum + Math.max(0, atom.charge || 0), 0);
     if (q.type === 'ionic' && transferred !== transferTarget) errs.push({
       title: bi('Transferred electrons', '轉移的電子'),
+      spots: slots.map((s, si) => (s.kind === 'lone' && atoms[s.atom].charge < 0) ? si : -1).filter(si => si >= 0),
       you: { en: 'Your diagram shows ' + transferred + ' transferred electron(s) as dots.',
              zh: '你的圖畫了 ' + transferred + ' 粒轉移電子（用點表示）。' },
       why: { en: 'The metal transfers ' + transferTarget + ' electron(s). The remaining electrons on the non-metal came from the non-metal itself.',
@@ -4268,6 +4462,7 @@ function chemistryDiagram(c, kind) {
 
     if (bondShort) errs.push({
       title: bi('Bond pairs', '鍵對'),
+      spots: slots.map((s, si) => (s.kind === 'bond' && (dcq.marks[si] || []).length !== 2) ? si : -1).filter(si => si >= 0),
       you: { en: bondShort + ' shared pair(s) have fewer than 2 electrons.',
              zh: bondShort + ' 對共用電子對少於 2 粒電子。' },
       why: { en: 'A shared pair is made of one electron from each atom — so it always contains 2 electrons.',
@@ -4278,6 +4473,11 @@ function chemistryDiagram(c, kind) {
 
     if (bondMix) errs.push({
       title: bi('Bond-pair symbols', '鍵對符號'),
+      spots: slots.map((s, si) => {
+        if (s.kind !== 'bond') return -1;
+        const m = dcq.marks[si] || [];
+        return (m.length === 2 && !(m.includes('dot') && m.includes('cross'))) ? si : -1;
+      }).filter(si => si >= 0),
       you: { en: bondMix + ' shared pair(s) use two symbols of the same kind.',
              zh: bondMix + ' 對共用電子對用了兩個相同的符號。' },
       why: { en: 'Two dots would mean one atom supplied both electrons — then it is not a shared pair.',
@@ -4289,6 +4489,7 @@ function chemistryDiagram(c, kind) {
     if (q.type === 'ionic') {
       if (!dcq.bracket) errs.push({
         title: bi('Square brackets', '方括號'),
+        markBracket: true,
         you: { en: 'No square brackets are drawn around the ions.',
                zh: '離子周圍沒有畫方括號。' },
         why: { en: 'In an ionic lattice each ion owns a fixed set of electrons; the brackets show which electrons belong to that ion.',
@@ -4325,8 +4526,29 @@ function chemistryDiagram(c, kind) {
       });
     }
 
+    /* The failure screen used to stay in words: "3 things still need fixing".
+       Words send the player hunting over a diagram they have just mis-drawn.
+       Every fault now also carries the slot indices it is about, which are
+       turned into numbered rings drawn on the board itself, plus a ghost
+       bracket when the brackets are the missing thing. */
+    const spot = { slots: [], ringNo: {}, bracket: false };
+    errs.forEach(e => {
+      if (e.markBracket) spot.bracket = true;
+      (e.spots || []).forEach(si => {
+        if (spot.ringNo[si] === undefined) {
+          spot.slots.push(si);
+          spot.ringNo[si] = spot.slots.length;
+        }
+      });
+    });
+    if (q.type === 'ionic' && !dcq.bracket) spot.bracket = true;
+    dcq.spot = errs.length ? spot : null;
+
     dcq.tries++;
     const ok = errs.length === 0;
+    /* Paint the rings now. Without this the marks only appeared after the next
+       tap, which reads as "Check did nothing". */
+    if (!ok && (spot.slots.length || spot.bracket)) renderDC();
     const fb = $('dcFeedback');
     fb.className = 'dcFeedback show';
     setTimeout(() => { try { fb.scrollIntoView({ block: 'start' }); } catch (e) { } }, 30);
@@ -4374,10 +4596,20 @@ function chemistryDiagram(c, kind) {
       const MAXW = 2;
       fb.innerHTML = '<div class="fbBanner bad"><span class="fbIcon">✗</span><div>' +
         '<b>' + errs.length + ' ' + bi('thing(s) still need fixing', '項需要修正') + '</b>' +
-        '<em>' + bi('Read each card: what you drew, why it fails, and the correct rule. Tap a card to highlight the spot.', '閱讀每張卡：你畫了什麼、為何不成立、正確規則是什麼。點擊卡片可標示位置。') + '</em>' +
+        '<em>' + bi('The numbered dashed rings are the exact electrons to fix: amber means nothing is there yet, red means the wrong thing is. A dashed bracket means the brackets are missing. Each card below explains one of them.', '圖上編號的虛線圓圈就是你畫錯或未畫的電子：黃色＝還未放，紅色＝放錯。虛線方括號＝漏了括號。下面每張卡解釋其中一項。') + '</em>' +
         '</div></div>' +
         errs.slice(0, MAXW).map((e, i) => wxCard(e.you, e.why, e.rule, NUMC[i] + ' ' + e.title,
-          { atom: e.atom, tapHint: e.atom === undefined ? '' : bi('Tap → highlighted with a yellow ring on the diagram', '點擊 → 圖中以黃圈標示') })).join('') +
+          {
+            atom: e.atom,
+            tapHint: [
+              (e.spots && e.spots.length)
+                ? bi('Rings ' + e.spots.map(si => spot.ringNo[si]).filter(Boolean).join(', ') + ' on the diagram',
+                     '圖上第 ' + e.spots.map(si => spot.ringNo[si]).filter(Boolean).join('、') + ' 個圈')
+                : '',
+              e.markBracket ? bi('The dashed bracket shows where it goes', '虛線方括號顯示應該畫在哪裡') : '',
+              e.atom === undefined ? '' : bi('Tap → yellow ring on the atom', '點擊 → 原子出現黃圈')
+            ].filter(Boolean).join(' · ')
+          })).join('') +
         (errs.length > MAXW ? '<div class="wxRest"><b>' + (errs.length - MAXW) + ' ' + bi('more to fix:', '項待修正：') + '</b>' +
           errs.slice(MAXW).map(e => e.title).join(', ') + '</div>' : '') +
         (dcq.tries >= 3 ? '<div class="wxRest" style="border-color:rgba(255,220,120,.4);background:rgba(255,220,120,.08);color:#ffe8b0">' +
@@ -4437,7 +4669,7 @@ function chemistryDiagram(c, kind) {
   });
   $('dcResetBtn').addEventListener('click', () => {
     if (!dcq) return;
-    dcq.marks = {}; dcq.hintSlot = null; dcq.solved = false;
+    dcq.marks = {}; dcq.hintSlot = null; dcq.solved = false; dcq.spot = null;
     $('dcCheckBtn').textContent = bi('Check', '檢查');
     renderDC();
     $('dcFeedback').className = 'dcFeedback';
@@ -4639,10 +4871,19 @@ function chemistryDiagram(c, kind) {
     ];
     const tally = {};
     steps.forEach(function (s) { tally[s.k] = { c: 0, t: 0 }; });
+    /* Attempts used to be indexed by position in the chain, which worked only
+       while every player walked the same five questions in the same order. The
+       core/bonus split means position no longer identifies the skill, so the
+       recorded kind is read first and position is only the fallback for old
+       saves written before attempts carried one. */
+    const kindOfAttempt = function (a) {
+      if (a.type === 'pairs') return 'pairs';
+      if (a.type === 'dotcross') return 'structure';
+      if (a.kind) return a.kind;
+      return KINDS[(a.step || 1) - 1];
+    };
     attempts.forEach(function (a) {
-      const k = a.type === 'pairs' ? 'pairs'
-        : a.type === 'dotcross' ? 'structure'
-          : KINDS[(a.step || 1) - 1];
+      const k = kindOfAttempt(a);
       if (!tally[k]) return;
       tally[k].t++;
       if (a.correct) tally[k].c++;
@@ -4763,6 +5004,11 @@ function chemistryDiagram(c, kind) {
   function stat(l, v) { return '<div class="statBox"><div class="lbl">' + l + '</div><div class="val">' + v + '</div></div>'; }
   function countCollected() { return NODES.filter(n => n.type === 'crystal' && done.has(n.id)).length; }
 
+  $('lwMoreBtn').addEventListener('click', () => {
+    lwStopClock();
+    $('lwClock').textContent = bi('Reading at your own pace \u2014 close when ready.', '\u6309\u81ea\u5df1\u7bc0\u594f\u95b1\u8b80 \u2014\u2014 \u7747\u5b8c\u5c31\u95dc\u3002');
+  });
+  $('lwGoBtn').addEventListener('click', () => { lwClose(); });
   $('sumCloseBtn').addEventListener('click', () => {
     closeModal('summaryModal');
     setState(STATE.WORLD);
@@ -4787,8 +5033,98 @@ function chemistryDiagram(c, kind) {
     openMis();
   });
 
+  /* The three-compound lesson is the part the brief budgets six to ten minutes
+     for. It used to end in silence: the quest card counted to 3 of 3 and then
+     nothing appeared until all nine main stops were done, so a player who had
+     finished the intended lesson was never told they had finished it. */
+  const LESSON_TOTAL = 3;
+  function lessonDone() { return Math.min(mainDone(), LESSON_TOTAL); }
+  function lessonWrapDue() {
+    return mainDone() >= LESSON_TOTAL && !SESSION.lessonWrap && !SESSION.summary;
+  }
+  let lwTimer = null;
+  let lwLeft = 60;
+  function lwStopClock() {
+    if (lwTimer) { clearInterval(lwTimer); lwTimer = null; }
+  }
+  function lwClose() {
+    lwStopClock();
+    closeModal('lessonWrapModal');
+    SESSION.lessonWrap = Date.now();
+    persist();
+  }
+  function lwTick() {
+    const el = $('lwClock');
+    if (!el) return;
+    lwLeft = Math.max(0, lwLeft - 1);
+    el.textContent = lwLeft > 0
+      ? bi(lwLeft + ' s left in your wrap-up', '\u7e3d\u7d50\u4ef2\u6709 ' + lwLeft + ' \u79d2')
+      : bi('Wrap-up done \u2014 the next stop is on your quest card.', '\u7e3d\u7d50\u5b8c\u6210 \u2014\u2014 \u4e0b\u4e00\u7ad9\u5df2\u5beb\u5728\u4efb\u52d9\u5361\u4e0a\u3002');
+    if (lwLeft <= 0) lwStopClock();
+  }
+  function showLessonWrap() {
+    if (SESSION.lessonWrap) return;
+    const by = computeSummary();
+    const pctOf = o => (o.t ? Math.round(o.c / o.t * 100) : null);
+    const cells = [
+      { k: 'ionic', en: 'ionic bonding', zh: '\u96e2\u5b50\u9375' },
+      { k: 'covalent', en: 'covalent bonding', zh: '\u5171\u50f9\u9375' },
+      { k: 'metallic', en: 'metallic bonding', zh: '\u91d1\u5c6c\u9375' },
+      { k: 'pairs', en: 'electron accounting', zh: '\u96fb\u5b50\u6838\u7b97' }
+    ].map(c => ({ c: c, p: pctOf(by[c.k]) })).filter(x => x.p !== null);
+
+    $('lwKicker').textContent = bi('Lesson complete \u00b7 3 of 3', '\u8ab2\u7a0b\u5b8c\u6210 \u00b7 3 / 3');
+    $('lwTitle').textContent = bi('That is the whole lesson', '\u8ab2\u7a0b\u5230\u9019\u88e1\u5c31\u5b8c\u7d50');
+
+    const learned = cells.filter(x => x.p >= 80).map(x => bi(x.c.en, x.c.zh));
+    $('lwLearned').innerHTML =
+      '<div class="lwHead">' + bi('What you can now do', '\u4f60\u73fe\u5728\u8b58\u505a\u5605') + '</div>' +
+      (learned.length
+        ? '<p class="lwOk">\u2713 ' + learned.join(bi(', ', '\u3001')) + '</p>'
+        : '<p class="lwOk">\u2713 ' + bi('You finished all three compounds end to end.', '\u4f60\u5b8c\u6574\u505a\u5b8c\u4e09\u500b\u5316\u5408\u7269\u3002') + '</p>') +
+      '<p class="lwWhy">' + bi('Every compound was answered in the same order: the elements, what the outer electrons do, the bond type, then counting the pairs. That order is the exam answer.',
+        '\u6bcf\u500b\u5316\u5408\u7269\u90fd\u4fc2\u540c\u4e00\u500b\u6b21\u5e8f\uff1a\u7747\u5143\u7d20\u3001\u8ffd\u5916\u5c64\u96fb\u5b50\u3001\u8b1b\u9375\u578b\u3001\u518d\u6578\u96fb\u5b50\u5c0d\u3002\u5462\u500b\u6b21\u5e8f\u5c31\u4fc2\u8003\u8a66\u5605\u7b54\u984c\u6b65\u9a5f\u3002') + '</p>';
+
+    const worst = cells.filter(x => x.p < 80).sort((a, b) => a.p - b.p)[0];
+    $('lwWeak').innerHTML =
+      '<div class="lwHead">' + bi('Weakest spot right now', '\u76ee\u524d\u6700\u5f31\u5605\u4e00\u74b0') + '</div>' +
+      (worst
+        ? '<p class="lwWeak">' + bi(worst.c.en, worst.c.zh) + ' \u2014 ' + worst.p + '%</p>' +
+          '<p>' + (reviewCount()
+            ? bi('That one is queued: ' + reviewCount() + ' item(s) are waiting in the practise list.',
+                '\u5462\u4e00\u9805\u5df2\u6392\u5165\u91cd\u7df4\u6e05\u55ae\uff0c\u73fe\u6709 ' + reviewCount() + ' \u9805\u5f85\u7df4\u3002')
+            : bi('Answer it correctly once and it leaves this list.',
+                '\u518d\u7b54\u5c0d\u4e00\u6b21\uff0c\u5462\u4e00\u9805\u5c31\u6703\u79fb\u51fa\u6e05\u55ae\u3002')) + '</p>'
+        : '<p class="lwOk">' + bi('Nothing below 80% \u2014 the weak list is empty.', '\u5187\u4e00\u9805\u4f4e\u904e 80% \u2014\u2014 \u5f31\u9ede\u6e05\u55ae\u4fc2\u7a7a\u5605\u3002') + '</p>');
+
+    const nx = nextMainNode();
+    $('lwNext').innerHTML =
+      '<div class="lwHead">' + bi('Next stop', '\u4e0b\u4e00\u7ad9') + '</div>' +
+      '<p>' + (nx
+        ? bi(nodeTitle(nx) + ' \u2014 press "Take me there" on the quest card, or walk to the marker.',
+             nodeTitle(nx) + ' \u2014\u2014 \u6309\u4efb\u52d9\u5361\u4e0a\u5605\u300c\u5e36\u6211\u53bb\u300d\uff0c\u6216\u8005\u81ea\u5df1\u884c\u53bb\u6a19\u8a18\u3002')
+        : bi('Everything is done. Open the map and pick any zone to explore.', '\u5168\u90e8\u5b8c\u6210\u3002\u6253\u958b\u5730\u5716\u63c0\u4efb\u4f55\u4e00\u5340\u53bb\u63a2\u7d22\u3002')) + '</p>' +
+      '<p class="lwNote">' + bi('The remaining main stops are extra practice, not more lesson \u2014 stop whenever you like.',
+        '\u5176\u9918\u4e3b\u7dda\u7ad9\u4fc2\u52a0\u6df1\u7df4\u7fd2\uff0c\u5514\u7b97\u8ab2\u7a0b\u672a\u5b8c \u2014\u2014 \u60f3\u505c\u5c31\u505c\u3002') + '</p>';
+
+    lwLeft = 60;
+    $('lwClock').textContent = bi('60 s wrap-up \u2014 read at your own pace', '60 \u79d2\u7e3d\u7d50 \u2014\u2014 \u6309\u81ea\u5df1\u7bc0\u594f\u7747');
+    lwStopClock();
+    lwTimer = setInterval(lwTick, 1000);
+
+    setState(STATE.SUMMARY);
+    openModal('lessonWrapModal');
+    logEvent({ type: 'lesson-wrap', done: mainDone(), cells: cells.map(x => x.c.k + ':' + x.p) });
+  }
   function checkAllMainDone() {
     const mains = NODES.filter(n => n.main);
+    /* The wrap comes first and does not wait for the ninth stop: finishing the
+       lesson is an ending, the extra stops are not more lesson. */
+    if (lessonWrapDue()) {
+      setTimeout(() => {
+        if (state === STATE.WORLD && !paused && !CLOUD.isOpen() && !SESSION.summary) showLessonWrap();
+      }, 620);
+    }
     if (mains.every(n => done.has(n.id)) && !SESSION.summary) {
       /* The realm's bonds are rewoven — the Rift Tyrant now manifests at the Deep Altar. */
       if (WORLD.bossAlive && !WORLD.bossAlive() && typeof BOSS !== 'undefined') {
@@ -5087,9 +5423,12 @@ function chemistryDiagram(c, kind) {
     WORLD.relock();
   }
 
-  function doTeleport(w) {
-    if (tpBusy) return;
-    if (!unlockedWp.has(w.id)) { toast('This waypoint is not active — walk here and press E to activate it'); return; }
+  /* One ride for both entrances to fast travel (the waypoint list and the
+     objective's "Take me there"), so the fade, the relock and the bookkeeping
+     cannot drift apart. `face` is the point the player should be looking at on
+     arrival; `mid` runs after the move, `done` after the fade clears. */
+  function teleportRide(x, z, face, mid, done) {
+    if (tpBusy) return false;
     tpBusy = true;
     hideTpPop();
     if (mapOpen) closeBigMap();
@@ -5097,25 +5436,70 @@ function chemistryDiagram(c, kind) {
     const fade = $('tpFade');
     fade.classList.add('on');
     setTimeout(() => {
-      WORLD.teleportTo(w.x, w.z);
+      WORLD.teleportTo(x, z);
+      if (face) {
+        const p = WORLD.player.position;
+        const dx = face.x - p.x, dz = face.z - p.z;
+        if (Math.hypot(dx, dz) > 0.4) WORLD.faceAt(Math.atan2(-dx, -dz));
+      }
       WORLD.setLocked(false);
-      if (!SESSION.exploration.zonesVisited.includes(w.zone)) SESSION.exploration.zonesVisited.push(w.zone);
-      SESSION.exploration.waypoints = [...unlockedWp];
-      logEvent({ type: 'teleport', to: w.id, zone: w.zone });
-      persist();
+      if (mid) mid();
       updateHUD();
       refreshPrompt();
       setTimeout(() => {
         fade.classList.remove('on');
-        toast('⟡ Teleported to ' + w.name.en + ' · ' + ZONES[w.zone].en, 2600);
         tpBusy = false;
+        if (done) done();
         WORLD.relock();
       }, 280);
     }, 320);
+    return true;
+  }
+
+  function doTeleport(w) {
+    if (tpBusy) return;
+    if (!unlockedWp.has(w.id)) { toast('This waypoint is not active — walk here and press E to activate it'); return; }
+    teleportRide(w.x, w.z, null, function () {
+      if (!SESSION.exploration.zonesVisited.includes(w.zone)) SESSION.exploration.zonesVisited.push(w.zone);
+      SESSION.exploration.waypoints = [...unlockedWp];
+      logEvent({ type: 'teleport', to: w.id, zone: w.zone });
+      persist();
+    }, function () {
+      toast('⟡ Teleported to ' + w.name.en + ' · ' + ZONES[w.zone].en, 2600);
+    });
+  }
+
+  /* The objective card's one button: nine walks become nine questions. It
+     refuses while the tutorial is teaching walking, while the objective is
+     locked, and while another panel owns the screen - a silent teleport out of a
+     modal would strand the player in a state they did not ask for. */
+  function objectiveTeleport() {
+    if (state !== STATE.WORLD) return false;
+    const t = trackedNode();
+    const why = goBlockedReason(t);
+    if (why) {
+      if (t) toast(why, 2400);
+      else toast(bi('Every main stop is done — press M for the map.', '主線全部完成 — 按 M 看地圖。'), 2600);
+      return false;
+    }
+    const lock = isLockedNode(t);
+    if (lock.locked) {
+      if (freePass > 0) { freePass--; toast('✓ Guild Pass used — entering directly'); }
+      else { toast('🔒 Unlocks after ' + lock.need + ' correct answers (you have ' + correctCount + ')'); return false; }
+    }
+    return teleportRide(t.x, t.z - 2.8, t, function () {
+      logEvent({ type: 'teleport', to: t.id, zone: WORLD.zoneNow, mode: 'objective' });
+      persist();
+      /* The arrival line belongs to the landing, not to the fade clearing: the
+         player can already press E the moment the world is back, and a message
+         that waited for the fade could lag a second behind the thing it names. */
+      toast('⟡ ' + nodeTitle(t) + ' — press E', 2600);
+    }, null);
   }
 
   $('wpCloseBtn').addEventListener('click', closeWpList);
   $('qpWpBtn').addEventListener('click', openWpList);
+  $('qpGoBtn').addEventListener('click', objectiveTeleport);
   $('wpMapBtn').addEventListener('click', () => { closeWpList(); setTimeout(openBigMap, 60); });
 
   /* ================= BIG MAP ================= */
@@ -6394,7 +6778,7 @@ function chemistryDiagram(c, kind) {
   function reviewQuestion(it) {
     const c = it.c;
     const kind = it.kind;
-    const sym = (c.pairs && c.pairs.sym) || '';
+    const sym = ((pairsFor(c) || {}).sym) || '';
     if (kind === 'structure') {
       const sq = structureQuestion(c);
       return { text: sq ? (isZh() ? sq.zhLabel : sq.label) : c.f, opts: sq ? sq.opts.slice() : [], expected: sq ? sq.expected : null };
@@ -6410,7 +6794,7 @@ function chemistryDiagram(c, kind) {
     const set = optionSets(c)[idx];
     const opts = set.slice();
     const stepNo = dialogKinds(c).indexOf(kind) + 1;
-    if (c.trap && c.trap.step === stepNo) opts.push({ v: -1, en: c.trap.en, zh: c.trap.zh, trap: true });
+    if (c.trap && c.trap.step === kindStepNo(kind)) opts.push({ v: -1, en: c.trap.en, zh: c.trap.zh, trap: true });
     return { text: reviewStepLabel(c, kind, sym), opts: opts, expected: { comp: c.comp, ebeh: c.ebeh, bond: c.bond }[kind] };
   }
   function reviewStepLabel(c, kind, sym) {
@@ -6940,7 +7324,7 @@ function chemistryDiagram(c, kind) {
             '✓ 答對 · ' + (cl ? cl.streak : 1) + ' / ' + (cl ? cl.need : REVIEW_RULES.clearStreak));
       /* Only promise it is off the list when it actually is. */
       const stillKept = a.ok && cl && !cl.cleared;
-      const right = q.pairs ? (it.c.pairs.lone + ' lone · ' + it.c.pairs.bond + ' bond') : textOf(a.right);
+      const right = q.pairs ? ((pairsFor(it.c) || {}).lone + ' lone · ' + (pairsFor(it.c) || {}).bond + ' bond') : textOf(a.right);
       $('reviewBody').innerHTML = head +
         '<div class="fb show answerFeedback ' + (a.ok ? 'isCorrect' : 'isWrong') + '"><div class="answerKey"><span>' + key + '</span>' +
         '<strong>' + right + '</strong><p>' + exText + '</p>' +
@@ -6964,7 +7348,7 @@ function chemistryDiagram(c, kind) {
       return;
     }
     if (q.pairs) {
-      const sym = (it.c.pairs && it.c.pairs.sym) || '';
+      const sym = ((pairsFor(it.c) || {}).sym) || '';
       $('reviewBody').innerHTML = head +
         '<div class="qZh">' + bi('Set both counts, then check them together.', '先設好兩個數目，再一次過檢查。') + '</div>' +
         '<div class="pairsAsk">' +
@@ -6991,7 +7375,7 @@ function chemistryDiagram(c, kind) {
       checkInFoot.addEventListener('click', function () {
         const lone = Math.max(0, Number($('reviewLone').value) || 0);
         const bond = Math.max(0, Number($('reviewBond').value) || 0);
-        answerReview(it, lone === it.c.pairs.lone && bond === it.c.pairs.bond, lone + ' lone · ' + bond + ' bond');
+        answerReview(it, lone === (pairsFor(it.c) || {}).lone && bond === (pairsFor(it.c) || {}).bond, lone + ' lone · ' + bond + ' bond');
       });
       return;
     }
@@ -7188,6 +7572,7 @@ function chemistryDiagram(c, kind) {
       if (recordOpen) { closeRecord(); return; }
       if (moreOpen) { closeMore(); return; }
       if (misOpen) { closeMis(); return; }
+    if ($('lessonWrapModal').classList.contains('show')) { lwClose(); return; }
       if (wpOpen) { closeWpList(); return; }
       if (beaconOpen) { closeBeacon(); return; }
       if (gachaOpen) { closeGacha(); return; }
@@ -7238,6 +7623,12 @@ function chemistryDiagram(c, kind) {
       if (mapOpen || helpOpen) return;
       if (wpOpen) closeWpList();
       else if (state === STATE.WORLD) openWpList();
+    }
+    /* G carries the player to the tracked objective. Typing into a field must
+       never trigger it, and neither must a panel that owns the screen. */
+    if (k === 'g' && state === STATE.WORLD && !helpOpen && !mapOpen && !wpOpen) {
+      const tg = e.target && e.target.tagName;
+      if (tg !== 'INPUT' && tg !== 'TEXTAREA' && tg !== 'SELECT') { objectiveTeleport(); return; }
     }
     /* ---- combat controls ---- */
     if (paused || state !== STATE.WORLD) return;
@@ -7418,7 +7809,7 @@ function chemistryDiagram(c, kind) {
 
     lastFrame = performance.now();
     window.__world = WORLD;
-    window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
+    window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
       syncParty, applyProgress, snapshotProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,
@@ -7461,6 +7852,10 @@ function chemistryDiagram(c, kind) {
       /* The dot-and-cross electron ledger, for QA: what the panel is reading off
          the drawing right now, so a probe can prove the totals match the data. */
       ledger: { rows: dcLedgerRows, target: (sym, ch) => dcTargetElectrons({ sym, charge: ch }, { type: (ch || 0) ? 'ionic' : 'covalent' }) },
+      /* The lesson wrap, for QA: when it is due, what it counts, and a way to
+         open it without finishing three compounds by hand. */
+      lesson: { open: showLessonWrap, close: lwClose, due: lessonWrapDue,
+        total: LESSON_TOTAL, done: lessonDone, open_: () => $('lessonWrapModal').classList.contains('show') },
       /* Region identity, for QA: which region we are in, which cards have been
          shown, and whether one is waiting for the screen to clear. */
       zone: { now: () => WORLD.zoneNow, card: showZoneCard, seen: () => Object.assign({}, zoneCardSeen), pending: () => pendingZoneCard,

@@ -949,6 +949,20 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .qpBtnRow{display:flex;gap:8px;margin:8px 10px 10px}
 .qpBtnRow .qpMapBtn{margin:0;flex:1;padding:9px 6px}
 .qpBtnRow .qpMapBtn kbd{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+/* Take me there: the control that turns nine walks into nine questions. It has
+   to read as the panel's one action, so it is the only filled button in the
+   card; the disabled state stays legible because its tooltip explains why. */
+.qpGo{display:block;width:100%;margin:9px 0 0;padding:10px 12px;border-radius:10px;cursor:pointer;
+  font-family:inherit;font-size:17.72px;font-weight:700;letter-spacing:.2px;color:#062018;
+  background:linear-gradient(180deg,#8ff0c8,#5fd0a8);border:1px solid rgba(143,240,200,.9);
+  transition:filter .15s,transform .12s;box-shadow:0 6px 18px rgba(95,208,168,.18)}
+.qpGo:hover{filter:brightness(1.08)}
+.qpGo:active{transform:scale(.985)}
+.qpGo kbd{margin-left:6px;background:rgba(0,0,0,.18);border:1px solid rgba(0,0,0,.28);color:inherit}
+.qpGo:disabled{background:rgba(255,255,255,.06);color:#6f8d84;border-color:rgba(255,255,255,.12);
+  cursor:default;box-shadow:none}
+.qpGo:disabled kbd{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+.qpEta{margin-top:6px;font-size:17.2px;line-height:1.35;color:#7ea79a}
 
 .tpPop{position:absolute;display:none;z-index:6;width:208px;padding:11px 13px;border-radius:12px;
   background:rgba(8,18,22,.97);border:1px solid rgba(127,232,224,.45);
@@ -2590,6 +2604,90 @@ body.is-touch .kbdHint{display:none}
   .dcNote{margin-top:6px;padding:6px 9px;font-size:17px;line-height:1.32}
 }
 
+/* ---------- phone: 44 px targets, no clipped labels (rubric R5) ----------
+   Measured on 360x640. Each rule below answers a specific failure the probe
+   reported, and all of it grows the target rather than shrinking the text:
+   a 17 px label inside a 34 px button is a label nobody can hit. */
+@media (max-width:620px){
+  /* Fixed-height icon buttons that clipped their glyph. */
+  #qpBeaconBtn,#qpFoldBtn{min-width:44px;min-height:44px;padding:0 6px;
+    display:inline-flex;align-items:center;justify-content:center}
+  .qpFoldChev{font-size:20px;line-height:1.05;margin-top:0}
+  #qpTab{width:48px;padding:14px 0 12px}
+  .qpTabIcon,.qpTabArrow{font-size:19px;line-height:1.1}
+  .qpTabText{font-size:17px;line-height:1.15}
+
+  /* The chapter strip clipped "THE BOND AWAKENS" at its own line height. */
+  #chapterTitle,.chapterTitle{line-height:1.32;overflow:visible;
+    max-height:none;white-space:normal}
+
+  /* Top-bar text buttons: 37 px tall was one row short of hittable. */
+  .iconBtn.labBtn,.iconBtn{min-height:44px;padding-top:9px;padding-bottom:9px}
+  #labBtn{min-height:44px}
+
+  /* The tutorial's own skip control - the first thing a stuck beginner
+     reaches for - was 36 px tall. */
+  #bigHint .bhSkip{padding:11px 20px;min-height:44px;font-size:17.4px}
+
+  /* Drawer close. */
+  #glossaryCloseBtn{min-width:44px;min-height:44px}
+
+  /* Dialog footer buttons were 42 px: visually fine, two pixels short. */
+  #dialogModal .modalFoot button{min-height:44px}
+  #dialogModal .opt{min-height:44px}
+
+  /* Dot-cross board buttons get the same floor. */
+  #dotcrossModal .modalFoot button{min-height:44px}
+  .dcBracketBig{min-height:44px}
+  #dcToolbar .btn,#dcToolbar button{min-height:44px}
+
+  /* Five top-bar glyphs were 44 tall but 38-41.5 wide. One short axis is still
+     a miss, so the floor goes on both. The bar is re-measured after this. */
+  /* The EN/中文 toggle was pinned at 38 px by an !important rule, making it the
+     narrowest control on a phone - and the one a Chinese-speaking player needs
+     first. Width has to win over that rule, so it is repeated per the media
+     query it was declared in. */
+  .langBtn,#topbar .langBtn{min-width:44px!important;min-height:44px}
+  #topbar .iconBtn{min-width:44px;min-height:44px;padding-left:8px;padding-right:8px}
+  #topbar{gap:5px}
+  /* Modal footer / icon buttons across the board. */
+  .modalFoot button{min-height:44px}
+  .iconBtn{min-width:40px}
+}
+
+/* ---------- lesson wrap after the third compound (rubric R5) ---------- */
+/* The quest card promised "Lesson X of 3" but nothing happened at 3 of 3, so
+   the six-to-ten-minute lesson had no ending. This is that ending: what you
+   can now do, the weakest spot by name, and the named next stop. */
+.lwCard{width:min(620px,94vw)}
+.lwClock{margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:17.72px;
+  letter-spacing:.02em;color:#a8f0d4;background:rgba(143,240,200,.10);
+  border:1px solid rgba(143,240,200,.30)}
+.lwBlock{margin:0 0 13px}
+.lwBlock:last-child{margin-bottom:0}
+.lwBlock .lwHead{font-size:17.72px;letter-spacing:.06em;color:#8fb2a6;margin-bottom:6px}
+.lwBlock p{margin:0 0 6px;font-size:18.16px;line-height:1.55;color:#cee3db}
+.lwBlock p:last-child{margin-bottom:0}
+.lwBlock .lwOk{color:#8ef0c8}
+.lwBlock .lwWeak{color:#ffcf9a;font-size:18.16px}
+.lwBlock .lwNote{font-size:17.72px;color:#a9cabe;border-left:2px solid rgba(169,202,190,.45);
+  padding-left:10px;margin-top:8px}
+@media (max-width:620px){
+  .lwCard{padding:15px 16px}
+  .lwClock{font-size:17.4px;padding:8px 10px;margin-bottom:10px}
+  .lwBlock .lwHead{font-size:17.4px}
+  .lwBlock p{font-size:17.4px;line-height:1.5}
+  .lwBlock .lwWeak{font-size:17.4px}
+  .lwBlock .lwNote{font-size:17.4px}
+  /* On a 360-wide phone the card has room for the three answers the rubric
+     asks for and nothing else. The general explanation is the one part that is
+     restatement rather than result, so it is the part that goes. */
+  .lwWhy{display:none}
+  #lessonWrapModal .modalFoot{gap:7px;padding-top:10px}
+  #lessonWrapModal .modalFoot button{font-size:17.4px;padding:9px 12px}
+  #lessonWrapModal .modalFoot .primary{font-size:17.72px;padding:10px 14px}
+}
+
 /* ---------- learning objectives on the summary (rubric R5) ---------- */
 .sumObjectives{margin:0 0 14px}
 .sumObjectives:empty{display:none}
@@ -2716,4 +2814,8 @@ body.is-touch .kbdHint{display:none}
   #minimap{top:152px;right:8px;width:120px;height:120px}
   #hpMeter{right:10px;bottom:134px;width:150px}
   #ultMeter,#skillMeter{right:10px;width:150px}
+  /* A thumb target, and short enough that the time budget cannot push the next
+     instruction out of the panel's scroll window. */
+  .qpGo{min-height:42px;font-size:17.72px;padding:9px 10px}
+  .qpEta{font-size:17.2px}
 }

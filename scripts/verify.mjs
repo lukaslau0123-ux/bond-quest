@@ -481,20 +481,26 @@ test('主線六個講解節點都有誤解干擾項，寶箱節點有雙語提�
      step is now derived from the bond type, so a compound with no `struct:` in
      its record still gets the step and a trap on it still lands. Reading only
      the tag would under-count every derived chain and wrongly pass a dead trap. */
-  const STRUCT = /struct:'(lattice|metallic|simplemol|giantcov)'/;
+  /* A trap stores the KIND it belongs to as a number from the original
+     five-question chain (1 comp, 2 ebeh, 3 bond, 4 pairs). The dialog now walks
+     the two hands-on steps first and offers the rest as a bonus round, so a
+     trap survives as long as its KIND is somewhere in that compound's chain -
+     position no longer means anything. A trap on a metal that claims to be a
+     counting question still can never fire, because metals carry no pair count. */
   const GIANTCOV = /struct:'giantcov'/;
   const bondOf = (b) => Number((b.match(/bond:(\d)/) || [])[1]);
+  const TRAP_KIND = { 1: 'comp', 2: 'ebeh', 3: 'bond', 4: 'pairs' };
   const bad = [];
   for (const m of mains) {
     const b = byId.get(m.id);
     const step = Number((b.match(/trap:\{\s*step:(\d)/) || [])[1]);
     if (!step) continue;
+    const kind = TRAP_KIND[step];
     const bond = bondOf(b);
-    const hasStruct = STRUCT.test(b) || bond === 1 || bond === 2 || bond === 3;
-    let len = 3;
-    if (/pairs:\{/.test(b) && !GIANTCOV.test(b)) len++;
-    if (hasStruct) len++;
-    if (!(step >= 1 && step <= len)) bad.push(`${m.node}/${m.id} trap@${step} of ${len}`);
+    const countsPairs = bond !== 3 && !GIANTCOV.test(b);
+    const inChain = kind === 'comp' || kind === 'ebeh' || kind === 'bond' ||
+      (kind === 'pairs' && countsPairs);
+    if (!inChain) bad.push(`${m.node}/${m.id} trap step ${step} (${kind}) 唔喺鏈上`);
   }
   must(bad.length === 0, `干擾項落在不存在的步驟，永遠唔會顯示：${bad.join(', ')}`);
 
@@ -527,7 +533,7 @@ test('鍵結決鬥算術：全對必勝、一次失手仍可勝、兩次失手�
      when hp>0), then hit (damage). Writing it the same way means the test fails
      if the runtime ever reorders those two operations. */
   const runDuel = (steps, slips) => {
-    const base = Math.ceil(maxHp / steps);
+    const base = Math.ceil(maxHp / Math.max(2, steps));
     const heal = Math.round(maxHp * healPct);
     let hp = maxHp;
     for (let i = 0; i < steps; i++) {
@@ -544,10 +550,23 @@ test('鍵結決鬥算術：全對必勝、一次失手仍可勝、兩次失手�
      step - which structureKind() now derives for every compound, so the shortest
      real chain is 4 and the longest is 5. Three is kept in the sweep because it
      is still the arithmetic boundary if a future rule drops a step. */
-  for (const steps of [3, 4, 5]) {
+  /* Sizing the bar to the whole chain broke this in the obvious way: a player
+     who stopped after the two-question core could not finish a guardian sized
+     for five. The divisor is now the core length, so the sweep starts at two.
+
+     Two answers is the one length where a single slip cannot break the guardian
+     - the arithmetic leaves it on 10 hp. That is deliberate and is what makes
+     the bonus round worth opening: every bonus answer deals damage too. What
+     must never bend is the two ends: a clean sweep always breaks it, and two
+     slips never do, at any length. */
+  for (const steps of [2, 3, 4, 5]) {
     must(runDuel(steps, 0) === 0, `${steps} 步全對仍然未擊破（剩 ${runDuel(steps, 0)}），全對必須必勝`);
-    must(runDuel(steps, 1) === 0, `${steps} 步一次失手後仍然未擊破（剩 ${runDuel(steps, 1)}），一次失手應該仍可勝`);
     must(runDuel(steps, 2) > 0, `${steps} 步兩次失手竟然仍可擊破，亂試變成必勝策略`);
+    if (steps >= 3) {
+      must(runDuel(steps, 1) === 0, `${steps} 步一次失手後仍然未擊破（剩 ${runDuel(steps, 1)}），一次失手應該仍可勝`);
+    } else {
+      must(runDuel(steps, 1) > 0, `${steps} 步一次失手竟然即贏，等於冇代價`);
+    }
   }
 });
 
@@ -1269,6 +1288,208 @@ test('新手教學第一分鐘：行短路、講清楚要先按一下、開場�
   must(/class="startLoop"/.test(th), '開場冇四步流程圖');
   must(/about two minutes/.test(th), '開場冇講一個化合物大約幾耐');
 });
+
+test('教學期間「帶我去」一定要即刻失效，唔可以等任務卡重繪', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  /* Measured in a real browser before this fix: tutShow(1) set tutStep, but the
+     objective card only re-rendered on the HUD's slow tick, so $('qpGoBtn')
+     stayed live for up to a second after step 1 began and a click teleported
+     straight past the walking lesson. goBlockedReason() was always right - it
+     was simply never asked. These assertions fail if that push is removed. */
+  must(/function refreshQuestGo\(\)/.test(gj), '冇 refreshQuestGo()，教學一開始就冇人即刻更新個掣');
+  must(/refreshQuestGo\(\);\s*\n\s*const bh = \$\('bigHint'\)/.test(gj),
+    'tutShow() 冇喺設定 tutStep 之後即刻呼叫 refreshQuestGo()，個掣會遲一秒才失效');
+  must(/function syncQuestGo\(t\)/.test(gj) && /b\.disabled = !!why;/.test(gj),
+    'syncQuestGo() 冇真正把 disabled 寫落個掣');
+  must(/if \(tutStep >= 1 && tutStep <= 5\) return bi\('Finish this training step first'/.test(gj),
+    'goBlockedReason() 冇把教學期間當成封鎖原因');
+  /* the other direction: leaving the lesson has to free the button at once */
+  must(/tutMarkDone\(\);\s*\n\s*refreshQuestGo\(\);/.test(gj),
+    '教學完成之後冇即刻放行，個掣會殘留 disabled');
+  must(/refreshQuestGo\(\);\s*\n\s*refreshPrompt\(\);\s*\n\s*\}/.test(gj),
+    'tutSkip() 冇即刻放行，跳過教學之後個掣仍然按住唔郁');
+});
+
+test('傳送之後嘅落點提示要即刻出，唔可以等淡出', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  /* The arrival toast used to be the `done` callback, which only runs after the
+     outer fade timer AND the inner 280 ms timer - so the "press E" line could
+     land a full second after the player could already press E. It belongs to
+     the landing (`mid`), which runs the moment the player is moved. */
+  must(/teleportRide\(t\.x, t\.z - 2\.8, t, function \(\) \{/.test(gj),
+    '目標傳送冇用共用嘅 teleportRide()');
+  must(/persist\(\);\s*\n\s*\/\* The arrival line belongs to the landing/.test(gj),
+    '落點提示已經移離落點回呼');
+  must(/toast\('⟡ ' \+ nodeTitle\(t\) \+ ' — press E', 2600\);/.test(gj),
+    '落點提示唔見咗（玩家到達之後唔知要按 E）');
+  must(/\}, null\);\s*\n\s*\}\s*\n\s*\$\(\s*'wpCloseBtn'\)/.test(gj),
+    '落點提示做完之後仍然留咗個 done 回呼，等於重複計時');
+  /* the fade must not be able to strand the ride */
+  must(/tpBusy = false;/.test(gj) && /WORLD\.relock\(\);/.test(gj),
+    '淡出之後冇解鎖，玩家會卡住郁唔到');
+});
+
+test('每個化合物都係兩步核心，其餘全部係加分題', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  /* Measured complaint: every compound opened on four or five questions at once,
+     so a player met element, electron, bond, count and structure before drawing
+     a single electron. The brief asks for two hands-on actions (count the outer
+     electrons, draw one bond pair); the rest belongs on a second layer.
+
+     These assertions fail if the chain goes back to front-loading: the core must
+     be built by dialogCore() and nothing else, the core must be exactly the
+     counting step then the bond step, and openDialog() must route everything
+     else into dlg.bonus instead of dlg.kinds. */
+  must(/function dialogCore\(c\) \{[\s\S]*?if \(pairsFor\(c\)\) core\.push\('pairs'\);[\s\S]*?core\.push\('bond'\);/.test(gj),
+    'dialogCore() 唔係「先數電子對、再講鍵型」兩步');
+  must(/const kinds = dialogCore\(c\);\s*\n\s*const bonus = dialogKinds\(c\)\.filter\(k => kinds\.indexOf\(k\) < 0\);/.test(gj),
+    'openDialog() 冇把其餘步驟分去加分題');
+  must(/bonus, bonusOpen: false, coreLen: kinds\.length/.test(gj),
+    'openDialog() 冇記住核心步數，之後分唔開核心與加分題');
+  must(/function openBonusRound\(\)/.test(gj) && /dlg\.kinds = dlg\.kinds\.concat\(dlg\.bonus\);/.test(gj),
+    '冇加分題入口，其餘步驟永遠去唔到');
+  /* the label must never claim "STEP 3 / 2" */
+  must(/BONUS ' \+ \(dlg\.step - core \+ 1\)/.test(gj),
+    '加分題冇獨立標籤，會顯示成第 3 / 2 步');
+  /* a wrong core answer must still be able to stop and finish */
+  must(/const atCoreEnd = !hasNext && !dlg\.bonusOpen && dlg\.bonus && dlg\.bonus\.length > 0;/.test(gj),
+    '核心答完之後冇得選擇唔玩加分題');
+  /* the counting step has to exist for ionic compounds too, not just molecules */
+  must(/if \(pairsFor\(c\) && !GIANT\[c\.id\] && c\.bond !== 3\) kinds\.push\('pairs'\);/.test(gj),
+    '離子化合物仍然冇數電子對嘅步驟');
+});
+
+test('點叉圖錯嘅時候要指出邊一粒電子錯，唔止講再試一次', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  // Every fault carries the slot indices it is about.
+  must(/spots: slots\.map\(\(s, si\) => \(s\.kind === 'lone' && s\.atom === i\)/.test(g),
+    '孤對數目錯時冇記低係邊幾個 slot');
+  must(/spots: slots\.map\(\(s, si\) => \{\s*if \(s\.kind !== 'bond'\) return -1;/.test(g),
+    '鍵對符號錯時冇記低係邊幾個 slot');
+  must(/markBracket: true/.test(g),
+    '漏方括號時冇標記，玩家唔知要喺邊度加');
+  // Those indices become numbered rings drawn on the board.
+  must(/const spot = \{ slots: \[\], ringNo: \{\}, bracket: false \};/.test(g),
+    'checkDC() 冇把錯處整理成 spot');
+  must(/spot\.ringNo\[si\] = spot\.slots\.length;/.test(g),
+    '錯處冇編號，卡片同圖對唔上');
+  must(/class="slotBad" cx=/.test(g) && /class="slotBadNum"/.test(g),
+    'renderDC() 冇喺圖上畫編號圈');
+  must(/class="slotBracketBad"/.test(g),
+    'renderDC() 冇畫虛線方括號');
+  must(/dcq\.spot = errs\.length \? spot : null;/.test(g),
+    'checkDC() 冇保存 spot，圈會即刻消失');
+  must(/if \(!ok && \(spot\.slots\.length \|\| spot\.bracket\)\) renderDC\(\);/.test(g),
+    '按 Check 之後冇重畫圖，圈要等下一下點擊才出現');
+  // The player must be told what the rings mean, and each card must say which one it is.
+  must(/amber means nothing is there yet, red means the wrong thing is/.test(g),
+    '提示冇解釋黃圈同紅圈嘅分別');
+  must(/Rings ' \+ e\.spots\.map/.test(g),
+    '卡片冇寫自己係圖上第幾個圈');
+  // The counting step names the difference instead of "try again".
+  must(/every bond in ' \+ p\.sym \+ ' is ONE shared pair/.test(g),
+    '計數步答錯時冇指出邊一項對、邊一項差幾多');
+  must(/\(= ' \+ \(p\.lone \* 2\) \+ ' \+ ' \+ \(p\.bond \* 2\) \+ ' electrons\)/.test(g),
+    '計數步嘅正確答案冇列出電子算式');
+});
+
+test('第三個化合物做完要即刻有總結，唔可以等到九站全清', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+
+  // The wrap must be its own panel with the three things a learner needs.
+  ['lessonWrapModal', 'lwKicker', 'lwClock', 'lwLearned', 'lwWeak', 'lwNext', 'lwGoBtn']
+    .forEach(function (id) {
+      must(new RegExp('id="' + id + '"').test(tpl), 'template.html 冇 ' + id + '，總結面板冇位置顯示佢');
+    });
+
+  // Three compounds, not nine: the lesson is the thing the brief times at 6-10 min.
+  must(/const LESSON_TOTAL = 3;/.test(g), '冇定義 LESSON_TOTAL = 3，課程終點冇數');
+  must(/mainDone\(\) >= LESSON_TOTAL && !SESSION\.lessonWrap && !SESSION\.summary/.test(g),
+    'lessonWrapDue() 冇用第三個化合物做條件，完咗第三站都唔會彈總結');
+  // The trigger must run from checkAllMainDone() and must not wait for the ninth stop.
+  must(/if \(lessonWrapDue\(\)\) \{\s*\n\s*setTimeout\(/.test(g),
+    'checkAllMainDone() 冇觸發課程總結，玩家做完三站都冇完結感');
+  must(/state === STATE\.WORLD && !paused && !CLOUD\.isOpen\(\) && !SESSION\.summary/.test(g),
+    '課程總結冇守衛，會喺戰鬥／雲端面板開住時硬彈出嚟');
+
+  // What it must say: learned, weakest, next.
+  must(/What you can now do/.test(g) && /Weakest spot right now/.test(g) && /Next stop/.test(g),
+    '總結冇齊「學到乜／弱點／下一站」三欄');
+  must(/x\.p >= 80/.test(g), '「學到乜」冇用成績門檻判斷，只會列口號');
+  must(/sort\(\(a, b\) => a\.p - b\.p\)\[0\]/.test(g), '「弱點」冇挑最低分嗰項');
+  must(/const nx = nextMainNode\(\);/.test(g), '「下一站」冇由任務卡嘅下一個節點取名');
+
+  // A 60 s clock that actually ticks, and stops when it is done or closed.
+  must(/lwTimer = setInterval\(lwTick, 1000\)/.test(g), '60 秒時計冇真正行，只係一句靜態文字');
+  must(/lwLeft = Math\.max\(0, lwLeft - 1\)/.test(g), '時計冇倒數');
+  must(/function lwStopClock\(\)/.test(g) && /lwStopClock\(\);\s*\n\s*closeModal\('lessonWrapModal'\)/.test(g),
+    '關閉總結時冇停時計，會喺背景一直跑');
+
+  // Once per session: reopening on every refresh is the failure mode that would hide it.
+  must(/SESSION\.lessonWrap = Date\.now\(\);/.test(g), '關閉後冇記錄，下次刷新會再彈一次');
+  must(/function showLessonWrap\(\) \{\s*\n\s*if \(SESSION\.lessonWrap\) return;/.test(g),
+    'showLessonWrap() 冇自我守衛，會被重複叫出嚟');
+
+  // Escape must close it, and it must be reachable for QA.
+  must(/if \(\$\('lessonWrapModal'\)\.classList\.contains\('show'\)\) \{ lwClose\(\); return; \}/.test(g),
+    'Escape 冇納入課程總結，手機用戶按唔走');
+  must(/lesson: \{ open: showLessonWrap, close: lwClose, due: lessonWrapDue,/.test(g),
+    'window.__bq 冇匯出 lesson，probe 驅動唔到');
+
+  // Readable: every block has a heading and a size floor.
+  must(/\.lwClock\{/.test(css) && /\.lwBlock \.lwHead\{/.test(css),
+    'styles.css 冇課程總結樣式，面板會係一坨預設字');
+  must(/\.lwBlock p\{\s*margin:0 0 6px;font-size:18\.16px/.test(css),
+    '課程總結嘅正文冇定字級，會跟到細字');
+  must(/#lessonWrapModal \.modalFoot button\{font-size:17\.4px/.test(css),
+    '手機版總結按鈕字級低過 17px');
+});
+
+test('手機觸控目標唔會細過 44px，標籤唔會被切走', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+
+  // The block must exist and must be scoped to a phone, not to the desktop.
+  must(/@media \(max-width:620px\)\{[\s\S]{0,240}44 px targets/.test(css) ||
+       /phone: 44 px targets/.test(css),
+    'styles.css 冇手機觸控目標嘅規則區塊');
+  const block = css.slice(css.indexOf('phone: 44 px targets'));
+  must(block.length > 400, '手機觸控目標規則區塊唔完整');
+
+  // Every rule that answered a measured failure, by name.
+  must(/#qpBeaconBtn,#qpFoldBtn\{min-width:44px;min-height:44px/.test(block),
+    '任務卡上兩個圖示掣冇放大到 44px，手指按唔中');
+  must(/\.qpFoldChev\{font-size:20px/.test(block),
+    '摺疊箭咀冇放大，會撐破本身個盒');
+  must(/#qpTab\{width:48px/.test(block),
+    '任務卡把手冇加闊，喺手機上一隻手指都嫌窄');
+
+  must(/#chapterTitle,\.chapterTitle\{line-height:1\.32/.test(block),
+    '章節標題仍然被自己行高切走');
+  must(/#bigHint \.bhSkip\{padding:11px 20px;min-height:44px/.test(block),
+    '跳過教學嘅掣仍然細過 44px —— 卡住嘅新手第一個會搵佢');
+  must(/#glossaryCloseBtn\{min-width:44px;min-height:44px\}/.test(block),
+    '詞彙抽屜嘅關閉掣仍然細過 44px');
+  must(/#dialogModal \.modalFoot button\{min-height:44px\}/.test(block),
+    '對話面板按鈕仍然差兩像素先到 44px');
+  must(/#topbar \.iconBtn\{min-width:44px;min-height:44px/.test(block),
+    '頂欄圖示掣一邊 44px 但另一邊唔夠，一樣係按唔中');
+  must(/\.langBtn,#topbar \.langBtn\{min-width:44px!important/.test(block),
+    '語言切換掣仍然被 min-width 壓住，係全個畫面最窄嘅控制');
+
+  // And the floor must not be bought by shrinking text below the site minimum.
+  must(!/font-size:1[0-6](\.\d+)?px/.test(block),
+    '手機版有字級跌到 17px 以下，等於用細字換位');
+
+  // The elements the rules target must actually exist, or the CSS is decoration.
+  ['qpBeaconBtn', 'qpFoldBtn', 'qpTab', 'chapterTitle', 'bhSkip', 'glossaryCloseBtn', 'langBtn']
+    .forEach(function (id) {
+      must(new RegExp('id="' + id + '"').test(tpl), 'template.html 冇 #' + id + '，對應嘅 44px 規則係死碼');
+    });
+});
+
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }

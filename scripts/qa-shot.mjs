@@ -97,6 +97,7 @@ try {
     const expr = flags.jsfile ? readFileSync(path.join(ROOT, flags.jsfile), 'utf8') : flags.pre;
     const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
     console.log('pre:', JSON.stringify(r.result && r.result.value));
+    if (r.exceptionDetails) console.log('pre-error:', JSON.stringify((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text));
     await sleep(120);
   }
 
