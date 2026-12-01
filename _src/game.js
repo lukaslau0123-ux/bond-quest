@@ -4116,6 +4116,17 @@ function chemistryDiagram(c, kind) {
     $('sumGlossaryBtn').textContent = bi('Glossary', '詞彙表');
     $('sumExportBtn').textContent = bi('Export data', '匯出資料');
     $('sumCloseBtn').textContent = bi('Keep exploring', '繼續探索');
+    /* The summary reports how many steps are queued, so it has to be the place
+       you can act on that number. Sending the player to the HUD badge after
+       telling them "3 misses" is a dead end. The button only exists when there
+       is something queued, so a clean run never shows a button that does
+       nothing. */
+    const rq = reviewCount();
+    const rb = $('sumReviewBtn');
+    if (rb) {
+      rb.hidden = rq === 0;
+      rb.textContent = bi('Practise ' + rq + ' miss' + (rq === 1 ? '' : 'es'), '重練 ' + rq + ' 個待練項目');
+    }
 
     $('sumStats').innerHTML =
       stat(bi('Objectives completed', '完成目標'), mainDone() + ' / ' + MAIN_TOTAL) +
@@ -4248,6 +4259,14 @@ function chemistryDiagram(c, kind) {
   });
   $('sumGlossaryBtn').addEventListener('click', openGlossary);
   $('sumExportBtn').addEventListener('click', exportData);
+  /* Leave the summary the same way "Keep exploring" does, then open the list —
+     otherwise the world stays paused behind the review modal. */
+  $('sumReviewBtn').addEventListener('click', () => {
+    closeModal('summaryModal');
+    setState(STATE.WORLD);
+    WORLD.relock();
+    openReview();
+  });
 
   function checkAllMainDone() {
     const mains = NODES.filter(n => n.main);
@@ -4520,6 +4539,22 @@ function chemistryDiagram(c, kind) {
   function openWpList() {
     if (state !== STATE.WORLD) return;
     wpOpen = true;
+    /* The rows were translated but the shell around them was not: kicker,
+       heading, the "walk up and press E" instruction and both footer buttons
+       stayed English in Chinese mode. A list in one language inside a frame in
+       another reads as a bug, not a style choice. */
+    const card = $('wpModal');
+    const kick = card.querySelector('.kicker');
+    if (kick) kick.textContent = bi('Teleport waypoints', '傳送路標');
+    const head = card.querySelector('h2.helpTitle');
+    if (head) head.textContent = bi('Waypoints', '路標');
+    const hint = card.querySelector('.wpHint');
+    if (hint) {
+      hint.innerHTML = bi('Walk up to a waypoint and press <kbd>E</kbd> to activate it.',
+        '行到路標前面按 <kbd>E</kbd> 就可以開啟。');
+    }
+    $('wpMapBtn').textContent = bi('Show on map', '在地圖顯示');
+    $('wpCloseBtn').textContent = bi('Leave', '離開');
     renderWpList();
     $('wpModal').classList.add('show');
     WORLD.setLocked(true);
@@ -6508,7 +6543,7 @@ function chemistryDiagram(c, kind) {
       review: { items: () => reviewItems(), count: reviewCount, open: openReview, close: closeReview, run: () => reviewRun,
         add: (id, kind) => reviewAdd(COMP[id], kind), clear: (id, kind) => reviewClear(COMP[id], kind),
         reset: () => { REVIEW.items = {}; saveReview(); updateCombatHUD(); } },
-      getState: () => ({ state, helpOpen, mapOpen, wpOpen }),
+      getState: () => ({ state, helpOpen, mapOpen, wpOpen, paused }),
       /* Compound index, for QA: which compounds have evidence, what a single
          entry looks like, and a reset so a probe can start from zero. */
       index: { state: (id) => indexState(COMP[id]), seen: indexSeenCount, mastered: indexMasteredCount,

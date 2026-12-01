@@ -812,6 +812,17 @@ test('四項改造嘅一致性：回顧、路標、單項重練、總結', () =>
   must(/Z\.zh \+ ' · ' \+ \(here/.test(gj),
     '路標副題冇提供中文版（區域名 + 狀態）');
   must(/bi\('Teleport', '傳送'\)/.test(gj), '路標傳送按鈕冇中文');
+  /* The rows were translated before the frame around them, so Chinese mode had
+     Chinese place names inside an English kicker, heading, hint and buttons. */
+  must(/bi\('Teleport waypoints', '傳送路標'\)/.test(gj), '路標標題（kicker）冇中文');
+  must(/bi\('Show on map', '在地圖顯示'\)/.test(gj), '路標「在地圖顯示」冇中文');
+  must(/行到路標前面按 <kbd>E<\/kbd> 就可以開啟/.test(gj), '路標操作提示冇中文');
+  /* Telling a player "3 misses" and then making them hunt for the badge is a
+     dead end; the summary has to be able to act on its own number. */
+  must(/id="sumReviewBtn"/.test(html), '總結冇「重練」入口，只報數字唔可以行動');
+  must(/rb\.hidden = rq === 0/.test(gj), '總結嘅「重練」按鈕冇在零待練時隱藏');
+  must(/WORLD\.relock\(\);\s*\n\s*openReview\(\);/.test(gj),
+    '總結嘅「重練」按鈕冇先關閉總結再開清單');
   must(/reviewOneBtn/.test(gj) && /\.reviewOneBtn\{/.test(css),
     '重練清單冇「只練呢一個」嘅入口，玩家要練晒成個隊列');
   must(/items: item\.it\.kinds\.map\(function \(k\)/.test(gj),
