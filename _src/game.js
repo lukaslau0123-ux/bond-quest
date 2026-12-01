@@ -1622,7 +1622,9 @@
     });
   }
 
-  let questCollapsed = false;
+  /* On a phone the mission panel is half the screen, so a first run starts with
+     it folded to its tab and the world in view; tapping the tab opens it. */
+  let questCollapsed = window.innerWidth <= 620;
   function setQuestCollapsed(v) {
     questCollapsed = !!v;
     $('questPanel').classList.toggle('collapsed', questCollapsed);
@@ -4115,7 +4117,46 @@ function chemistryDiagram(c, kind) {
     if ($('dcStage')) $('dcStage').style.display = 'block';
     $('dcStage').innerHTML = svg + extra;
 
-    $('dcStage').querySelectorAll('.slot').forEach(el => {
+    /* A 360 px phone drew the electron slots 13 px across - the whole exercise
+       was untappable. Each slot gets an invisible hit disc sized from the real
+       render scale, so the target is at least 20 px on screen however small the
+       diagram is drawn. Binding below covers both the visible slot and its hit
+       disc, so the click lands wherever the finger goes. */
+    (function widenSlotTargets() {
+      const svgEl = $('dcStage').querySelector('svg');
+      if (!svgEl) return;
+      /* 44 px is the size a finger reliably hits; getScreenCTM() is the only
+         honest scale here because the SVG is letterboxed inside a max-height
+         box, so width/viewBox overstates it. */
+      const minPx = 22;
+      const fit = () => {
+        const m = svgEl.getScreenCTM();
+        const scale = m ? Math.abs(m.a) : 0;
+        if (!scale) return;
+        svgEl.querySelectorAll('.slot').forEach((el) => {
+          const drawn = Number(el.getAttribute('r')) || 20;
+          const need = Math.max(drawn, minPx / scale);
+          let hit = svgEl.querySelector('.slotHit[data-si="' + el.dataset.si + '"]');
+          if (!hit) {
+            hit = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            hit.setAttribute('class', 'slotHit');
+            hit.setAttribute('data-si', el.dataset.si);
+            hit.setAttribute('fill', 'transparent');
+            el.parentNode.insertBefore(hit, el);
+          }
+          hit.setAttribute('cx', el.getAttribute('cx'));
+          hit.setAttribute('cy', el.getAttribute('cy'));
+          hit.setAttribute('r', String(need));
+        });
+      };
+      /* Twice: once now, once after layout, because the board is measured before
+         the modal has finished settling and the first pass can see a smaller
+         SVG than the player does. */
+      fit();
+      requestAnimationFrame(fit);
+    })();
+
+    $('dcStage').querySelectorAll('.slot, .slotHit').forEach(el => {
       const placeElectron = keyboard => {
         if (dcq.solved) return;
         const si = Number(el.dataset.si);

@@ -1235,6 +1235,24 @@ test('新手第一屏：HUD 唔會擠到省略，次要功能有字', () => {
   const mapBtn = th.slice(th.indexOf('id="mapBtn"'), th.indexOf('id="mapBtn"') + 90);
   must(!/▦/.test(mapBtn), '地圖同圖鑑仍然用同一個圖案');
 });
+/* Measured on a 360x640 profile before this round: top-bar buttons 28 px tall,
+   the quest panel's icons 17x24, the auto-fill button hiding its price behind an
+   ellipsis, and every electron slot 13 px across - the whole exercise, drawn at
+   a size no finger can hit. */
+test('手機上新手要按嘅嘢夠大，價錢唔會被切', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const phone = css.slice(css.lastIndexOf('@media (max-width:620px)'));
+  must(/#topbar \.iconBtn\{width:38px;height:38px/.test(phone), '手機頂欄掣仍然細過 38px');
+  must(/\.qpIcon\{width:34px;height:34px;flex:0 0 34px\}/.test(phone), '任務面板嘅圖示仍然細到按唔中');
+  must(/#dcAutoBtn\{white-space:normal!important/.test(phone), '自動填滿掣仍然把價錢藏喺省略號後面');
+  /* The electron slots are the exercise itself: a drawn circle stays small, so a
+     finger-sized hit disc has to sit on top of it. */
+  must(/function widenSlotTargets|\(function widenSlotTargets\(\)/.test(gj), '點叉圖電子位冇加大觸控範圍');
+  must(/getScreenCTM\(\)/.test(gj), '觸控範圍用 width\/viewBox 估比例，letterbox 下會偏細');
+  must(/querySelectorAll\('\.slot, \.slotHit'\)/.test(gj), '加大嘅觸控圓圈冇綁點擊事件');
+  must(/'slotHit'/.test(gj), '冇 slotHit 圖層');
+});
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }

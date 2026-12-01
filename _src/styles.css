@@ -2680,3 +2680,29 @@ body.is-touch .kbdHint{display:none}
   #summaryModal .modalFoot button{font-size:17.4px;padding:8px 11px}
   #summaryModal .modalFoot .primary{font-size:17.72px;padding:9px 14px}
 }
+/* ---------- phone usability ----------
+   Measured on a 360x640 profile: the top-bar buttons were 28 px tall, the quest
+   panel's two icons 17x24 and 22x29, and every one of those is something a
+   beginner is expected to tap. 38 px is the smallest that reliably lands. */
+@media (max-width:620px){
+  #topbar .iconBtn{width:38px;height:38px;font-size:18.52px}
+  #topbar .labBtn{width:auto;padding:0 12px}
+  /* Real class names: the quest panel's icon and fold buttons. */
+  .qpIcon{width:34px;height:34px;flex:0 0 34px}
+  .qpFold{min-height:34px;min-width:34px;flex:0 0 auto;padding:6px 9px}
+  /* "Auto-fill shell · 1 ◈" lost its price to an ellipsis on a phone, so the
+     button read as a free action. It wraps instead of hiding the cost. */
+  #dcAutoBtn{white-space:normal!important;height:auto!important;min-height:40px;line-height:1.25;text-align:left;padding:6px 12px}
+  .dcBracketBig{padding:9px 11px}
+  .dcBracketGlyph{font-size:20.8px;padding:2px 8px}
+  /* Measured on 360x640: the top bar wraps onto two rows and ends at y=138, the
+     mission panel ran to y=610 over the HP bar, the minimap started at x=202 and
+     covered the panel's last words, and the HP box sat on top of the ultimate
+     meter. Each band now has its own slot: bar, then panel + minimap, then the
+     meters, with the panel scrolling inside itself. */
+  #topbar{row-gap:5px}
+  #questPanel{top:152px;max-height:calc(100vh - 352px);overflow:auto}
+  #minimap{top:152px;right:8px;width:120px;height:120px}
+  #hpMeter{right:10px;bottom:134px;width:150px}
+  #ultMeter,#skillMeter{right:10px;width:150px}
+}
