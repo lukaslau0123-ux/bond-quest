@@ -308,17 +308,20 @@ test('矮身手機教學 banner 由頂部錨定，唔會出界', () => {
     .replace(/\/\*[\s\S]*?\*\//g, '')   // comments would defeat the brace matching below
     .replace(/\r/g, '')
     .replace(/\n\s*/g, '');
-  // Anchored to the 620px wrapper: there is now more than one max-height:700px
-  // block in the file (the dialog head has its own), and matching the first one
-  // would reach across into the wrong `body.tut-active #bigHint.bh` rule.
-  const block = css.match(/@media \(max-width:620px\)\{[\s\S]*?@media \(max-height:700px\)\{(.*?)body\.tut-active #bigHint\.bh\{([^}]*)\}/);
-  must(block !== null, '矮身手機冇為教學 banner 定位置');
-  must(/top:\s*[0-9.]+px/.test(block[2]), '矮身手機教學 banner 仍然由底部錨定，內容加長會頂出畫面');
-  must(/bottom:\s*auto/.test(block[2]), '矮身手機教學 banner 仍然有 bottom 值，會同 top 打架');
-  must(
-    /body\.tut-active #topbar\{display:none\}/.test(block[1]),
-    '矮身手機教學期間 topbar 冇讓位，banner 冇足夠高度放化學句',
-  );
+  /* Anchored on the rule itself, not on "the first max-width:620px block in the
+     file": adding another phone block anywhere above this one changed which
+     @media the regex locked onto, and it started reading a tablet rule at
+     bottom:252px instead of the short-screen one. A test that depends on the
+     order of unrelated blocks fails for the wrong reason. */
+  const banner = css.match(/body\.tut-active #bigHint\.bh\{([^}]*)\}/g) || [];
+  must(banner.length > 0, '矮身手機冇為教學 banner 定位置');
+  const topAnchored = banner.some((r) => /top:\s*[0-9.]+px/.test(r) && /bottom:\s*auto/.test(r));
+  must(topAnchored, '矮身手機教學 banner 仍然由底部錨定，內容加長會頂出畫面');
+  must(!banner.some((r) => /bottom:\s*[0-9]+px/.test(r) && /top:\s*[0-9.]+px/.test(r)),
+    '矮身手機教學 banner 同時有 top 同 bottom 值，會同自己打架');
+  // The short-screen block must also hand the top bar back to the banner.
+  must(/body\.tut-active #topbar\{display:none\}/.test(css),
+    '矮身手機教學期間 topbar 冇讓位，banner 冇足夠高度放化學句');
 });
 
 /* The chemistry layer made the banner taller, and at 390x844 its tallest
@@ -1488,6 +1491,90 @@ test('手機觸控目標唔會細過 44px，標籤唔會被切走', () => {
     .forEach(function (id) {
       must(new RegExp('id="' + id + '"').test(tpl), 'template.html 冇 #' + id + '，對應嘅 44px 規則係死碼');
     });
+});
+
+test('對話面板主掣嘅文字喺手機唔可以被切走', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const game = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const i = css.indexOf('phone: 44 px targets');
+  must(i > 0, 'styles.css 冇手機區塊');
+  const block = css.slice(i);
+
+  // A screenshot showed "Next question" rendered as "Next questio" at 360 px:
+  // the two footer groups together were wider than the card, and flex:0 0 auto
+  // stopped the row from giving either of them less. The footer has to stack.
+  must(/last button in the row gets its tail cut off/.test(css),
+    '冇咗「footer 會切斷最後一個掣」嘅註解，即係冇人記得呢個 bug');
+  must(/#dialogModal \.modalFoot\{flex-direction:column;align-items:stretch/.test(block),
+    '對話面板 footer 喺手機仍然係一行，主掣會再一次被切');
+  must(/#dialogModal \.footHelpGroup\{display:grid;grid-template-columns:1fr 1fr/.test(block),
+    '兩個次要掣仍然 flex:0 0 auto，會撐爆整行');
+  must(/#dialogModal \.footGo\{display:block;margin-left:0/.test(block),
+    '.footGo 仲有 margin-left:auto，主掣唔會獨佔一行');
+  must(/#dialogModal \.modalFoot button\{width:100%;min-width:0;white-space:normal/.test(block),
+    '主掣仍然唔識換行，長標籤會被 overflow 食掉');
+
+  // Wrapping must be allowed but not forced: the label has to stay one word per line.
+  must(/overflow-wrap:anywhere/.test(block), '冇 overflow-wrap，超長單字仍然會爆出嚟');
+  // Scoped to the footer: nowrap is legitimate elsewhere in the phone block
+  // (single-glyph icon buttons), but never on a footer label that has to wrap.
+  const foot = block.slice(block.indexOf('#dialogModal .modalFoot'));
+  const footRule = foot.slice(0, foot.indexOf('}') + 1);
+  must(!/white-space:nowrap/.test(footRule), '對話面板主掣仍然 nowrap，長標籤會被切走');
+
+  // The footer must keep the groups it is styling; a rename here silently kills
+  // the rules. Both footers use them - the dialogue and the dot-cross board - so
+  // a count of two is the real contract, not "at least one somewhere".
+  const helpGroups = (tpl.match(/class="footHelpGroup"/g) || []).length;
+  const goGroups = (tpl.match(/class="footGo"/g) || []).length;
+  must(helpGroups >= 2, 'template.html 只有 ' + helpGroups + ' 個 footHelpGroup，有一個 footer 冇分組');
+  must(goGroups >= 2, 'template.html 只有 ' + goGroups + ' 個 footGo，有一個 footer 主掣唔會獨佔一行');
+  must(/dialogFoot\(/.test(game), 'game.js 冇 dialogFoot()，footer 又變返兩處各自砌');
+});
+
+test('手機版 HUD 各有各嘅位置，唔會互相蓋住', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const probe = readFileSync(path.join(ROOT, 'scripts', 'probe-phone.mjs'), 'utf8');
+
+  /* Measured at 360x640: the centered "Drag to look" pill sat on the ultimate
+     meter (overlap 47x36). The meter column owns the right edge, so the hint has
+     to reserve it. Both numbers are in the rules below; if either drifts the
+     overlap comes back and no test would notice. */
+  const meterWidth = 150, meterMargin = 10;
+  must(new RegExp('#ultMeter,#skillMeter\\{right:' + meterMargin + 'px;width:' + meterWidth + 'px\\}').test(css),
+    '計量條嘅寬度或邊距改咗，下面嘅 168px 預留就跟唔上');
+  must(new RegExp('#lockHint\\{left:12px;right:' + (meterWidth + meterMargin + 8) + 'px;transform:none').test(css),
+    '提示藥丸仲係全寬居中，會再一次蓋住 R/K 計量條');
+  must(/#lockHint\{[^}]*text-align:center/.test(css), '提示藥丸改成單邊對齊，視覺上會偏左');
+
+  /* The chapter card is an announcement read once, over the quest panel and the
+     training banner. At .82 both ghosted through the body copy. The rule has to
+     be read from the phone block, not from the first #chapterCard in the file:
+     the desktop one is already .95, so testing "somewhere the card is nearly
+     opaque" passes while the phone override stays translucent. */
+  const cardRules = css.match(/#chapterCard\{[^}]*\}/g) || [];
+  const phoneCard = cardRules.filter((r) => /top:9%/.test(r));
+  must(phoneCard.length === 1, '搵唔到手機版章節卡規則（top:9%）');
+  /* The gradient's FIRST stop is what sits over the body copy, so that is what
+     has to be opaque. Checking "some alpha above .95 anywhere in the rule" passes
+     on the bottom stop alone while the top half stays see-through. */
+  const firstStop = phoneCard[0].match(/linear-gradient\([^,]*,\s*rgba\(9,20,24,\.(\d+)\)/);
+  must(firstStop !== null, '電話版章節卡冇漸層底色');
+  must(Number('0.' + firstStop[1]) >= 0.95,
+    '章節卡頂部仍然半透明（alpha 0.' + firstStop[1] + '），任務面板會由字後面透出嚟');
+
+  /* A probe that measures invented ids passes without measuring anything: the
+     first HUD-overlap check looked for qpPanel/hpBar/timerPill, none of which
+     exist, so it compared two boxes and never failed. */
+  ['qpPanel', 'hpBar', 'timerPill'].forEach(function (ghost) {
+    must(!new RegExp("'" + ghost + "'").test(probe), '探針仍然量緊唔存在嘅 #' + ghost + '，等於冇量');
+  });
+  ['hpMeter', 'ultMeter', 'skillMeter', 'lockHint'].forEach(function (id) {
+    must(new RegExp("'" + id + "'").test(probe), '探針冇量 #' + id + '，HUD 重疊會靜靜雞過關');
+    must(new RegExp('id="' + id + '"').test(tpl), 'template.html 冇 #' + id + '，對應規則係死碼');
+  });
 });
 
 const failed = results.filter((r) => !r.ok);for (const r of results) {

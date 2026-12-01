@@ -445,6 +445,18 @@ body{-webkit-user-select:none;user-select:none}
 #chapterCard>p{margin:8px 0 0;font-size:18.4px;line-height:1.55;color:#a9c9bd}
 #chapterNext{display:block;margin:12px 0 0;padding-top:11px;border-top:1px solid rgba(127,217,180,.22);font-size:18.16px;line-height:1.55;color:#ffd86a;text-align:left}
 @media (max-width:900px){#chapterCard{top:12%;padding:14px 18px 16px}#chapterCard>b{font-size:20.8px}#chapterCard>p{font-size:18.16px}}
+/* On a phone the chapter card covers the quest panel and the training banner,
+   and at .82 the body copy had both of them ghosting through it. An
+   announcement that is read once must be opaque; the layered look only works
+   on a desktop where it does not sit over other text. */
+@media (max-width:620px){
+  #chapterCard{top:9%;width:calc(100vw - 24px);padding:13px 15px 15px;
+    background:linear-gradient(180deg,rgba(9,20,24,.985),rgba(9,20,24,.97));
+    box-shadow:0 20px 48px rgba(0,0,0,.72),0 0 0 1px rgba(0,0,0,.35)}
+  #chapterCard>b{font-size:20.28px;line-height:1.16}
+  #chapterCard>p{font-size:17.72px;line-height:1.45}
+  #chapterNext{font-size:17.4px;line-height:1.45;margin-top:9px;padding-top:8px}
+}
 @media (prefers-reduced-motion:reduce){.challengeComplete.perfect{animation:none}}.challengeComplete h2{margin:5px 0;font-size:31.6px;color:#f0fff8}.challengeComplete p{margin:0;color:#a9cabe;font-size:18.4px}
 
 /* ---- recap mode: the summary page is the one screen a student screenshots ----
@@ -2632,6 +2644,14 @@ body.is-touch .kbdHint{display:none}
   /* Drawer close. */
   #glossaryCloseBtn{min-width:44px;min-height:44px}
 
+  /* At 360 px the two footer groups together are wider than the card, so the
+     last button in the row gets its tail cut off. Stack the two footer groups
+     and let the primary action have its own full-width row. */
+  #dialogModal .modalFoot{flex-direction:column;align-items:stretch;gap:6px}
+  #dialogModal .footHelpGroup{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1 1 auto}
+  #dialogModal .footGo{display:block;margin-left:0;flex:1 1 auto}
+  #dialogModal .modalFoot button{width:100%;min-width:0;white-space:normal;
+    overflow-wrap:anywhere;text-align:center;padding-left:6px;padding-right:6px}
   /* Dialog footer buttons were 42 px: visually fine, two pixels short. */
   #dialogModal .modalFoot button{min-height:44px}
   #dialogModal .opt{min-height:44px}
@@ -2818,4 +2838,10 @@ body.is-touch .kbdHint{display:none}
      instruction out of the panel's scroll window. */
   .qpGo{min-height:42px;font-size:17.72px;padding:9px 10px}
   .qpEta{font-size:17.2px}
+  /* Centered on the viewport, this pill landed on the ultimate meter: the meter
+     column owns the right 160 px, so the hint stops short of the meter column
+     and centres itself in what is left. Nothing else lives in that band - the
+     quest panel's visible area ends well above it. */
+  #lockHint{left:12px;right:168px;transform:none;width:auto;text-align:center;
+    font-size:17.4px;padding:7px 10px;line-height:1.3}
 }

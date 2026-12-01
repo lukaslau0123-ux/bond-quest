@@ -45,7 +45,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const r = el.getBoundingClientRect();
     return r.width > 1 && r.height > 1;
   };
-  const name = el => el.id || (el.className && String(el.className).split(' ')[0]) || el.tagName.toLowerCase();
+  const name = el => {
+    if (el.id) return el.id;
+    const cls = typeof el.className === 'string' ? el.className
+      : (el.className && el.className.baseVal) || '';   // SVG className is an object
+    return (cls.split(' ')[0] || el.tagName.toLowerCase());
+  };
   // The chain of ancestors that can actually hide what is inside them.
   const clipper = el => {
     let n = el.parentElement;
@@ -57,31 +62,86 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     return null;
   };
 
-  /* ---- 1. text a person cannot read, i.e. overflow actually hidden ---- */
-  const clipped = [];
-  document.querySelectorAll('body *').forEach(el => {
-    if (!shown(el)) return;
-    if (el.children.length) return;
-    const t = (el.textContent || '').trim();
-    if (!t) return;
-    const cs = getComputedStyle(el);
-    const scrollable = /auto|scroll/.test(cs.overflowX + cs.overflowY);
-    // The element itself must clip, or an ancestor must - either way the text
-    // is unreachable; an ellipsis counts as clipping only if it hides words.
-    const ownClip = /hidden|clip/.test(cs.overflowX + cs.overflowY);
-    // Glyph ink runs a pixel or two outside its line box - ‹ and ▤ do this at
-    // every size and lose nothing. Only a real loss of ink counts.
-    const cutX = el.scrollWidth > el.clientWidth + 3;
-    const cutY = el.scrollHeight > el.clientHeight + 3;
-    if (!(cutX || cutY)) return;
-    if (scrollable) return;
-    if (ownClip) { clipped.push(name(el) + (cutX ? ' x' : '') + (cutY ? ' y' : '') + ' [' + t.slice(0, 24) + ']'); return; }
-    const c = clipper(el);
-    if (c) clipped.push(name(el) + ' 被 ' + c + ' 截住 [' + t.slice(0, 24) + ']');
-  });
+  /* ---- 1. text a person cannot read, i.e. ink that lands outside a box that
+     hides overflow ----
+     Runs twice: once on the world HUD, and again with a modal open. The first
+     version of this probe only scanned the HUD, so it missed "Next question"
+     being rendered as "Next questio" inside the dialogue - the primary action
+     of the whole lesson, cut off. A scan that skips the modal is not a scan.
+     The second version over-corrected and reported two false positives, so the
+     rule is now stated precisely: ink is only lost when it leaves the box of an
+     ancestor whose overflow is hidden. An element's own scrollWidth exceeding
+     its clientWidth means nothing on its own - a glyph may paint a few pixels
+     outside its line box and still be perfectly readable, as long as every
+     ancestor lets it through. */
+  const scanClipped = () => {
+    const found = [];
+    document.querySelectorAll('body *').forEach(el => {
+      if (!shown(el)) return;
+      if (el.children.length) return;
+      const t = (el.textContent || '').trim();
+      if (!t) return;
+      const cs = getComputedStyle(el);
+      if (/auto|scroll/.test(cs.overflowX + cs.overflowY)) return;
+      const ownClip = /hidden|clip/.test(cs.overflowX + cs.overflowY);
+
+      // Measure the ink of the text itself, not the padding box: a Range over
+      // the text node reports where the glyphs actually land.
+      const rg = document.createRange();
+      rg.selectNodeContents(el);
+      const ink = rg.getBoundingClientRect();
+      if (!ink.width && !ink.height) return;
+
+      if (ownClip) {
+        const box = el.getBoundingClientRect();
+        const lostX = ink.right > box.right + 3 || ink.left < box.left - 3;
+        const lostY = ink.bottom > box.bottom + 3 || ink.top < box.top - 3;
+        if (lostX || lostY) found.push(name(el) + (lostX ? ' x' : '') + (lostY ? ' y' : '') + ' [' + t.slice(0, 24) + ']');
+        return;
+      }
+
+      // Overflow visible: walk out until something clips. A scroll container
+      // that clips is fine - its content is reachable by scrolling, so stop.
+      let n = el.parentElement;
+      while (n && n !== document.body) {
+        const acs = getComputedStyle(n);
+        if (/auto|scroll/.test(acs.overflowX + acs.overflowY)) return;
+        const clipX = /hidden|clip/.test(acs.overflowX);
+        const clipY = /hidden|clip/.test(acs.overflowY);
+        if (clipX || clipY) {
+          const ar = n.getBoundingClientRect();
+          const lostX = clipX && (ink.right > ar.right + 3 || ink.left < ar.left - 3);
+          const lostY = clipY && (ink.bottom > ar.bottom + 3 || ink.top < ar.top - 3);
+          if (lostX || lostY) found.push(name(el) + ' 被 ' + name(n) + ' 截住[' + t.slice(0, 24) + ']');
+          return;
+        }
+        n = n.parentElement;
+      }
+    });
+    return found;
+  };
+
+  const clipped = scanClipped();
   P.clipped = clipped.slice(0, 8);
   P.clippedCount = clipped.length;
   if (clipped.length) out.problems.push('真正被截斷的文字 ' + clipped.length + ' 處: ' + clipped.slice(0, 6).join(' | '));
+
+  /* Every leaf inside an open modal, measured for horizontal clipping with
+     overflow-wrap honoured - a button whose label wraps is fine, one whose
+     label is eaten by the row is not. */
+  const modalLabelClipped = () => {
+    const bad = [];
+    document.querySelectorAll('.modal.show button, .modal.show .opt, .modal.show .qpGo').forEach(el => {
+      if (!shown(el)) return;
+      const cs = getComputedStyle(el);
+      if (cs.overflow === 'visible' && el.scrollWidth <= el.clientWidth + 3) return;
+      if (el.scrollWidth > el.clientWidth + 3) {
+        bad.push(name(el) + ' "' + (el.textContent || '').trim().slice(0, 18) + '" '
+          + el.clientWidth + '<' + el.scrollWidth);
+      }
+    });
+    return bad;
+  };
 
   /* ---- 2. touch targets: 44 px, measured at rest ----
      The 44 px floor is a fingertip rule. On a desktop the same control is
@@ -103,13 +163,43 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     out.problems.push('觸控目標細過 44x44 ' + small.length + ' 個: ' + small.slice(0, 6).join(' | '));
   }
 
-  /* ---- 3. HUD overlap / off-screen ---- */
-  const hudIds = ['qpPanel', 'qpTab', 'minimap', 'hpBar', 'timerPill', 'prompt', 'bossHud'];
-  const boxes = hudIds.map(i => document.getElementById(i)).filter(Boolean).filter(shown)
+  /* ---- 3. HUD overlap / off-screen ----
+     The first version of this list used invented ids (qpPanel, hpBar, timerPill)
+     that do not exist, so it compared two boxes and always passed. These are the
+     real ones, and an element scrolled out of its panel is excluded: it is not
+     on screen, so it cannot overlap anything. */
+  const hudIds = ['questPanel', 'qpTab', 'minimap', 'hpMeter', 'ultMeter', 'skillMeter', 'lockHint', 'bigHint', 'topbar'];
+  const onScreen = el => {
+    const r = el.getBoundingClientRect();
+    if (r.bottom <= 0 || r.top >= window.innerHeight) return false;
+    if (r.right <= 0 || r.left >= window.innerWidth) return false;
+    // Clipped away by a scrolling ancestor?
+    let n = el.parentElement;
+    while (n && n !== document.body) {
+      const cs = getComputedStyle(n);
+      if (/auto|scroll/.test(cs.overflowX + cs.overflowY)) {
+        const ar = n.getBoundingClientRect();
+        const vis = Math.min(r.bottom, ar.bottom) - Math.max(r.top, ar.top);
+        if (vis < 6) return false;   // scrolled out of view
+      }
+      if (/hidden|clip/.test(cs.overflowX + cs.overflowY)) {
+        const ar = n.getBoundingClientRect();
+        const ox = Math.min(r.right, ar.right) - Math.max(r.left, ar.left);
+        const oy = Math.min(r.bottom, ar.bottom) - Math.max(r.top, ar.top);
+        if (ox < 6 || oy < 6) return false;
+      }
+      n = n.parentElement;
+    }
+    return true;
+  };
+  const boxes = hudIds.map(i => document.getElementById(i)).filter(Boolean).filter(shown).filter(onScreen)
     .map(el => ({ id: name(el), r: el.getBoundingClientRect() }));
   const overlaps = [];
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
+      if (boxes[i].id === 'topbar' || boxes[j].id === 'topbar') continue;  // contains the others
+      if ((boxes[i].id === 'questPanel' && boxes[j].id === 'qpTab')
+        || (boxes[i].id === 'qpTab' && boxes[j].id === 'questPanel')) continue;  // the tab is its handle
       const a = boxes[i].r, b = boxes[j].r;
       const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
       const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
@@ -163,6 +253,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(1200);
   P.dialog = audit('dialog');
   if (P.dialog.bad && P.dialog.bad.length) out.problems.push('對話面板: ' + P.dialog.bad.join(','));
+  P.dialogLabels = modalLabelClipped();
+  if (P.dialogLabels.length) out.problems.push('對話按鈕文字被切: ' + P.dialogLabels.join(' | '));
+  const dlgClip = scanClipped();
+  if (dlgClip.length) out.problems.push('對話面板內截斷: ' + dlgClip.slice(0, 4).join(' | '));
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   await sleep(600);
 
@@ -170,6 +264,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(1200);
   P.dotcross = audit('dotcross');
   if (P.dotcross.bad && P.dotcross.bad.length) out.problems.push('點叉圖面板: ' + P.dotcross.bad.join(','));
+  P.dcLabels = modalLabelClipped();
+  if (P.dcLabels.length) out.problems.push('點叉圖按鈕文字被切: ' + P.dcLabels.join(' | '));
+  const dcClip = scanClipped();
+  if (dcClip.length) out.problems.push('點叉圖面板內截斷: ' + dcClip.slice(0, 4).join(' | '));
   const led = document.getElementById('dcLedger');
   P.ledgerH = led ? Math.round(led.getBoundingClientRect().height) : 0;
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
