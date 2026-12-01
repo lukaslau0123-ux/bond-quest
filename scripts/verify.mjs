@@ -792,6 +792,50 @@ test('圖鑑只由答對解鎖，唔會因為行過就亮，亦唔會造假進�
   must(/toast\(isZh\(\) \? nm \+ ' · 全條推理鏈打通'/.test(gj), '打通全條鏈冇 toast 通知');
 });
 
+/* Each of these asserts that a number the player sees is derived from the same
+   place the rest of the system derives it, or that a surface which was stuck
+   in one language now follows the language toggle. They are cheap guards
+   against the exact regressions this pass fixed. */
+test('四項改造嘅一致性：回顧、路標、單項重練、總結', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  must(/const recapPhase = duelPhase\(duel\.hp, duel\.maxHp\);/.test(gj),
+    '決鬥回顧要經 duelPhase() 判斷，唔可以自己抄一份 0.34 / 0.67 門檻');
+  must(!/duel\.hp <= duel\.maxHp \* 0\.34/.test(gj),
+    '決鬥回顧仍然寫死 0.34，會同血條講唔同嘅架勢');
+  must(!/duel\.hp <= duel\.maxHp \* 0\.67/.test(gj),
+    '決鬥回顧仍然寫死 0.67，會同血條講唔同嘅架勢');
+  must(/bi\(w\.name\.en, w\.name\.zh\)/.test(gj),
+    '路標名稱冇跟語言切換，中文模式仍然出英文地名');
+  must(/bi\(Z\.en \+ ' · ' \+ \(here/.test(gj),
+    '路標副題（區域名 + 狀態）冇跟語言切換');
+  must(/Z\.zh \+ ' · ' \+ \(here/.test(gj),
+    '路標副題冇提供中文版（區域名 + 狀態）');
+  must(/bi\('Teleport', '傳送'\)/.test(gj), '路標傳送按鈕冇中文');
+  must(/reviewOneBtn/.test(gj) && /\.reviewOneBtn\{/.test(css),
+    '重練清單冇「只練呢一個」嘅入口，玩家要練晒成個隊列');
+  must(/items: item\.it\.kinds\.map\(function \(k\)/.test(gj),
+    '單項重練冇由該化合物嘅步驟建立隊列');
+  /* The labels are wrapped in bi() now, so the assertion has to read through it.
+     Keep matching the English string — if the label is ever renamed the test
+     should notice, and bi() keeps English first by convention. */
+  must(/stat\(\s*bi\(\s*'Compound index'/.test(gj),
+    '總結冇報告圖鑑進度，玩家做完都唔知自己識咗幾多');
+  must(/stat\(\s*bi\(\s*'Queued to practise'/.test(gj),
+    '總結冇報告待練題數，錯題清單就變成隱藏功能');
+  /* The summary was English-only for its whole life. Every visible string in it
+     must now be paired with a Chinese one, or the one screen that explains what
+     the player learned is unreadable in Chinese mode. */
+  must(/\$\('sumTitle'\)\.textContent = bi\(/.test(gj),
+    '總結標題冇跟語言切換');
+  must(/\$\('sumCloseBtn'\)\.textContent = bi\(/.test(gj),
+    '總結按鈕冇跟語言切換');
+  must(/bi\('Accuracy', '正確率'\)/.test(gj), '總結「正確率」冇中文');
+  must(/bi\('Compound index', '化合物圖鑑'\)/.test(gj), '總結「化合物圖鑑」冇中文');
+  must(/bi\('Queued to practise', '待重練'\)/.test(gj), '總結「待重練」冇中文');
+  must(!/Clear one and it leaves the list for good/.test(gj),
+    '重練說明仍然講「清一次就永遠離開」，但實際要連續答對兩次');
+});
 const failed = results.filter((r) => !r.ok);
 for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);

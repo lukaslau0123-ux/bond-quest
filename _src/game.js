@@ -3290,10 +3290,16 @@ function chemistryDiagram(c, kind) {
     const duelRecap = duel ? (function () {
       const name = isZh() ? duel.zh : duel.name;
       const line = isZh() ? duel.lineZh : duel.line;
+      /* Read through duelPhase() like the bar does. The recap used to compare
+         against 0.34 and 0.67 directly, which is the one thing the pacing work
+         forbids elsewhere: two places deciding "how hurt is it" from two copies
+         of the same numbers drift apart the moment phaseAt is tuned, and the
+         player gets a bar that says PRESSED above a recap that says STAGGERING. */
+      const recapPhase = duelPhase(duel.hp, duel.maxHp);
       const stateTxt = duelWon
         ? bi('BOND BROKEN', '鍵結崩解')
-        : duel.hp <= duel.maxHp * 0.34 ? bi('LEFT STAGGERING', '搖搖欲墜地留下')
-          : duel.hp <= duel.maxHp * 0.67 ? bi('LEFT PRESSED', '受壓而退')
+        : recapPhase >= 2 ? bi('LEFT STAGGERING', '搖搖欲墜地留下')
+          : recapPhase === 1 ? bi('LEFT PRESSED', '受壓而退')
             : bi('STILL BONDED', '鍵結未破');
       const why = duelWon && duel.slips === 0
         ? bi('Every link in the chain held. That is what a clean answer looks like.',
@@ -4100,18 +4106,38 @@ function chemistryDiagram(c, kind) {
     const totalT = attempts.length;
     const pct = totalT ? Math.round(totalC / totalT * 100) : 0;
 
+    /* The whole panel used to be English-only: title, kicker, seven stat labels,
+       the bars, the weak list, the footnote, the revision paragraphs and three
+       buttons. In Chinese mode that made the one screen that tells a player what
+       they learned the one screen they could not read. */
+    const kicker = document.querySelector('#summaryModal .kicker');
+    if (kicker) kicker.textContent = bi('Session complete', '本次完成');
+    $('sumTitle').textContent = bi('Chemical bonding review', '化學鍵結回顧');
+    $('sumGlossaryBtn').textContent = bi('Glossary', '詞彙表');
+    $('sumExportBtn').textContent = bi('Export data', '匯出資料');
+    $('sumCloseBtn').textContent = bi('Keep exploring', '繼續探索');
+
     $('sumStats').innerHTML =
-      stat('Objectives completed', mainDone() + ' / ' + MAIN_TOTAL) +
-      stat('Accuracy', pct + '%') +
-      stat('Time', Math.floor(activeTime / 60) + ' min ' + Math.floor(activeTime % 60) + ' s') +
-      stat('Glossary', countCollected() + ' collected') +
-      stat('Waypoints', unlockedWp.size + ' / ' + WAYPOINTS.length);
+      stat(bi('Objectives completed', '完成目標'), mainDone() + ' / ' + MAIN_TOTAL) +
+      stat(bi('Accuracy', '正確率'), pct + '%') +
+      stat(bi('Time', '時間'), Math.floor(activeTime / 60) + bi(' min ', ' 分 ') + Math.floor(activeTime % 60) + bi(' s', ' 秒')) +
+      stat(bi('Glossary', '詞彙'), countCollected() + bi(' collected', ' 已收集')) +
+      stat(bi('Waypoints', '路標'), unlockedWp.size + ' / ' + WAYPOINTS.length) +
+      /* The summary used to report the session and nothing else, so a player who
+         had just finished still could not tell what they now know overall or
+         what to fix next. These two lines are the whole point of the index and
+         the miss list: a session ends, the picture of the course should not. */
+      stat(bi('Compound index', '化合物圖鑑'),
+        indexSeenCount() + ' / ' + COMPOUNDS.length + bi(' studied · ', ' 已研習 · ') + indexMasteredCount() + bi(' mastered', ' 已掌握')) +
+      stat(bi('Queued to practise', '待重練'),
+        bi(reviewCount() + (reviewCount() === 1 ? ' miss' : ' misses'),
+          reviewCount() + ' 個待練項目'));
 
     const rows = [
-      ['ionic', 'Ionic', '#6fb8e8'],
-      ['covalent', 'Covalent', '#5fd0a8'],
-      ['metallic', 'Metallic', '#c9b36a'],
-      ['pairs', 'Lone / bond pairs', '#d6a0e8']
+      ['ionic', bi('Ionic', '離子鍵'), '#6fb8e8'],
+      ['covalent', bi('Covalent', '共價鍵'), '#5fd0a8'],
+      ['metallic', bi('Metallic', '金屬鍵'), '#c9b36a'],
+      ['pairs', bi('Lone / bond pairs', '孤對電子／鍵對電子'), '#d6a0e8']
     ];
     $('sumBars').innerHTML = rows.map(([k, label, col]) => {
       const d = by[k];
@@ -4121,18 +4147,23 @@ function chemistryDiagram(c, kind) {
     }).join('');
 
     const weak = [];
-    if (by.ionic.t && by.ionic.c / by.ionic.t < 0.75) weak.push('Ionic bonding (remember square brackets and charges — electrons are transferred completely)');
-    if (by.covalent.t && by.covalent.c / by.covalent.t < 0.75) weak.push('Covalent bonding (bond pairs = 1 dot + 1 cross; lone pairs are not shared)');
-    if (by.metallic.t && by.metallic.c / by.metallic.t < 0.75) weak.push('Metallic bonding (electrons are delocalised, not transferred)');
-    if (by.pairs.t && by.pairs.c / by.pairs.t < 0.75) weak.push('Electron accounting (lone pairs stay on one atom; bond pairs are shared, one electron from each)');
+    if (by.ionic.t && by.ionic.c / by.ionic.t < 0.75) weak.push(bi('Ionic bonding (remember square brackets and charges — electrons are transferred completely)', '離子鍵（記得加方括號同電荷 —— 電子係完全轉移）'));
+    if (by.covalent.t && by.covalent.c / by.covalent.t < 0.75) weak.push(bi('Covalent bonding (bond pairs = 1 dot + 1 cross; lone pairs are not shared)', '共價鍵（鍵對 = 一點一叉；孤對電子唔會共用）'));
+    if (by.metallic.t && by.metallic.c / by.metallic.t < 0.75) weak.push(bi('Metallic bonding (electrons are delocalised, not transferred)', '金屬鍵（電子係離域，唔係轉移）'));
+    if (by.pairs.t && by.pairs.c / by.pairs.t < 0.75) weak.push(bi('Electron accounting (lone pairs stay on one atom; bond pairs are shared, one electron from each)', '電子核算（孤對留喺同一粒原子；鍵對由兩邊各出一個電子）'));
     $('sumWeak').innerHTML = weak.length
-      ? '<b>Review:</b> ' + weak.join('; ') + '. Open the glossary to check the definitions.'
-      : '<b>Review the three bonding models below.</b> The bars show answers from this session.';
+      ? '<b>' + bi('Review:', '要溫習：') + '</b> ' + weak.join(isZh() ? '；' : '; ') + bi('. Open the glossary to check the definitions.', '。打開詞彙表核對定義。')
+      : '<b>' + bi('Review the three bonding models below.', '下面重溫三個鍵結模型。') + '</b> ' +
+        bi('The bars show answers from this session.', '長條圖顯示今次嘅作答。');
 
     const mins = activeTime / 60;
-    $('sumFootNote').textContent = 'Suggested play time: 6–10 minutes. You used ' + mins.toFixed(1) +
+    $('sumFootNote').textContent = bi(
+      'Suggested play time: 6–10 minutes. You used ' + mins.toFixed(1) +
       ' minutes' + (mins < 6 ? ' — take your time and read the explanations.' : mins > 10 ? ' — no rush, you can revisit in several sessions.' : ' — nicely paced.') +
-      ' Guest progress stays on this device. Signed-in progress syncs to your account.';
+      ' Guest progress stays on this device. Signed-in progress syncs to your account.',
+      '建議遊玩時間 6–10 分鐘。你用咗 ' + mins.toFixed(1) + ' 分鐘' +
+      (mins < 6 ? ' —— 唔急，慢慢睇解釋。' : mins > 10 ? ' —— 唔趕，可以分幾次再嚟。' : ' —— 節奏好好。') +
+      ' 未登入嘅進度只留喺呢部機；登入後會同步到帳號。');
 
     renderRevision();
 
@@ -4160,18 +4191,21 @@ function chemistryDiagram(c, kind) {
     };
     const groups = [
       {
-        key: 1, title: 'Ionic', colour: '#6fb8e8',
-        body: 'Metal atoms transfer outer electrons to non-metal atoms. The ions formed are held in a giant lattice by electrostatic attraction — there are no molecules, and the formula only gives the ratio of ions.',
+        key: 1, title: bi('Ionic', '離子鍵'), colour: '#6fb8e8',
+        body: bi('Metal atoms transfer outer electrons to non-metal atoms. The ions formed are held in a giant lattice by electrostatic attraction — there are no molecules, and the formula only gives the ratio of ions.',
+          '金屬原子把外層電子轉移給非金屬原子。形成嘅離子靠靜電引力困在巨型晶格中 —— 冇分子，化學式只表示離子比例。'),
         ex: pick(c => c.bond === 1 && c.struct === 'lattice')
       },
       {
-        key: 2, title: 'Covalent', colour: '#5fd0a8',
-        body: 'Atoms share pairs of electrons. A shared pair is one dot and one cross; lone pairs stay on one atom. Simple molecules such as H₂O are small and separate — the forces between them are weak, so they melt easily.',
+        key: 2, title: bi('Covalent', '共價鍵'), colour: '#5fd0a8',
+        body: bi('Atoms share pairs of electrons. A shared pair is one dot and one cross; lone pairs stay on one atom. Simple molecules such as H₂O are small and separate — the forces between them are weak, so they melt easily.',
+          '原子共用電子對。共用嘅一對係一點一叉；孤對電子留喺同一粒原子。H₂O 呢類簡單分子細而獨立 —— 分子間作用力弱，所以容易熔化。'),
         ex: pick(c => c.bond === 2 && c.struct === 'simplemol')
       },
       {
-        key: 3, title: 'Metallic', colour: '#c9b36a',
-        body: 'The outer electrons leave their atoms and become delocalised. The structure is a lattice of positive ions in a sea of electrons, which is why metals conduct.',
+        key: 3, title: bi('Metallic', '金屬鍵'), colour: '#c9b36a',
+        body: bi('The outer electrons leave their atoms and become delocalised. The structure is a lattice of positive ions in a sea of electrons, which is why metals conduct.',
+          '外層電子離開原子變成離域電子。結構係正離子晶格浸在電子海 —— 所以金屬導電。'),
         ex: pick(c => c.bond === 3 && c.struct === 'metallic')
       }
     ];
@@ -4183,20 +4217,23 @@ function chemistryDiagram(c, kind) {
     });
     const rows = groups.map(g => {
       const d = by[g.key];
-      const score = d.t ? ' <span class="revScore">' + d.c + '/' + d.t + ' correct</span>' : '';
+      const score = d.t ? ' <span class="revScore">' + d.c + '/' + d.t + bi(' correct', ' 正確') + '</span>' : '';
       const ex = g.ex ? ' <b>' + g.ex.f + '</b>' : '';
       return '<p><strong style="color:' + g.colour + '">' + g.title + ex + '</strong>' + score + ' ' + g.body + '</p>';
     }).join('');
     const structureLine = giant
-      ? '<p><strong style="color:#d6a0e8">Giant covalent · ' + giant.f + '</strong> ' +
-        'Diamond, graphite and C₆₀ are one continuous covalent network with no separate molecules — ' +
-        'melting one means breaking covalent bonds, so the melting point is very high. A simple molecule ' +
-        'such as H₂O or CO₂ is the opposite case: small molecules with only weak forces between them.</p>'
+      ? '<p><strong style="color:#d6a0e8">' + bi('Giant covalent · ', '巨型共價 · ') + giant.f + '</strong> ' +
+        bi('Diamond, graphite and C₆₀ are one continuous covalent network with no separate molecules — ' +
+          'melting one means breaking covalent bonds, so the melting point is very high. A simple molecule ' +
+          'such as H₂O or CO₂ is the opposite case: small molecules with only weak forces between them.',
+          '鑽石、石墨同 C₆₀ 都係連續嘅共價網絡，冇獨立分子 —— 熔化就等於打斷共價鍵，所以熔點極高。' +
+          'H₂O 或 CO₂ 呢類簡單分子剛好相反：細小分子，分子間只有弱作用力。') + '</p>'
       : '';
     const missed = attempts.filter(a => !a.correct && a.kind === 'bond').length;
     const tail = missed
-      ? '<p class="revNote">You changed your answer on ' + missed + ' bonding question' + (missed === 1 ? '' : 's') +
-        '. Re-read the WHY IT FAILS line for each one — that is the misconception the rubric asks you to correct.</p>'
+      ? '<p class="revNote">' + bi('You changed your answer on ' + missed + ' bonding question' + (missed === 1 ? '' : 's') +
+        '. Re-read the WHY IT FAILS line for each one — that is the misconception the rubric asks you to correct.',
+        '你有 ' + missed + ' 條鍵結題改過答案。逐題重讀「WHY IT FAILS」那句 —— 那就係要改正嘅誤解。') + '</p>'
       : '';
     box.innerHTML = rows + structureLine + tail;
   }
@@ -4456,13 +4493,19 @@ function chemistryDiagram(c, kind) {
       const d = Math.round(Math.hypot(w.x - p.x, w.z - p.z));
       const here = on && d <= 6;
       const Z = ZONES[w.zone];
+      /* The waypoint list was the last surface still speaking English only -
+         place names, region names and both action labels. Every waypoint
+         already carries a zh name in the data, so showing it costs nothing;
+         leaving it out made the fast-travel panel look like a different game
+         from the region card that sends you there. */
       html += '<div class="wpRow ' + (on ? 'on' : 'locked') + (here ? ' here' : '') + '">' +
         '<div class="wpIcon"><span>⟡</span></div>' +
-        '<div class="wpBody"><div class="wpName">' + w.name.en + '</div>' +
-        '<div class="wpSub">' + Z.en + ' · ' + (here ? 'You are here' : on ? 'Active — ready to teleport' : 'Inactive — walk here and press E') + '</div></div>' +
+        '<div class="wpBody"><div class="wpName">' + bi(w.name.en, w.name.zh) + '</div>' +
+        '<div class="wpSub">' + bi(Z.en + ' · ' + (here ? 'You are here' : on ? 'Active — ready to teleport' : 'Inactive — walk here and press E'),
+          Z.zh + ' · ' + (here ? '你就在這裡' : on ? '已開啟 — 可以傳送' : '未開啟 — 行到這裡按 E')) + '</div></div>' +
         '<div class="wpDist">' + d + ' m</div>' +
-        (here ? '<button disabled>Here</button>'
-          : '<button data-go="' + w.id + '"' + (on ? '' : ' disabled') + '>Teleport</button>') +
+        (here ? '<button disabled>' + bi('Here', '這裡') + '</button>'
+          : '<button data-go="' + w.id + '"' + (on ? '' : ' disabled') + '>' + bi('Teleport', '傳送') + '</button>') +
         '</div>';
     });
     $('wpList').innerHTML = html;
@@ -5926,9 +5969,12 @@ function chemistryDiagram(c, kind) {
     const list = reviewItems();
     const total = reviewCount();
     $('reviewTitle').textContent = bi('Practise my misses', '重練我答錯嘅題');
+    /* "Leaves the list for good" stopped being true when clearing started
+       needing a streak: one guess in nine lands, and one correct answer is not
+       evidence that the reasoning was repaired. Say what actually happens. */
     $('reviewSub').textContent = total
-      ? bi('Every step you got wrong is queued here, most-missed first. Clear one and it leaves the list for good.',
-           '每次答錯嘅步驟都會排喺度，錯得最多排最前。清咗一項，佢就會永遠離開清單。')
+      ? bi('Every step you got wrong is queued here, most-missed first. Two clean answers in a row clear a step; one wrong answer puts it back.',
+           '每次答錯嘅步驟都會排喺度，錯得最多排最前。連續答對兩次先會清走；中間答錯一次就重新計。')
       : bi('Nothing queued yet — a wrong answer files the exact step you missed right here.',
            '暫時未有存貨 —— 答錯邊一步，嗰一步就會自動排入嚟。');
     $('reviewCloseBtn').textContent = bi('Close', '關閉');
@@ -5959,6 +6005,23 @@ function chemistryDiagram(c, kind) {
           '<span class="reviewMisses">' + (stubborn ? bi('missed ' + item.it.misses + '×', '錯咗 ' + item.it.misses + ' 次') : bi('×' + item.it.misses, '×' + item.it.misses)) + '</span>' +
           '</div>';
       }).join('') + '</div>';
+    /* Per-compound entry. The list used to offer one button that opened every
+       queued step in order, so a player who wanted to fix the one compound they
+       had just failed had to sit through the others first - and by the time they
+       reached it the moment had passed. */
+    $('reviewBody').querySelectorAll('.reviewRow').forEach(function (row, i) {
+      const item = rows[i];
+      if (!item) return;
+      const b = document.createElement('button');
+      b.className = 'ghost reviewOneBtn';
+      b.textContent = bi('Practise', '練這個');
+      b.addEventListener('click', function () {
+        reviewRun = { items: item.it.kinds.map(function (k) { return { c: COMP[item.id], kind: k, misses: item.it.misses }; }),
+          index: 0, answered: 0, correct: 0, last: null };
+        renderReview();
+      });
+      row.appendChild(b);
+    });
     const startBtn = document.createElement('button');
     startBtn.className = 'primary';
     startBtn.id = 'reviewStartBtn';

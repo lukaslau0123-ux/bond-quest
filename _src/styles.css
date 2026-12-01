@@ -1574,11 +1574,17 @@ body.lang-zh .qBlock{letter-spacing:.1px}
 .reviewPip.now{background:rgba(255,216,106,.16);border-color:rgba(255,216,106,.55);color:#ffe8a6}
 .reviewPip.done{background:rgba(95,208,168,.22);border-color:rgba(143,240,200,.55);color:#cffff0}
 .reviewList{display:flex;flex-direction:column;gap:9px}
+/* Wrap instead of overflowing. At 360 px the formula (74 px) + tags + miss
+   count + button (80 px) add up to more than the 248 px of inner width, and
+   none of them can shrink — nowrap text has a min-content width. Wrapping lets
+   the button drop to its own right-aligned line instead of bleeding 25 px past
+   the card edge. */
 .reviewRow{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;
+  flex-wrap:wrap;row-gap:8px;
   background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
 .reviewRow.stubborn{background:rgba(255,120,100,.09);border-color:rgba(255,120,100,.34)}
 .reviewFormula{font-size:20.8px;font-weight:800;color:#eafff6;min-width:74px}
-.reviewKinds{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 auto}
+.reviewKinds{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 90px;min-width:0}
 .reviewTag{font-style:normal;font-size:17.32px;font-weight:700;padding:3px 9px;border-radius:999px;
   color:#bff3e2;background:rgba(95,208,168,.15);border:1px solid rgba(143,240,200,.28)}
 .reviewRow.stubborn .reviewTag{color:#ffcdc4;background:rgba(255,120,100,.14);border-color:rgba(255,120,100,.32)}
@@ -1589,6 +1595,7 @@ body.lang-zh .qBlock{letter-spacing:.1px}
 #reviewActions{display:flex;gap:10px;align-items:center;margin-left:auto}
 #reviewActions:empty{display:none}
 #reviewActions .primary{margin-top:0}
+.reviewOneBtn{margin-left:auto;padding:5px 13px;font-size:17.32px;white-space:nowrap}
 .reviewEmpty{text-align:center;padding:26px 14px;border-radius:14px;
   background:rgba(95,208,168,.07);border:1px solid rgba(143,240,200,.2)}
 .reviewEmpty b{display:block;font-size:22.7px;color:#ffe08a;letter-spacing:.6px}
