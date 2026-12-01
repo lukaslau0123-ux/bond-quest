@@ -477,15 +477,23 @@ test('主線六個講解節點都有誤解干擾項，寶箱節點有雙語提�
      dialogKinds() skips the pairs step for giant covalent structures and
      openDialog() appends the structure step separately, so a step number can
      silently point past the end of a three-step chain and never display. */
+  /* Mirror structureKind() instead of reading the literal tag: the structure
+     step is now derived from the bond type, so a compound with no `struct:` in
+     its record still gets the step and a trap on it still lands. Reading only
+     the tag would under-count every derived chain and wrongly pass a dead trap. */
   const STRUCT = /struct:'(lattice|metallic|simplemol|giantcov)'/;
+  const GIANTCOV = /struct:'giantcov'/;
+  const bondOf = (b) => Number((b.match(/bond:(\d)/) || [])[1]);
   const bad = [];
   for (const m of mains) {
     const b = byId.get(m.id);
     const step = Number((b.match(/trap:\{\s*step:(\d)/) || [])[1]);
     if (!step) continue;
+    const bond = bondOf(b);
+    const hasStruct = STRUCT.test(b) || bond === 1 || bond === 2 || bond === 3;
     let len = 3;
-    if (/pairs:\{/.test(b) && !/struct:'giantcov'/.test(b)) len++;
-    if (STRUCT.test(b)) len++;
+    if (/pairs:\{/.test(b) && !GIANTCOV.test(b)) len++;
+    if (hasStruct) len++;
     if (!(step >= 1 && step <= len)) bad.push(`${m.node}/${m.id} trap@${step} of ${len}`);
   }
   must(bad.length === 0, `干擾項落在不存在的步驟，永遠唔會顯示：${bad.join(', ')}`);
@@ -531,12 +539,69 @@ test('鍵結決鬥算術：全對必勝、一次失手仍可勝、兩次失手�
     return hp;
   };
 
-  // step counts actually reachable: 3 or 4 (dialogKinds) plus an optional structure step => 3..5
+  /* Reachable step counts. dialogKinds() gives 3, plus the counting step when the
+     compound has pairs (except the giant covalent networks), plus the structure
+     step - which structureKind() now derives for every compound, so the shortest
+     real chain is 4 and the longest is 5. Three is kept in the sweep because it
+     is still the arithmetic boundary if a future rule drops a step. */
   for (const steps of [3, 4, 5]) {
     must(runDuel(steps, 0) === 0, `${steps} 步全對仍然未擊破（剩 ${runDuel(steps, 0)}），全對必須必勝`);
     must(runDuel(steps, 1) === 0, `${steps} 步一次失手後仍然未擊破（剩 ${runDuel(steps, 1)}），一次失手應該仍可勝`);
     must(runDuel(steps, 2) > 0, `${steps} 步兩次失手竟然仍可擊破，亂試變成必勝策略`);
   }
+});
+
+/* Requirement (g) of the brief is about telling a giant ionic lattice, a giant
+   covalent network, a metallic lattice and a simple molecular substance apart.
+   That comparison is the last step of the chain, so a compound with no structure
+   kind is a compound that can never be asked the question the requirement is
+   named after. Only 23 of 66 records carried a `struct:` tag, so the other 43
+   were silently exempt; structureKind() now derives it from the bond type. */
+test('每個化合物都會被問到結構，冇一個靜靜雞豁免', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const seg = dj.slice(dj.indexOf('const COMPOUNDS'), dj.indexOf('const NODES'));
+  const recs = [];
+  const re = /\{\s*id:'([a-z0-9]+)',\s*f:'([^']+)'/g;
+  let m;
+  while ((m = re.exec(seg))) {
+    const start = m.index;
+    const nxt = seg.indexOf("{ id:'", start + 5);
+    const body = seg.slice(start, nxt > 0 ? nxt : seg.length);
+    recs.push({
+      id: m[1],
+      bond: Number((body.match(/bond:(\d)/) || [])[1]),
+      struct: (body.match(/struct:'([a-z]+)'/) || [])[1] || null
+    });
+  }
+  must(recs.length === 66, `化合物數目應該係 66，實際 ${recs.length}`);
+
+  const DERIVE = { 1: 'lattice', 2: 'simplemol', 3: 'metallic' };
+  const breakage = recs.filter((r) => !r.struct && !DERIVE[r.bond]);
+  must(breakage.length === 0,
+    `以下化合物既冇 struct: 標籤、bond 又唔係 1/2/3，結構步永遠唔會出現：${breakage.map((r) => r.id).join(', ')}`);
+
+  /* The one place the derivation could be wrong is a covalent giant structure:
+     bond 2 would say `simplemol`. Those three must stay explicitly tagged, so a
+     future edit that deletes the tag fails here instead of teaching diamond is
+     a small molecule. */
+  const giant = ['diamond', 'graphite', 'c60'];
+  const untagged = giant.filter((id) => {
+    const r = recs.find((x) => x.id === id);
+    return !r || r.struct !== 'giantcov';
+  });
+  must(untagged.length === 0,
+    `巨型共價結構冇標明 giantcov（會被當成簡單分子）：${untagged.join(', ')}`);
+
+  /* And the derivation must agree with every tag that does exist, or the same
+     compound would be classified differently depending on which code path ran. */
+  const clash = recs.filter((r) => r.struct && DERIVE[r.bond] && r.struct !== DERIVE[r.bond] && r.struct !== 'giantcov');
+  must(clash.length === 0,
+    `struct 標籤同 bond 推導互相矛盾：${clash.map((r) => `${r.id} ${r.struct} vs ${DERIVE[r.bond]}`).join(', ')}`);
+
+  must(/if \(c\.bond === 1\) return 'lattice';/.test(gj), 'structureKind() 冇由 bond 推導 ionic');
+  must(/if \(c\.bond === 2\) return 'simplemol';/.test(gj), 'structureKind() 冇由 bond 推導 covalent');
+  must(/if \(c\.bond === 3\) return 'metallic';/.test(gj), 'structureKind() 冇由 bond 推導 metallic');
 });
 
 test('鍵結決鬥已接進答題鏈，且唔會阻礙完成任務', () => {

@@ -2267,7 +2267,9 @@
     /* The structure step used to be hard-wired to node n9 (BF₃ vs diamond).
        Requirement (g) of the brief asks the student to separate a giant ionic
        lattice, a giant covalent structure and a metallic lattice from simple
-       molecules, so any compound tagged with a `struct` type gets the step. */
+       molecules, so every compound that has a structure kind gets the step -
+       and structureKind() now derives it from the bond type for the compounds
+       that never carried an explicit tag. */
     if (structureKind(c) && kinds.indexOf('structure') < 0) kinds.push('structure');
     /* Genshin-style safe practice: the training question is a rehearsal, so a wrong
        pick costs nothing - no streak break, no score loss. Without this the very
@@ -2870,7 +2872,24 @@ function chemistryDiagram(c, kind) {
       { en: 'It is one continuous covalent network of atoms.', zh: '它是原子連成的連續共價網絡。' }
     ]
   };
-  function structureKind(c) { return STRUCTURE_KINDS[c.struct] ? c.struct : null; }
+  /* The bond type already answers the structure question for the cases the
+     syllabus asks about: every ionic compound is a giant lattice, every metal is
+     a lattice of cations in a sea of delocalised electrons, and a covalent
+     compound is a simple molecular substance UNLESS it is one of the giant
+     covalent networks (diamond, graphite, C60) - and those three carry an
+     explicit `struct:'giantcov'` tag, so the exception is stated rather than
+     guessed. Deriving it instead of hand-tagging 43 records means a compound
+     added later cannot silently ship without the comparison step: only 23 of 66
+     compounds carried a `struct` tag, so the other 65% could never be asked the
+     one question requirement (g) is about. */
+  function structureKind(c) {
+    if (!c) return null;
+    if (STRUCTURE_KINDS[c.struct]) return c.struct;
+    if (c.bond === 1) return 'lattice';
+    if (c.bond === 2) return 'simplemol';
+    if (c.bond === 3) return 'metallic';
+    return null;
+  }
   function structureQuestion(c) {
     const k = structureKind(c);
     if (!k) return null;

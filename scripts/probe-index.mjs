@@ -53,14 +53,28 @@
     B.index.mark('nacl', 'structure');
     out.naclAfterFour = B.index.state('nacl');
 
-    /* A four-step chain is mastered after four; a five-step chain is not. This
-       is the arithmetic that decides whether "mastered" is honest. */
+    /* A chain is only mastered once every one of its own steps is known, so the
+       same four marks that finish a four-step chain must leave a five-step one
+       short. H2 has pairs AND a structure step (structureKind() now derives the
+       step from the bond type for every compound), so four of five is NOT
+       mastered - that is the arithmetic that keeps "mastered" honest. */
     B.index.mark('h2', 'comp');
     B.index.mark('h2', 'ebeh');
     B.index.mark('h2', 'bond');
     B.index.mark('h2', 'pairs');
+    out.h2AfterFour = B.index.state('h2');
+    out.h2HasStructureStep = out.h2AfterFour.steps.some((s) => s.kind === 'structure');
+    B.index.mark('h2', 'structure');
     out.h2State = B.index.state('h2');
-    out.h2HasStructureStep = out.h2State.steps.some((s) => s.kind === 'structure');
+
+    /* No compound may be exempt from the comparison the brief asks for. */
+    out.noStructureStep = Object.keys(B.COMP).filter(
+      (id) => !B.index.state(id).steps.some((s) => s.kind === 'structure'));
+    out.chainLens = (function () {
+      const c = {};
+      Object.keys(B.COMP).forEach((id) => { const n = B.index.state(id).total; c[n] = (c[n] || 0) + 1; });
+      return c;
+    })();
 
     B.index.mark('co2', 'comp');
     B.index.mark('co2', 'ebeh');
@@ -149,7 +163,8 @@
     out.ok = out.emptySeen === 0 && out.visitOnlySeen === 0 && out.afterCloseSeen === 0 &&
       out.naclAfterOne.known === 1 && out.naclAfterOne.mastered === false &&
       out.naclAfterFour.mastered === true && out.h2State.mastered === true &&
-      out.h2HasStructureStep === false && out.co2AfterFour.mastered === false &&
+      out.h2HasStructureStep === true && out.h2AfterFour.mastered === false &&
+      out.noStructureStep.length === 0 && out.co2AfterFour.mastered === false &&
       out.panelOpen === true && out.naclRowPips === out.naclAfterFour.total &&
       out.naclRowOn === out.naclAfterFour.known && /mastered/.test(out.naclRowClass) &&
       out.masteredRows === 2 && out.closedOk === true &&
