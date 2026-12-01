@@ -55,15 +55,43 @@
     persist();
   }
 
-  /* ---------------- toast ---------------- */
+  /* ---------------- toast ----------------
+     A hint repeated is not more of a hint. Pressing the same key five times
+     used to stack five identical lines until they covered the playfield, which
+     is exactly what a player does when the game advises something they are
+     already trying to do. Identical text now refreshes the toast that is
+     already on screen instead of adding a copy, and the stack is capped at
+     three, so a burst always ends with a readable screen. */
+  const toastLive = new Map();
+  const TOAST_MAX = 3;
   function toast(msg, ms) {
     const wrap = $('toastWrap');
+    if (!wrap) return;
+    const dur = ms || 2200;
+    const seen = toastLive.get(msg);
+    if (seen && seen.el.isConnected) {
+      clearTimeout(seen.t1); clearTimeout(seen.t2);
+      seen.el.style.transition = 'none';
+      seen.el.style.opacity = '1';
+      seen.t1 = setTimeout(() => { seen.el.style.transition = 'opacity .3s'; seen.el.style.opacity = '0'; }, dur);
+      seen.t2 = setTimeout(() => { seen.el.remove(); toastLive.delete(msg); }, dur + 400);
+      return;
+    }
     const d = document.createElement('div');
     d.className = 'toast';
     d.innerHTML = msg;
     wrap.appendChild(d);
-    setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .3s'; }, ms || 2200);
-    setTimeout(() => d.remove(), (ms || 2200) + 400);
+    /* Oldest first: what the player is reading now is the newest line. */
+    while (wrap.children.length > TOAST_MAX) {
+      const first = wrap.firstElementChild;
+      if (!first) break;
+      toastLive.forEach((v, k) => { if (v.el === first) toastLive.delete(k); });
+      first.remove();
+    }
+    const rec = { el: d };
+    toastLive.set(msg, rec);
+    rec.t1 = setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .3s'; }, dur);
+    rec.t2 = setTimeout(() => { d.remove(); toastLive.delete(msg); }, dur + 400);
   }
 
   /* ---------------- sound effects (procedural WebAudio, no files) ---------------- */
@@ -313,6 +341,11 @@
      `let` further down would sit in its temporal dead zone on the first boot. */
   let indexOpen = false;
   let indexFilter = 'all';
+  /* Same reason as indexOpen: syncPaused() reads it on the very first boot. */
+  let recordOpen = false;
+  /* The misconception clinic. Same reason again: syncPaused() reads it before
+     the panel code below has run, so it is declared with the other flags. */
+  let misOpen = false;
   /* { ids: [compoundId...], index } while a drill is running, else null. */
   let reviewRun = null;
 
@@ -389,6 +422,76 @@
     if (c && REVIEW.items[c.id]) { delete REVIEW.items[c.id]; saveReview(); updateCombatHUD(); }
   }
   function reviewCount() { return Object.keys(REVIEW.items).length; }
+
+  /* ---------------- misconception clinic (rubric R3) ----------------
+     R3 wants at least three common misconceptions "explicitly named, turned into
+     well-designed distractors, and corrected with feedback that explains why the
+     wrong idea fails". The game already had the distractors and the WHY IT FAILS
+     card, but both only existed at the second the player got one wrong: there was
+     no place where a misconception had a name you could point at, and no way to
+     see afterwards which ones you personally fell for.
+
+     This store records every trap that actually caught the player, keyed by the
+     compound and the step it sits on. It is written only when the trap option is
+     chosen - deliberately picking the right answer records nothing, so the count
+     is a count of the mistake, not of the opportunity. */
+  const MIS_KEY = 'bq_mis_v1';
+  const MIS = { items: {} };
+
+  function misKey(id, step) { return id + ':' + step; }
+
+  function loadMis() {
+    try {
+      const d = JSON.parse(localStorage.getItem(MIS_KEY) || 'null');
+      if (!d || !d.items || typeof d.items !== 'object') return;
+      Object.keys(d.items).forEach(function (k) {
+        const it = d.items[k] || {};
+        /* A compound can be renamed or removed. A record whose id no longer
+           exists would show a misconception nobody can reach again, so it is
+           dropped rather than carried forever. */
+        const id = k.split(':')[0];
+        if (!COMP[id]) return;
+        MIS.items[k] = { hits: Math.min(99, Math.max(1, Number(it.hits) || 1)), last: Number(it.last) || 0 };
+      });
+    } catch (e) { }
+  }
+  function saveMis() {
+    try { localStorage.setItem(MIS_KEY, JSON.stringify({ items: MIS.items })); } catch (e) { }
+    try { CLOUD.save(); } catch (e) { }
+  }
+  function misAdd(c, step) {
+    if (!c || !c.trap) return;
+    const k = misKey(c.id, step);
+    const it = MIS.items[k] || (MIS.items[k] = { hits: 0, last: 0 });
+    it.hits = Math.min(99, it.hits + 1);
+    it.last = Date.now();
+    saveMis();
+  }
+  /* Every misconception the game defines, in the order the data declares them -
+     not only the ones this player met. A clinic that hides the ones you have not
+     triggered is useless as revision: the point is to read all of them. */
+  function misCatalogue() {
+    const out = [];
+    COMPOUNDS.forEach(function (c) {
+      if (!c.trap) return;
+      const k = misKey(c.id, c.trap.step);
+      const rec = MIS.items[k];
+      out.push({
+        id: c.id, f: c.f, sym: c.trap.sym || '',
+        step: c.trap.step,
+        stepName: reviewKindLabel(KINDS[(c.trap.step || 1) - 1] || 'comp'),
+        name: c.trap.name || { en: '', zh: '' },
+        claim: { en: c.trap.en, zh: c.trap.zh },
+        why: c.trap.why || { en: '', zh: '' },
+        hits: rec ? rec.hits : 0,
+        last: rec ? rec.last : 0
+      });
+    });
+    return out;
+  }
+  function misCount() {
+    return misCatalogue().filter(function (m) { return m.hits > 0; }).length;
+  }
 
   /* ---------------- compound index (圖鑑) ----------------
      The quest list already says which objectives are done, but "done" and
@@ -560,6 +663,7 @@
     loadCombat();
     loadReview();
     loadIndex();
+    loadMis();
     saveCombat();   // ensure a baseline record exists from the first session
     WORLD.setCombatHooks({
       onHit: function (enemy, dmg, combo, isSkill, attackType) {
@@ -1877,7 +1981,7 @@
 
   /* ---------------- modal helpers ---------------- */
   function syncPaused() {
-    paused = (state !== STATE.WORLD) || helpOpen || mapOpen || coachOn || shopOpen || guildOpen || beaconOpen || wpOpen || charModalOpen || gachaOpen || dailyOpen || reviewOpen || indexOpen || $('glossaryDrawer').classList.contains('show');
+    paused = (state !== STATE.WORLD) || helpOpen || mapOpen || coachOn || shopOpen || guildOpen || beaconOpen || wpOpen || charModalOpen || gachaOpen || dailyOpen || reviewOpen || indexOpen || recordOpen || misOpen || $('glossaryDrawer').classList.contains('show');
     if (paused) { const cb = $('comboBadge'); if (cb) cb.classList.remove('show'); }
   }
   function releasePointerForModal() {
@@ -2993,6 +3097,11 @@ function chemistryDiagram(c, kind) {
       dlg.wrongSteps++;
       markWrong(kind);
       if (!dlg.practice) breakStreak();
+      /* Only a trap hit is a misconception. Picking a plain wrong option is an
+         ordinary slip and is handled by the retry, but picking the option that
+         encodes a named wrong idea means that idea is in the player's head, so
+         the clinic records it. */
+      if (v === -1 && c.trap) misAdd(c, dlg.step + 1);
       dlg.lastAnswer = { ok, v, expected, opts, ex, why, correctOption, chosenOpt, structure, reward: null, practice: !!dlg.practice,
         duel: duelMiss() };
     }
@@ -3105,6 +3214,7 @@ function chemistryDiagram(c, kind) {
          step silently did not, so a wrong count in the tutorial broke the
          player's streak while every other kind of wrong answer did not. */
       if (!dlg.practice) breakStreak();
+      if (trap) misAdd(c, dlg.step + 1);
       dlg.lastAnswer = { ok, v: 0, expected: 1, opts, ex, why, correctOption, chosenOpt, structure: false, reward: null,
         duel: duelMiss() };
     }
@@ -3708,6 +3818,116 @@ function chemistryDiagram(c, kind) {
     }
   }
 
+  /* ---------------- electron ledger (rubric R2) ----------------
+     R2 asks that every diagram show outer-shell electrons only, keep dots and
+     crosses consistent, give correct electron totals and state the bond-pair /
+     lone-pair counts. The counts used to appear only inside a wrong-answer card,
+     after the player had been marked, so the board itself never showed a total.
+
+     This panel is the standing total. It is computed from dcq.marks - what is
+     actually drawn - rather than from a.lonePairs, so a player can read it
+     before pressing Check and see for themselves whether the drawing adds up.
+     The target comes from the periodic table for a non-metal atom, and is
+     shifted by the ionic charge for an ion: a cation has lost exactly `charge`
+     electrons, an anion has gained them. */
+
+  /* Electrons that should end up around this atom once the diagram is right.
+     Two different targets, because the two board types are asking different
+     questions. On a covalent board the atom has finished its shell by sharing,
+     so the target is the full shell (2 for H, 8 for the rest). On an ionic board
+     the electron has actually moved: the cation is left with outer - charge and
+     the anion holds outer + |charge|. Using OUTER_SHELL for both - which the
+     first draft of this panel did - marked every finished covalent diagram as
+     wrong, because H₂ shows two electrons around each H and H only has one. */
+  const FULL_SHELL = { H: 2 };
+  function dcTargetElectrons(a, q) {
+    const outer = OUTER_SHELL[a.sym];
+    if (outer === undefined) return null;
+    if (q.type !== 'ionic') return FULL_SHELL[a.sym] || 8;
+    const ch = Number(a.charge) || 0;
+    return ch > 0 ? Math.max(0, outer - ch) : outer + Math.abs(ch);
+  }
+
+  /* One row per atom, counted from the drawing. Slots hold two electrons, so a
+     lone pair is two dots on one atom and a shared pair is one dot plus one
+     cross between two atoms - which is exactly why a shared pair counts once on
+     each atom and a lone pair counts twice on one. */
+  function dcLedgerRows() {
+    if (!dcq) return [];
+    const q = dcq.q;
+    const slots = dcq.slots || [];
+    return q.atoms.map(function (a, i) {
+      let lone = 0, shared = 0;
+      slots.forEach(function (s, si) {
+        const n = (dcq.marks[si] || []).length;
+        if (!n) return;
+        if (s.kind === 'lone') { if (s.atom === i) lone += n; }
+        else if (s.a === i || s.b === i) shared += n;
+      });
+      const outer = OUTER_SHELL[a.sym];
+      const target = dcTargetElectrons(a, q);
+      const shown = lone + shared;
+      return {
+        sym: a.sym, i: i, charge: Number(a.charge) || 0,
+        lonePairs: Math.floor(lone / 2), bondPairs: Math.floor(shared / 2),
+        shown: shown, outer: outer, target: target,
+        status: target === null ? 'unknown' : shown === target ? 'ok' : shown < target ? 'short' : 'wide'
+      };
+    });
+  }
+
+  function renderDCLedger() {
+    const box = $('dcLedger');
+    if (!box) return;
+    const rows = dcLedgerRows();
+    if (!rows.length) { box.innerHTML = ''; return; }
+    const q = dcq.q;
+    const sup = { 1: '⁺', 2: '²⁺', 3: '³⁺', '-1': '⁻', '-2': '²⁻', '-3': '³⁻' };
+    /* On a phone the long wording wrapped every row to two lines, which pushed
+       the third atom's totals under the buttons on a three-atom board. The short
+       form keeps the same arithmetic on one line and the heading keeps the words
+       that say what the two numbers are. */
+    const narrow = window.innerWidth <= 620;
+    const head = narrow
+      ? bi('Ledger · lone ×2 + shared ×2', '核算 · 孤對×2 + 共用×2')
+      : q.type === 'ionic'
+        ? bi('Electron ledger · counted from your drawing (ions have already transferred)', '電子核算 · 由你畫嘅圖計出嚟（離子已經轉移完電子）')
+        : bi('Electron ledger · counted from your drawing', '電子核算 · 由你畫嘅圖計出嚟');
+    const body = rows.map(function (r) {
+      const label = r.sym + (r.charge ? (sup[String(r.charge)] || '') : '');
+      const badge = r.status === 'ok'
+        ? '<span class="dcLedOk" title="' + bi('matches the outer shell', '同外層電子數相符') + '">✓ ' + r.shown + ' e⁻</span>'
+        : r.status === 'short'
+          ? '<span class="dcLedShort">' + r.shown + ' / ' + r.target + ' e⁻</span>'
+          : r.status === 'wide'
+            ? '<span class="dcLedWide">' + r.shown + ' / ' + r.target + ' e⁻</span>'
+            : '<span>' + r.shown + ' e⁻</span>';
+      const calc = narrow
+        ? r.lonePairs + '×2 + ' + r.bondPairs + '×2'
+        : r.lonePairs + ' ' + bi('lone', '孤對') + ' ×2 + ' +
+          r.bondPairs + ' ' + bi('shared', '共用') + ' ×2';
+      return '<div class="dcLedRow' + (r.status === 'ok' ? ' ok' : '') + '">' +
+        '<b class="dcLedSym">' + label + '</b>' +
+        '<span class="dcLedCalc">' + calc + '</span>' +
+        badge +
+        '</div>';
+    }).join('');
+    /* The expanded octet is stated, not flagged: SO₂ is drawn with ten electrons
+       around S because sulfur is in period 3, and calling that a mistake would
+       teach the wrong thing. Everything else that does not match the outer shell
+       is simply "not finished yet". */
+    const wide = rows.filter(function (r) { return r.status === 'wide' && r.outer !== null && r.outer > 2; });
+    const note = wide.length
+      ? '<div class="dcLedNote">' + bi('Expanded octet: ' + wide.map(function (r) { return r.sym; }).join(', ') +
+          ' is in period 3 and can hold more than eight electrons around it. Ten is correct for this diagram.',
+          '擴展八隅體：' + wide.map(function (r) { return r.sym; }).join('、') + ' 屬第三周期，周圍可以超過八粒電子。這幅圖十粒係正確嘅。') + '</div>'
+      : '';
+    box.innerHTML = '<div class="dcLedHead">' + head + '</div>' +
+      '<div class="dcLedRows">' + body + '</div>' +
+      '<div class="dcLedFoot">' + bi('Around an atom = lone-pair electrons + shared-pair electrons. Each shared pair counts once on every atom it joins.',
+        '原子周圍 = 孤對電子 + 共用電子。每對共用電子在兩粒原子上各計一次。') + '</div>' + note;
+  }
+
   function renderDC() {
     const q = dcq.q;
     const slots = dcSlots(q);
@@ -3789,10 +4009,8 @@ function chemistryDiagram(c, kind) {
         '<div class="dcIonStep' + (st.bracket ? ' done' : (allPairs ? ' doing' : ' todo')) + '">' +
           '<span class="dcIonNum">' + (st.bracket ? '✓' : '2') + '</span>' +
           '<div class="dcIonBody"><b>' + bi('Wrap each ion in square brackets', '用 [ ] 包住每個 ion') + '</b>' +
-          '<p>' + bi('Brackets show which electrons belong to which ion. One press covers every ion; press again to remove.',
-                     '括號表示哪些電子屬於哪個 ion。按一次包完所有 ion，再按一次取消。') + '</p></div>' +
-          '<button class="dcIonBtn' + (st.bracket ? ' on' : '') + '" id="dcBracketBtn"' + ((!allPairs && !st.bracket) ? ' disabled' : '') + '>[ ] ' +
-            bi(st.bracket ? 'Remove brackets' : 'Add brackets', st.bracket ? '取消括號' : '加括號') + '</button>' +
+          '<p>' + bi('Press the big [ ] button under the diagram. One press covers every ion; press again to remove.',
+                     '按圖下面個大 [ ] 掣。按一次包完所有 ion，再按一次取消。') + '</p></div>' +
         '</div>' +
         '<div class="dcIonStep dcIonCharge' + (st.chargesOk ? ' done' : (allPairs && st.bracket ? ' doing' : ' todo')) + '">' +
           '<span class="dcIonNum">' + (st.chargesOk ? '✓' : '3') + '</span>' +
@@ -3808,6 +4026,22 @@ function chemistryDiagram(c, kind) {
             (v === 0 ? '0' : chgLabel(v)) + '</button>').join('') +
           '</div>').join('') + '</div></div></div>';
       $('dcIonicWrap').innerHTML = ionStrip;
+      /* The bracket control used to be a 36 px button inside that strip, above
+         the diagram and disabled until every pair was placed, so it read as
+         part of the instructions and players pressed Check without it. It now
+         sits between the steps and the diagram - full width, always enabled,
+         and inside the first screen - and states what it will do. */
+      if ($('dcBracketBar')) {
+        $('dcBracketBar').innerHTML =
+          '<button class="dcBracketBig' + (st.bracket ? ' on' : '') + '" id="dcBracketBtn" type="button">' +
+            '<span class="dcBracketGlyph">[ ]</span>' +
+            '<span class="dcBracketText"><b>' +
+              bi(st.bracket ? 'Brackets on — every ion is wrapped' : 'Add square brackets around every ion',
+                 st.bracket ? '已加括號 —— 每個 ion 都包住咗' : '為每個 ion 加上方括號') + '</b>' +
+              '<i>' + bi('Step 2 · one press covers both ions; press again to remove',
+                         '第 2 步 · 按一次兩個 ion 都包，再按一次取消') + '</i></span>' +
+          '</button>';
+      }
 
       // Explain why some ions have no slots around them: the most common confusion.
       const bare = atoms.filter(a => a.lonePairs === 0).map(a => a.sym);
@@ -3820,10 +4054,18 @@ function chemistryDiagram(c, kind) {
     }
 
     if ($('dcIonicWrap') && q.type !== 'ionic') $('dcIonicWrap').innerHTML = '';
+    if ($('dcBracketBar') && q.type !== 'ionic') $('dcBracketBar').innerHTML = '';
     /* Ionic boards carry their own three-step strip, so the generic checklist
        would only repeat it and push the diagram off the screen. */
     if ($('dcHow')) $('dcHow').style.display = q.type === 'ionic' ? 'none' : '';
     if ($('dcLegend')) $('dcLegend').style.display = q.type === 'ionic' ? 'none' : '';
+    /* The ionic board has to fit a three-card strip, a bracket button, a charge
+       row and the diagram into one scroll area, so the drawing is capped lower
+       there than on a covalent board. The flag lives on the stage because the
+       bracket bar sits between the strip and the diagram, which rules out a
+       sibling selector. */
+    $('dcStage').classList.toggle('ionBoard', q.type === 'ionic');
+    if ($('dcStage')) $('dcStage').style.display = 'block';
     $('dcStage').innerHTML = svg + extra;
 
     $('dcStage').querySelectorAll('.slot').forEach(el => {
@@ -3862,6 +4104,7 @@ function chemistryDiagram(c, kind) {
       });
     });
 
+    renderDCLedger();
     renderDCHelp();
   }
 
@@ -4271,6 +4514,7 @@ function chemistryDiagram(c, kind) {
       (mins < 6 ? ' —— 唔急，慢慢睇解釋。' : mins > 10 ? ' —— 唔趕，可以分幾次再嚟。' : ' —— 節奏好好。') +
       ' 未登入嘅進度只留喺呢部機；登入後會同步到帳號。');
 
+    renderObjectives();
     renderRevision();
 
     setState(STATE.SUMMARY);
@@ -4279,6 +4523,72 @@ function chemistryDiagram(c, kind) {
     SESSION.endTime = Date.now();
     persist();
   }
+  /* Learning objectives, stated on the summary screen (rubric R5).
+     R5 asks that "learning objectives are clear to the player". Until now the
+     objectives only existed one at a time, inside a question ("STEP 2 / 5 ·
+     TRACE · Follow the outer electrons"), so by the end of a session the player
+     had read five of them and had no single place that said what the game was
+     teaching. This panel is that place: the five steps of a chain, the score on
+     each, and the four syllabus outcomes the whole game is built to hit.
+
+     The per-step numbers come from attempts, which already record `kind`, so no
+     new bookkeeping is invented here. A step with no attempts still appears -
+     greyed, "not tried" - because an objective you never met is exactly the
+     thing a revision sheet should point at. */
+  function renderObjectives() {
+    const box = $('sumObjectives');
+    if (!box) return;
+    const steps = [
+      { k: 'comp', n: 1, en: 'Identify the elements in the formula', zh: '認出化學式裡面嘅元素' },
+      { k: 'ebeh', n: 2, en: 'Trace what the outer electrons do', zh: '追蹤外層電子嘅去向' },
+      { k: 'bond', n: 3, en: 'Name the attraction that holds the atoms or ions', zh: '講出拉住原子或離子嘅吸引力' },
+      { k: 'pairs', n: 4, en: 'Account for every outer electron as a lone or bond pair', zh: '把每粒外層電子算成孤對或鍵對' },
+      { k: 'structure', n: 5, en: 'Tell a simple molecule from a giant structure', zh: '分辨簡單分子同巨型結構' }
+    ];
+    const tally = {};
+    steps.forEach(function (s) { tally[s.k] = { c: 0, t: 0 }; });
+    attempts.forEach(function (a) {
+      const k = a.type === 'pairs' ? 'pairs'
+        : a.type === 'dotcross' ? 'structure'
+          : KINDS[(a.step || 1) - 1];
+      if (!tally[k]) return;
+      tally[k].t++;
+      if (a.correct) tally[k].c++;
+    });
+
+    const goals = [
+      { en: 'Draw dot-and-cross diagrams that use outer-shell electrons only, with brackets and charges on ions.',
+        zh: '畫點叉圖時只用外層電子；離子要加方括號同電荷。' },
+      { en: 'Explain why a wrong idea fails, not just what the right answer is.',
+        zh: '解釋一個錯嘅想法為何行不通，唔止講正確答案。' },
+      { en: 'Tell a giant ionic lattice, a giant covalent structure, a metallic lattice and a simple molecule apart.',
+        zh: '分辨巨型離子晶格、巨型共價結構、金屬晶格同簡單分子。' },
+      { en: 'Say it in words a classmate can follow.',
+        zh: '用同學聽得明嘅講法講出嚟。' }
+    ];
+
+    const rows = steps.map(function (s) {
+      const d = tally[s.k];
+      const pct = d.t ? Math.round(d.c / d.t * 100) : -1;
+      const state = d.t === 0 ? 'untried' : pct >= 80 ? 'met' : 'partly';
+      const label = d.t === 0
+        ? bi('not tried', '未試過')
+        : d.c + '/' + d.t + ' · ' + pct + '%';
+      return '<div class="objRow ' + state + '">' +
+        '<span class="objNum">' + s.n + '</span>' +
+        '<span class="objText">' + bi(s.en, s.zh) + '</span>' +
+        '<span class="objScore">' + label + '</span>' +
+        '</div>';
+    }).join('');
+
+    box.innerHTML =
+      '<div class="objHead">' + bi('What this session was teaching', '本次要學嘅嘢') + '</div>' +
+      '<div class="objRows">' + rows + '</div>' +
+      '<div class="objGoals"><b>' + bi('By the end of the game you can:', '玩完之後你會識：') + '</b><ul>' +
+      goals.map(function (g) { return '<li>' + bi(g.en, g.zh) + '</li>'; }).join('') +
+      '</ul></div>';
+  }
+
   /* Final revision summary (rubric R5) — rebuilt from the data instead of three
      fixed paragraphs. Two things it now does that the hard-coded version could not:
      it names a compound the player actually met, and it groups by structure as well
@@ -4341,7 +4651,21 @@ function chemistryDiagram(c, kind) {
         '. Re-read the WHY IT FAILS line for each one — that is the misconception the rubric asks you to correct.',
         '你有 ' + missed + ' 條鍵結題改過答案。逐題重讀「WHY IT FAILS」那句 —— 那就係要改正嘅誤解。') + '</p>'
       : '';
-    box.innerHTML = rows + structureLine + tail;
+    /* Named misconceptions this session actually triggered (rubric R3). The
+       paragraphs above give the correct model; this block names the wrong one the
+       player held, which is a different piece of information and the one the
+       rubric asks to be explicit about. Silent on a clean run. */
+    const caught = misCatalogue().filter(m => m.hits > 0);
+    const misLine = caught.length
+      ? '<p class="revNote">' + bi(
+        'Misconceptions you picked this session: ' +
+        caught.map(m => (isZh() ? m.name.zh : m.name.en) + ' (' + m.f + ')').join('; ') +
+        '. Each one is a named wrong idea — open the misconception clinic from the buttons below to read why it fails.',
+        '今次你揀過嘅迷思：' +
+        caught.map(m => (isZh() ? m.name.zh : m.name.en) + '（' + m.f + '）').join('、') +
+        '。每一個都係有名嘅錯誤想法 —— 按下面嘅「迷思診所」睇下佢為何行不通。') + '</p>'
+      : '';
+    box.innerHTML = rows + structureLine + misLine + tail;
   }
 
   function stat(l, v) { return '<div class="statBox"><div class="lbl">' + l + '</div><div class="val">' + v + '</div></div>'; }
@@ -4361,6 +4685,14 @@ function chemistryDiagram(c, kind) {
     setState(STATE.WORLD);
     WORLD.relock();
     openReview();
+  });
+  /* Same hand-off as the review button: the clinic is a modal of its own, so the
+     summary has to be closed first or two panels sit on top of each other. */
+  $('sumMisBtn').addEventListener('click', () => {
+    closeModal('summaryModal');
+    setState(STATE.WORLD);
+    WORLD.relock();
+    openMis();
   });
 
   function checkAllMainDone() {
@@ -4695,7 +5027,10 @@ function chemistryDiagram(c, kind) {
   $('wpMapBtn').addEventListener('click', () => { closeWpList(); setTimeout(openBigMap, 60); });
 
   /* ================= BIG MAP ================= */
-  const BM = { canvas: null, zoom: 1, cx: 0, cz: 0, base: 1, labelScale: 1, dragging: false, moved: false, sx: 0, sy: 0, cx0: 0, cz0: 0 };
+  const BM = { canvas: null, zoom: 1, cx: 0, cz: 0, base: 1, labelScale: 1, dragging: false, moved: false, sx: 0, sy: 0, cx0: 0, cz0: 0,
+    /* The zoom the map opens at: close enough that the player's own region fills
+       the card, wide enough that the next landmark is still visible. */
+    playerZoom: 2.1 };
 
   function initBigMap() {
     BM.canvas = $('bigMap');
@@ -4894,25 +5229,22 @@ function chemistryDiagram(c, kind) {
       }
       const mx0 = bmX(n.x), my0 = bmY(n.z);
       ctx.beginPath();
-      if (n.type === 'guild') {
-        ctx.rect(mx0 - R, my0 - R, R * 2, R * 2);
-      } else if (n.type === 'shop') {
-        ctx.moveTo(mx0, my0 - R - 1);
-        ctx.lineTo(mx0 + R + 1, my0);
-        ctx.lineTo(mx0, my0 + R + 1);
-        ctx.lineTo(mx0 - R - 1, my0);
-        ctx.closePath();
-      } else {
-        ctx.arc(mx0, my0, R, 0, Math.PI * 2);
-      }
+      ctx.arc(mx0, my0, R, 0, Math.PI * 2);
       ctx.fillStyle = fill; ctx.fill();
       ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+      mapGlyph(ctx, n.type, mx0, my0, R, (isDone || lock) ? 'rgba(232,244,238,.82)' : '#06120e');
 
       if (n.main && !isDone) {
-        ctx.fillStyle = 'rgba(8,18,15,.85)';
-        ctx.font = '700 ' + 12 * u + 'px "Segoe UI", sans-serif';
+        /* The step number is a badge, not the pin: it used to be printed in the
+           middle of the dot, where it fought the glyph for the same pixels. */
+        const bx = mx0 + R * 0.95, by = my0 + R * 0.85, br = R * 0.62;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(8,18,15,.92)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(143,240,200,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = '#d8fff0';
+        ctx.font = '700 ' + Math.max(9, br * 1.35) + 'px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(String(NODES.filter(x => x.main).indexOf(n) + 1), bmX(n.x), bmY(n.z) + 4 * u);
+        ctx.fillText(String(NODES.filter(x => x.main).indexOf(n) + 1), bx, by + br * 0.5);
         ctx.textAlign = 'left';
       }
     });
@@ -5158,6 +5490,64 @@ function chemistryDiagram(c, kind) {
     updateZoomLabel();
   }
 
+  /* Open on the player, not on the whole world.
+     The map used to open in the fit-everything view, which is where the clutter
+     came from: 66 NPC pins, 15 chests and 7 waypoints inside one small card, all
+     of them the same round dot. A player opens the map to answer "where am I and
+     what is near me", so the player is put in the middle at a readable zoom, and
+     the rest of the world is one wheel-turn away. Dragging and the wheel do the
+     framing; nothing here takes that away from the player. */
+  function centerOnPlayer() {
+    const p = WORLD.player.position;
+    BM.zoom = Math.max(0.8, Math.min(3.2, BM.playerZoom));
+    BM.cx = p.x; BM.cz = p.z;
+    clampPan();
+    updateZoomLabel();
+  }
+
+  /* One glyph per kind of place, drawn on its tile. Colour alone forced the
+     player to memorise the legend; a person, a chest, a house and a gem are read
+     without it, and they stay readable when the tile is 8 device pixels wide. */
+  function mapGlyph(ctx, type, cx, cy, R, ink) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = ink; ctx.fillStyle = ink;
+    ctx.lineWidth = Math.max(1.5, R * 0.2);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (type === 'npc') {
+      ctx.beginPath(); ctx.arc(0, -R * 0.42, R * 0.32, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.52, R * 0.6); ctx.lineTo(-R * 0.44, R * 0.04);
+      ctx.lineTo(R * 0.44, R * 0.04); ctx.lineTo(R * 0.52, R * 0.6);
+      ctx.closePath(); ctx.fill();
+    } else if (type === 'chest') {
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.64, R * 0.0); ctx.lineTo(-R * 0.64, -R * 0.26);
+      ctx.lineTo(-R * 0.2, -R * 0.48); ctx.lineTo(R * 0.2, -R * 0.48);
+      ctx.lineTo(R * 0.64, -R * 0.26); ctx.lineTo(R * 0.64, R * 0.0);
+      ctx.closePath(); ctx.stroke();
+      ctx.beginPath(); ctx.rect(-R * 0.64, R * 0.0, R * 1.28, R * 0.54); ctx.stroke();
+      ctx.beginPath(); ctx.rect(-R * 0.1, R * 0.06, R * 0.2, R * 0.26); ctx.fill();
+    } else if (type === 'guild') {
+      ctx.beginPath();
+      ctx.moveTo(0, -R * 0.7); ctx.lineTo(R * 0.72, -R * 0.08); ctx.lineTo(-R * 0.72, -R * 0.08);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.rect(-R * 0.48, -R * 0.08, R * 0.96, R * 0.64); ctx.stroke();
+      ctx.beginPath(); ctx.rect(-R * 0.13, R * 0.18, R * 0.26, R * 0.38); ctx.fill();
+    } else if (type === 'shop') {
+      ctx.beginPath(); ctx.arc(0, -R * 0.24, R * 0.32, Math.PI, 0); ctx.stroke();
+      ctx.beginPath(); ctx.rect(-R * 0.6, -R * 0.24, R * 1.2, R * 0.8); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, R * 0.14, R * 0.12, 0, Math.PI * 2); ctx.fill();
+    } else {
+      /* Vocabulary crystal: a faceted gem, not a dot. */
+      ctx.beginPath();
+      ctx.moveTo(0, -R * 0.66); ctx.lineTo(R * 0.54, -R * 0.12);
+      ctx.lineTo(R * 0.3, R * 0.6); ctx.lineTo(-R * 0.3, R * 0.6);
+      ctx.lineTo(-R * 0.54, -R * 0.12); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function openBigMap() {
     if (state !== STATE.WORLD) return;
     mapOpen = true;
@@ -5165,7 +5555,7 @@ function chemistryDiagram(c, kind) {
     WORLD.setLocked(true);
     syncPaused();
     sizeMapCanvas();
-    fitViewToObjective();
+    centerOnPlayer();
     drawBigMap();
     requestAnimationFrame(drawBigMap);
   }
@@ -5189,7 +5579,7 @@ function chemistryDiagram(c, kind) {
   $('mapZoomOut').addEventListener('click', () => zoomAt(1 / 1.25));
   $('mapReset').addEventListener('click', () => {
     sizeMapCanvas();
-    fitViewToObjective();
+    centerOnPlayer();
     drawBigMap();
   });
   window.addEventListener('resize', () => {
@@ -6085,6 +6475,264 @@ function chemistryDiagram(c, kind) {
     });
   }
 
+  /* ---------------- trial record panel ----------------
+     R5 of the rubric wants evidence that real people played this, and until now
+     the only artefacts were two downloaded files - a JSON blob and a CSV - which
+     mean nothing to anyone reading them on screen or pasting them into a poster.
+     The same session data is rendered here as one sheet: the questions asked, the
+     answers given, the hints spent, the time on task and where the player went.
+
+     It is read-only on purpose. A record that can be edited is not evidence, so
+     nothing here writes to the session, the save or the HUD - every number comes
+     straight out of the log the game already keeps. */
+  function openRecord() {
+    if (!started || CLOUD.isOpen()) return;
+    if (helpOpen) closeHelp();
+    if (reviewOpen) closeReview();
+    if (indexOpen) closeIndex();
+    recordOpen = true;
+    renderRecord();
+    $('recordModal').classList.add('show');
+    WORLD.setLocked(true);
+    syncPaused();
+  }
+  function closeRecord() {
+    recordOpen = false;
+    $('recordModal').classList.remove('show');
+    syncPaused();
+    if (state === STATE.WORLD) WORLD.relock();
+  }
+  /* One label per attempt type. Classify steps carry a 1-based `step`, which is
+     the only place the step name is not already spelled out. */
+  function recordStepLabel(a) {
+    if (a.type === 'pairs') return bi('Electron pairs', '電子對');
+    if (a.type === 'dotcross') return bi('Dot-cross', '點叉圖');
+    return reviewKindLabel(KINDS[(a.step || 1) - 1] || 'comp');
+  }
+  function recordMinutes() {
+    return (Math.round(activeTime / 6) / 10).toFixed(1);
+  }
+  function recordZoneNames() {
+    const z = (SESSION.exploration && SESSION.exploration.zonesVisited) || [];
+    return z.map(function (k) { return (ZONES[k] && (isZh() ? ZONES[k].zh : ZONES[k].en)) || k; }).join(isZh() ? '、' : ', ');
+  }
+  function recordStartLabel() {
+    try {
+      const d = new Date(SESSION.startTime);
+      const locale = isZh() ? 'zh-HK' : 'en-GB';
+      return d.toLocaleDateString(locale, { day: '2-digit', month: 'short' }) + ' · ' +
+        d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return '—'; }
+  }
+  function renderRecord() {
+    const total = attempts.length;
+    const right = attempts.filter(function (a) { return a.correct; }).length;
+    const hints = attempts.filter(function (a) { return a.hintUsed; }).length;
+    const pct = total ? Math.round(right / total * 100) : 0;
+    const by = computeSummary();
+    $('recordTitle').textContent = bi('Trial record', '試玩紀錄');
+    $('recordSub').textContent = bi(
+      'Everything this session actually did, on one sheet: the questions asked, the answers given, the hints spent and the time on task. Every number is read from the session log the game already keeps — nothing here is typed in by hand, so it can be screenshotted as playtest evidence.',
+      '呢一局真正做過嘅事，一版睇完：問過邊幾題、答咗乜、用咗幾多次提示、用咗幾多時間。所有數字都係由遊戲本身嘅 session log 讀出嚟，冇一個係手打，所以可以直接截圖做試玩證據。');
+    $('recordStats').innerHTML =
+      stat(bi('Date', '日期'), recordStartLabel()) +
+      stat(bi('Time on task', '專注時間'), recordMinutes() + bi(' min', ' 分鐘')) +
+      stat(bi('Questions answered', '作答題數'), String(total)) +
+      stat(bi('Accuracy', '正確率'), pct + '%') +
+      stat(bi('Hints used', '用過提示'), String(hints)) +
+      stat(bi('Objectives', '完成目標'), mainDone() + ' / ' + MAIN_TOTAL);
+
+    const kinds = [
+      ['ionic', bi('Ionic', '離子鍵'), '#6fb8e8'],
+      ['covalent', bi('Covalent', '共價鍵'), '#5fd0a8'],
+      ['metallic', bi('Metallic', '金屬鍵'), '#c9b36a'],
+      ['pairs', bi('Lone / bond pairs', '孤對／鍵對電子'), '#d6a0e8']
+    ];
+    $('recordBars').innerHTML = kinds.map(function (k) {
+      const d = by[k[0]];
+      const p = d.t ? Math.round(d.c / d.t * 100) : 0;
+      return '<div class="barRow"><div class="barTop"><span>' + k[1] + '</span><span>' + d.c + '/' + d.t + ' · ' + p + '%</span></div>' +
+        '<div class="barTrack"><div class="barFill" style="width:' + p + '%;background:' + k[2] + '"></div></div></div>';
+    }).join('');
+
+    /* Newest first, capped: the sheet has to stay readable in a screenshot, and
+       a 200-question session is summarised by the totals above it. */
+    const rows = attempts.slice(-24).reverse();
+    $('recordTable').innerHTML = rows.length
+      ? '<div class="recordHead"><span>' + bi('Compound', '化合物') + '</span><span>' + bi('Step', '步驟') + '</span>' +
+        '<span>' + bi('Result', '結果') + '</span><span>' + bi('Hint', '提示') + '</span></div>' +
+        rows.map(function (a) {
+          return '<div class="recordRow ' + (a.correct ? 'ok' : 'bad') + '">' +
+            '<b>' + (a.compound || '—') + '</b>' +
+            '<span>' + recordStepLabel(a) + '</span>' +
+            '<span class="recordMark">' + (a.correct ? bi('correct', '答對') : bi('wrong', '答錯')) + '</span>' +
+            '<span class="recordHint">' + (a.hintUsed ? bi('used', '有') : '—') + '</span>' +
+            '</div>';
+        }).join('')
+      : '<div class="recordEmpty">' + bi('No answers yet — play one challenge and every question lands here.', '暫時未有作答 —— 玩一次挑戰，每條題目都會記錄喺呢度。') + '</div>';
+
+    const misses = reviewItems().slice(0, 5).map(function (it) { return it.c.f + ' · ' + reviewKindLabel(it.kind); });
+    const dist = SESSION.exploration && SESSION.exploration.distanceTraveled;
+    $('recordNotes').innerHTML =
+      '<div class="recordNote"><b>' + bi('Where you went', '行過嘅地方') + '</b> ' +
+      (recordZoneNames() || bi('still in the first region', '仲喺第一個區域')) +
+      ' · ' + bi('waypoints', '路標') + ' ' + unlockedWp.size + ' / ' + WAYPOINTS.length +
+      (dist ? ' · ' + Math.round(dist) + ' m' : '') + '</div>' +
+      '<div class="recordNote"><b>' + bi('Still queued to practise', '仍待重練') + '</b> ' +
+      (misses.length ? misses.join(isZh() ? '、' : ', ') : bi('nothing', '冇')) + '</div>';
+
+    $('recordCopyBtn').textContent = bi('Copy summary', '複製摘要');
+    $('recordExportBtn').textContent = bi('Export data', '匯出資料');
+    $('recordCloseBtn').textContent = bi('Close', '關閉');
+  }
+  /* Plain text for the poster, the presentation slide or a WhatsApp message to
+     the classmate who is about to play. Kept in one place so the copied text and
+     the panel can never disagree. */
+  function recordPlainText() {
+    const total = attempts.length;
+    const right = attempts.filter(function (a) { return a.correct; }).length;
+    const hints = attempts.filter(function (a) { return a.hintUsed; }).length;
+    const pct = total ? Math.round(right / total * 100) : 0;
+    const by = computeSummary();
+    const line = function (label, val) { return label + ': ' + val; };
+    const bars = [['ionic', bi('Ionic', '離子鍵')], ['covalent', bi('Covalent', '共價鍵')], ['metallic', bi('Metallic', '金屬鍵')], ['pairs', bi('Lone / bond pairs', '孤對／鍵對電子')]]
+      .map(function (k) {
+        const d = by[k[0]];
+        return '  ' + k[1] + ' ' + d.c + '/' + d.t + (d.t ? ' (' + Math.round(d.c / d.t * 100) + '%)' : '');
+      }).join('\n');
+    return [
+      bi('Bond Quest — trial record', 'Bond Quest — 試玩紀錄'),
+      line(bi('Date', '日期'), recordStartLabel()),
+      line(bi('Time on task', '專注時間'), recordMinutes() + bi(' min', ' 分鐘')),
+      line(bi('Questions answered', '作答題數'), total),
+      line(bi('Accuracy', '正確率'), pct + '%'),
+      line(bi('Hints used', '用過提示'), hints),
+      line(bi('Objectives', '完成目標'), mainDone() + ' / ' + MAIN_TOTAL),
+      line(bi('Where you went', '行過嘅地方'), recordZoneNames() || bi('still in the first region', '仲喺第一個區域')),
+      line(bi('Waypoints', '路標'), unlockedWp.size + ' / ' + WAYPOINTS.length),
+      line(bi('Compound index', '化合物圖鑑'), indexSeenCount() + ' / ' + COMPOUNDS.length + bi(' studied, ', ' 已研習，') + indexMasteredCount() + bi(' mastered', ' 已掌握')),
+      bi('Accuracy by bond family:', '各鍵型正確率：'), bars
+    ].join('\n');
+  }
+  function copyRecord() {
+    const text = recordPlainText();
+    const fallback = function () {
+      download('bondquest_trial_record.txt', text, 'text/plain');
+      toast(bi('✓ Saved the summary as a text file', '✓ 摘要已存成文字檔'));
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast(bi('✓ Summary copied — paste it anywhere', '✓ 摘要已複製，隨處可貼'));
+        }, fallback);
+        return;
+      }
+    } catch (e) { }
+    fallback();
+  }
+
+  /* ---------------- misconception clinic panel (rubric R3) ----------------
+     The catalogue is data-driven: it walks COMPOUNDS and prints every trap that
+     exists, whether or not this player has met it. Triggered ones are marked and
+     sorted first, so the panel works twice over - as a revision sheet before an
+     exam, and as a mirror of what this session actually got wrong. */
+  function openMis() {
+    if (!started || CLOUD.isOpen()) return;
+    if (helpOpen) closeHelp();
+    if (reviewOpen) closeReview();
+    if (indexOpen) closeIndex();
+    if (recordOpen) closeRecord();
+    misOpen = true;
+    renderMis();
+    $('misModal').classList.add('show');
+    WORLD.setLocked(true);
+    syncPaused();
+  }
+  function closeMis() {
+    misOpen = false;
+    $('misModal').classList.remove('show');
+    syncPaused();
+    if (state === STATE.WORLD) WORLD.relock();
+  }
+  function renderMis() {
+    const all = misCatalogue();
+    const hit = all.filter(function (m) { return m.hits > 0; });
+    /* Caught items first, then the rest in data order. Sorting purely by count
+       would bury a one-hit slip under a five-hit one the player already knows. */
+    const sorted = hit.slice().sort(function (a, b) { return b.last - a.last; })
+      .concat(all.filter(function (m) { return m.hits === 0; }));
+
+    $('misKicker').textContent = bi('MISCONCEPTION CLINIC · WHY THE WRONG IDEA FAILS',
+      '迷思診所 · 錯嘅想法為何行不通');
+    $('misTitle').textContent = bi('Misconception clinic', '迷思診所');
+    $('misSub').textContent = bi(
+      'Every wrong idea this game uses as an answer option, named. The ones you picked are marked. Read the second line of each card: it says why the idea fails, not just what the right answer is.',
+      '遊戲每一個當答案選項用嘅錯誤想法，都喺度，而且有名有姓。你揀過嘅會標記出嚟。每張卡第二行要睇：佢講的是「為何呢個想法行不通」，唔係單單講正確答案。');
+
+    /* The denominator has to come from the data too: question steps run 1-4 (the
+       fourth is the electron-pair count), so a hard-coded / 3 printed "4 / 3"
+       and made the panel look broken on the one screen that is meant to build
+       trust in it. */
+    const allSteps = new Set(all.map(function (m) { return m.step; }));
+    const hitSteps = new Set(hit.map(function (m) { return m.step; }));
+
+    $('misStats').innerHTML =
+      stat(bi('Named misconceptions', '具名迷思'), String(all.length)) +
+      stat(bi('You picked', '你揀過'), String(hit.length) + ' / ' + all.length) +
+      stat(bi('Steps covered', '覆蓋步驟'), String(hitSteps.size) + ' / ' + allSteps.size);
+
+    if (!all.length) {
+      $('misList').innerHTML = '<div class="misEmpty">' + bi('No misconceptions are defined yet.', '暫時未有任何迷思定義。') + '</div>';
+    } else {
+      $('misList').innerHTML = sorted.map(function (m) {
+        const nm = isZh() ? (m.name.zh || m.name.en) : (m.name.en || m.name.zh);
+        const claim = isZh() ? m.claim.zh : m.claim.en;
+        const why = isZh() ? m.why.zh : m.why.en;
+        return '<div class="misCard2' + (m.hits ? ' caught' : '') + '">' +
+          '<div class="misTop">' +
+            '<b class="misName">' + nm + '</b>' +
+            '<span class="misTag">' + m.f + ' · ' + m.stepName + '</span>' +
+            (m.hits ? '<span class="misHit">' + bi('you picked this ×' + m.hits, '你揀過 ' + m.hits + ' 次') + '</span>' : '') +
+          '</div>' +
+          '<div class="misClaim"><span>' + bi('The wrong idea', '錯誤想法') + '</span>' + claim + '</div>' +
+          '<div class="misWhy"><span>' + bi('Why it fails', '為何行不通') + '</span>' + why + '</div>' +
+          '</div>';
+      }).join('');
+    }
+    $('misCopyBtn').textContent = bi('Copy list', '複製清單');
+    $('misCloseBtn').textContent = bi('Close', '關閉');
+  }
+  function misPlainText() {
+    const all = misCatalogue();
+    const head = bi('Bond Quest — misconception clinic', 'Bond Quest — 迷思診所') + '\n' +
+      bi('Every wrong idea the game tests, and why it fails.', '遊戲會考嘅每個錯誤想法，同埋佢為何行不通。');
+    const rows = all.map(function (m, i) {
+      const nm = isZh() ? (m.name.zh || m.name.en) : (m.name.en || m.name.zh);
+      const claim = isZh() ? m.claim.zh : m.claim.en;
+      const why = isZh() ? m.why.zh : m.why.en;
+      return (i + 1) + '. ' + nm + ' (' + m.f + ' · ' + m.stepName + ')\n' +
+        '   ' + bi('Wrong idea: ', '錯誤想法：') + claim + '\n' +
+        '   ' + bi('Why it fails: ', '為何行不通：') + why;
+    }).join('\n');
+    return head + '\n\n' + rows;
+  }
+  function copyMis() {
+    const text = misPlainText();
+    const fallback = function () {
+      download('bondquest_misconceptions.txt', text, 'text/plain');
+      toast(bi('✓ Saved the clinic as a text file', '✓ 診所清單已存成文字檔'));
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast(bi('✓ Copied — paste it into your notes', '✓ 已複製，可貼落筆記'));
+        }, fallback);
+        return;
+      }
+    } catch (e) { }
+    fallback();
+  }
+
   function startReviewRun() {
     const items = reviewItems();
     if (!items.length) return;
@@ -6442,6 +7090,8 @@ function chemistryDiagram(c, kind) {
          a modal the player could only dismiss by finding the button. */
       if (reviewOpen) { closeReview(); return; }
       if (indexOpen) { closeIndex(); return; }
+      if (recordOpen) { closeRecord(); return; }
+      if (misOpen) { closeMis(); return; }
       if (wpOpen) { closeWpList(); return; }
       if (beaconOpen) { closeBeacon(); return; }
       if (gachaOpen) { closeGacha(); return; }
@@ -6599,6 +7249,13 @@ function chemistryDiagram(c, kind) {
     $('indexBtn').addEventListener('click', openIndex);
     $('indexCloseBtn').addEventListener('click', closeIndex);
     $('helpIndexBtn').addEventListener('click', function () { closeHelp(); openIndex(); });
+    $('helpRecordBtn').addEventListener('click', function () { closeHelp(); openRecord(); });
+    $('recordCloseBtn').addEventListener('click', closeRecord);
+    $('recordCopyBtn').addEventListener('click', copyRecord);
+    $('recordExportBtn').addEventListener('click', exportData);
+    $('helpMisBtn').addEventListener('click', function () { closeHelp(); openMis(); });
+    $('misCloseBtn').addEventListener('click', closeMis);
+    $('misCopyBtn').addEventListener('click', copyMis);
     $('langBtn').addEventListener('click', toggleLanguage);
     document.querySelectorAll('[data-lang-toggle]').forEach(b => b.addEventListener('click', toggleLanguage));
     $('labBtn').addEventListener('click', openNextLab);
@@ -6650,7 +7307,7 @@ function chemistryDiagram(c, kind) {
 
     lastFrame = performance.now();
     window.__world = WORLD;
-    window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
+    window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
       syncParty, applyProgress, snapshotProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,
@@ -6674,6 +7331,19 @@ function chemistryDiagram(c, kind) {
         open: openIndex, close: closeIndex, mask: (id) => INDEX.items[id] || 0,
         mark: (id, kind) => indexMark(COMP[id], kind),
         reset: () => { INDEX.items = {}; saveIndex(); updateCombatHUD(); } },
+      /* The playtest sheet, for QA: open it, read what it renders, and copy the
+         text a student would paste into the poster without a clipboard prompt. */
+      record: { open: openRecord, close: closeRecord, text: recordPlainText,
+        open_: () => recordOpen },
+      /* Misconception clinic, for QA: the catalogue a probe can assert against,
+         which ones were triggered, and a reset so a probe starts from zero. */
+      mis: { open: openMis, close: closeMis, text: misPlainText,
+        list: misCatalogue, count: misCount, open_: () => misOpen,
+        hits: () => Object.keys(MIS.items).filter(k => MIS.items[k].hits > 0),
+        reset: () => { MIS.items = {}; saveMis(); } },
+      /* The dot-and-cross electron ledger, for QA: what the panel is reading off
+         the drawing right now, so a probe can prove the totals match the data. */
+      ledger: { rows: dcLedgerRows, target: (sym, ch) => dcTargetElectrons({ sym, charge: ch }, { type: (ch || 0) ? 'ionic' : 'covalent' }) },
       /* Region identity, for QA: which region we are in, which cards have been
          shown, and whether one is waiting for the screen to clear. */
       zone: { now: () => WORLD.zoneNow, card: showZoneCard, seen: () => Object.assign({}, zoneCardSeen), pending: () => pendingZoneCard,

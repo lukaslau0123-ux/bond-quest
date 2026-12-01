@@ -209,8 +209,36 @@
       <button class="ghost" id="helpTutBtn">Replay the tutorial</button>
       <button class="ghost" id="helpReviewBtn">Practise my misses</button>
 <button class="ghost" id="helpIndexBtn">Compound index</button>
+<button class="ghost" id="helpRecordBtn">Trial record</button>
+      <button class="ghost" id="helpMisBtn">Misconception clinic</button>
       <button class="ghost" id="helpCoachBtn">Replay text guide</button>
       <button class="primary" id="helpCloseBtn">Got it, let's play</button>
+    </div>
+  </div>
+</div>
+
+<!-- Misconception clinic (rubric R3): every wrong idea the game uses as a
+     distractor, named, with the reason it fails. Reachable from the guide and
+     from the end-of-session summary, so a player can confront a named wrong
+     idea on purpose instead of only meeting it by accident. -->
+<div id="misModal" class="modal wide">
+  <div class="modalCard misCard">
+    <div class="modalHead">
+      <div class="chestIcon misIcon">✗</div>
+      <div>
+        <div class="kicker" id="misKicker">MISCONCEPTION CLINIC · WHY THE WRONG IDEA FAILS</div>
+        <h2 class="helpTitle" id="misTitle">Misconception clinic</h2>
+        <div class="npcLine" id="misSub"></div>
+      </div>
+      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
+    </div>
+    <div class="modalBody">
+      <div id="misStats" class="sumStats"></div>
+      <div id="misList" class="misList"></div>
+    </div>
+    <div class="modalFoot">
+      <button class="ghost" id="misCopyBtn">Copy list</button>
+      <button class="primary" id="misCloseBtn">Close</button>
     </div>
   </div>
 </div>
@@ -313,8 +341,16 @@
         <div class="dcLegend" id="dcLegend">One click fills a complete electron pair. Use Erase to clear a pair, or Auto-fill shell for 1 crystal.</div>
       </div>
       <div id="dcIonicWrap"></div>
+      <div id="dcBracketBar" class="dcBracketBar"></div>
       <div id="dcStage" class="dcStage"></div>
       <div id="dcFeedback" class="dcFeedback"></div>
+      <!-- The electron ledger sits directly under the diagram, inside the scroll
+           area, so it is always read after the drawing it totals. A fixed strip
+           below the scroll area looked tidier but ended up ABOVE the diagram as
+           soon as the board needed scrolling, which inverts the reading order on
+           exactly the boards that overflow. The heights in styles.css are what
+           keep it on screen with the diagram. -->
+      <div id="dcLedger" class="dcLedger"></div>
     </div>
     <div class="modalFoot">
       <div class="footHelpGroup">
@@ -403,6 +439,7 @@
     <div class="kicker">Session complete</div>
     <h2 id="sumTitle">Chemical bonding review</h2>
     <div class="modalBody">
+      <div id="sumObjectives" class="sumObjectives"></div>
       <div id="sumStats" class="sumStats"></div>
       <div id="sumBars" class="sumBars"></div>
       <div id="sumWeak" class="sumWeak"></div>
@@ -411,6 +448,7 @@
     </div>
     <div class="modalFoot">
       <button class="ghost" id="sumGlossaryBtn">Glossary</button>
+      <button class="ghost" id="sumMisBtn">Misconception clinic</button>
       <button class="ghost" id="sumExportBtn">Export data</button>
       <button class="ghost" id="sumReviewBtn" hidden>Practise misses</button>
       <button class="primary" id="sumCloseBtn">Keep exploring</button>
@@ -613,6 +651,31 @@
     </div>
     <div class="modalFoot">
       <button class="ghost" id="indexCloseBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="recordModal" class="modal">
+  <div class="modalCard recordCard">
+    <div class="modalHead">
+      <div class="chestIcon recordIcon">✓</div>
+      <div>
+        <div class="kicker">PLAYTEST RECORD · EVIDENCE FOR YOUR REPORT</div>
+        <h2 class="helpTitle" id="recordTitle">Trial record</h2>
+        <div class="npcLine" id="recordSub"></div>
+      </div>
+      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
+    </div>
+    <div class="modalBody">
+      <div class="sumStats" id="recordStats"></div>
+      <div id="recordBars"></div>
+      <div id="recordTable"></div>
+      <div id="recordNotes"></div>
+    </div>
+    <div class="modalFoot">
+      <button class="ghost" id="recordCopyBtn">Copy summary</button>
+      <button class="ghost" id="recordExportBtn">Export data</button>
+      <button class="primary" id="recordCloseBtn">Close</button>
     </div>
   </div>
 </div>

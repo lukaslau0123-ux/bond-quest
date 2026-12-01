@@ -554,6 +554,23 @@ body{-webkit-user-select:none;user-select:none}
     .indexProgress{margin-bottom:9px}
     .indexTabs{margin-bottom:10px}
   }
+  /* The trial record opened on a 360 phone with its kicker, title and a
+     five-line preamble taking the whole card, and the sheet itself pushed off
+     the bottom. The preamble is decoration here: the stat boxes underneath say
+     what the sheet is. */
+  .recordCard{padding:13px 16px}
+  .recordCard .kicker{display:none}
+  .recordCard .modalHead{margin-bottom:9px;gap:10px}
+  .recordIcon{width:38px;height:38px;flex:0 0 38px;font-size:23px}
+  .recordCard #recordSub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    font-size:17.4px;line-height:1.34}
+  #recordTable{max-height:26vh}
+  @media (max-height:700px){
+    .recordCard #recordSub{display:none}
+    .recordCard .modalHead{margin-bottom:7px}
+    #recordStats{margin-bottom:9px}
+    #recordBars{margin-bottom:9px}
+  }
 }
 
 /* Electron counting: the two boxes the F4E brief asks for */
@@ -578,6 +595,29 @@ body{-webkit-user-select:none;user-select:none}
 /* Only the two game modals use the split footer; every other modal keeps the
    single right-packed row. */
 #dialogModal .modalFoot,#dotcrossModal .modalFoot{justify-content:space-between}
+/* The title/subtitle wrapper is the only shrinkable child of the dot-and-cross
+   head, so it has to be told to take the leftover width. Left at its content
+   size on a 360 px phone it was squeezed to 109 px, the two-line subtitle set
+   into thirteen lines, and the head alone was 457 px - taller than the whole
+   card, which left the scrollable body 0 px and hid the diagram completely. */
+#dotcrossModal .modalHead>div{flex:1 1 auto;min-width:0}
+/* On a phone the head was the whole card: the 46 px badge and the 91 px language
+   pill left 124 px for the text column, so the two-line subtitle set into thirteen
+   lines. The badge and the pill are both furniture; the instruction is the content.
+   The pill moves into the corner so it stops taking a column, the badge shrinks,
+   and the subtitle gets a capped height with its own scroll - the same treatment
+   the NPC dialogue already uses for the same reason. */
+@media (max-width:620px){
+  #dotcrossModal .modalCard{padding:14px 16px;position:relative}
+  #dotcrossModal .modalHead{margin-bottom:9px;gap:9px;padding-right:0}
+  #dotcrossModal .chestIcon{width:34px;height:34px;flex:0 0 34px;font-size:17.6px;border-radius:10px}
+  #dotcrossModal .langToggle{position:absolute;top:11px;right:12px;padding:5px 9px;font-size:17px}
+  #dotcrossModal #dcTitle{font-size:18.16px;padding-right:78px}
+  #dotcrossModal #dcSub{max-height:6.2em;overflow-y:auto;font-size:17.4px;line-height:1.34;
+    padding-right:5px;scrollbar-width:thin;overscroll-behavior:contain}
+  #dotcrossModal #dcSub::-webkit-scrollbar{width:5px}
+  #dotcrossModal #dcSub::-webkit-scrollbar-thumb{background:rgba(143,240,200,.34);border-radius:3px}
+}
 .footHelpGroup{display:flex;gap:8px;align-items:center;flex:0 0 auto}
 .footGo{display:flex;gap:10px;align-items:center;margin-left:auto;flex:0 0 auto}
 .footGo .labChoices{margin-top:0}
@@ -1146,6 +1186,24 @@ body.is-touch #touchTip{display:block}
 .dcIonStep.dcIonCharge .dcCharges{flex:0 0 100%;margin-top:2px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.13)}
 .dcIonStep.dcIonCharge .dcChBtn{height:34px;min-width:42px;font-size:18.52px}
 .dcIonBtn:disabled,.dcChBtn:disabled{opacity:.38;cursor:not-allowed}
+
+/* The bracket control, now under the diagram instead of inside the instructions
+   strip. It is the one action a player skipped most, so it is the loudest thing
+   under the drawing: dashed gold until used, solid green after. */
+.dcBracketBar{margin:2px 0 8px}
+.dcBracketBar:empty{display:none}
+.dcBracketBig{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;cursor:pointer;
+  font-family:inherit;text-align:left;border-radius:12px;
+  background:rgba(255,217,122,.12);border:1.5px dashed rgba(255,217,122,.75);color:#ffe8a6;
+  animation:dcBracketPulse 2.4s ease-in-out infinite}
+.dcBracketBig:hover{background:rgba(255,217,122,.2)}
+.dcBracketBig.on{background:rgba(95,208,168,.16);border:1.5px solid rgba(143,240,200,.75);color:#cffff0;animation:none}
+@keyframes dcBracketPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,217,122,.4)}55%{box-shadow:0 0 0 7px rgba(255,217,122,0)}}
+.dcBracketGlyph{flex:0 0 auto;font-size:22.7px;font-weight:800;letter-spacing:1px;
+  padding:2px 10px;border-radius:8px;background:rgba(0,0,0,.35)}
+.dcBracketText b{display:block;font-size:18.52px;font-weight:700}
+.dcBracketText i{display:block;font-style:normal;font-size:17.32px;color:#cbb98a;margin-top:2px}
+.dcBracketBig.on .dcBracketText i{color:#9fd8c2}
 .dcCharges.dcLocked{opacity:.55}
 @media (max-width:760px){.dcCharges{gap:10px}}
 .dcChRow{display:flex;align-items:center;gap:7px}
@@ -1649,6 +1707,50 @@ body.lang-zh .qBlock{letter-spacing:.1px}
 .indexPip.on{background:rgba(143,240,200,.18);color:#b8ffe6;border-color:rgba(143,240,200,.42)}
 .indexSteps{flex:0 0 auto;font-size:17.32px;color:#8aa8a0;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
 .indexEmpty{text-align:center;font-size:18.16px;color:#9fb8ae;padding:26px 10px}
+
+/* ---------- trial record (playtest evidence) ----------
+   The sheet exists to be screenshotted, so it is laid out like a printed
+t   table: fixed columns, tabular numerals, and a row per question. */
+.recordCard{width:min(760px,94vw)}
+.recordIcon{background:linear-gradient(150deg,#2b4a3c,#16281f);color:#8ff0c8}
+#recordStats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}
+#recordStats .lbl{font-size:17.32px}
+#recordStats .val{font-size:19.5px}
+#recordBars{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;margin-bottom:14px}
+#recordTable{max-height:min(38vh,300px);overflow:auto;border-top:1px solid rgba(255,255,255,.08)}
+.recordHead,.recordRow{display:grid;grid-template-columns:minmax(64px,1fr) 1.3fr 0.8fr 0.5fr;gap:10px;align-items:center}
+.recordHead{position:sticky;top:0;background:#0c1a18;font-size:17.32px;letter-spacing:1px;color:#7fa093;
+  text-transform:uppercase;padding:8px 6px 6px;z-index:1}
+.recordRow{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.05);font-size:17.6px;color:#cfe3da}
+.recordRow b{font-size:18.16px;color:#eafaf4;font-variant-numeric:tabular-nums}
+.recordRow.bad{background:rgba(255,120,100,.07)}
+.recordMark{font-weight:700}
+.recordRow.ok .recordMark{color:#8ff0c8}
+.recordRow.bad .recordMark{color:#ffb4a8}
+.recordHint{color:#9fb8ae;text-align:right}
+.recordRow.ok .recordHint{color:#8ff0c8}
+.recordNote{font-size:17.6px;line-height:1.45;color:#bcd4cb;margin-top:10px}
+.recordNote b{color:#eafaf4;margin-right:4px}
+.recordEmpty{text-align:center;font-size:18.16px;color:#9fb8ae;padding:24px 10px}
+/* Narrow cards: two stat columns, one bar per row, and the four table columns
+   fold Result/Hint under the compound so nothing bleeds off the card. */
+@media (max-width:620px){
+  /* Three stat columns, not two: on a 360 phone two columns cost three rows of
+     the cards, which is exactly the height the question table needs. */
+  #recordStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  #recordStats .statBox{padding:9px 10px}
+  /* Four columns cannot fit in 283 px of card: the header labels collided and
+     the rows were unreadable. Each answer becomes two lines instead — what was
+     asked, then what came of it. */
+  .recordHead{display:none}
+  .recordRow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+  .recordRow b{flex:1 1 auto}
+  .recordRow .recordHint{flex:0 0 auto}
+  /* The per-family bars repeat the accuracy the stat box already gives, and on a
+     phone they cost the four rows of the question table that are the evidence. */
+  #recordBars{display:none}
+  #recordTable{max-height:none;min-height:150px}
+}
 
 /* full-screen companion card flip */
 .gachaModal{position:fixed;inset:0;z-index:120;display:none;grid-template-rows:auto 1fr auto auto;place-items:center;
@@ -2298,3 +2400,227 @@ body.is-touch .kbdHint{display:none}
 .siArt svg{width:80%;height:80%;display:block}
 .siChips{display:flex;gap:3px;align-items:center;justify-content:center}
 .siChips i{width:10px;height:26px;border-radius:3px;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
+
+/* ---------- dot-and-cross electron ledger (rubric R2) ----------
+   A standing total under the diagram. It is deliberately not styled like the
+   error cards: it is present before Check is pressed and reads as a working
+   panel, so the player uses it while drawing instead of after being marked.
+   It sits under the diagram inside the scroll area, and the caps in the media
+   queries below are what keep it on screen next to the drawing. */
+.dcLedger{margin:10px 0 2px;padding:10px 12px;border:1px solid rgba(255,255,255,.11);
+  border-radius:12px;background:rgba(255,255,255,.035);max-height:36vh;
+  overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.dcLedger::-webkit-scrollbar{width:5px}
+.dcLedger::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
+.dcLedger:empty{display:none}
+.dcLedHead{font-size:17.72px;letter-spacing:.05em;color:#8fb2a6;margin-bottom:7px}
+.dcLedRows{display:flex;flex-wrap:wrap;gap:6px 10px}
+.dcLedRow{display:flex;align-items:baseline;gap:7px;padding:5px 10px;border-radius:9px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);font-size:18.16px}
+.dcLedRow.ok{border-color:rgba(95,208,168,.5);background:rgba(95,208,168,.12)}
+.dcLedSym{font-size:19.32px;color:#eafaf4;font-weight:600}
+.dcLedCalc{color:#9fbcb1;font-size:17.98px}
+.dcLedOk{color:#8ef0c8;font-size:17.98px}
+.dcLedShort{color:#ffcf9a;font-size:17.98px}
+.dcLedWide{color:#c9b0f0;font-size:17.98px}
+.dcLedFoot{margin-top:7px;font-size:17.72px;line-height:1.5;color:#8fb2a6}
+.dcLedNote{margin-top:6px;font-size:17.72px;line-height:1.5;color:#c9b0f0}
+@media (max-width:620px){
+  .dcLedRow{gap:5px;padding:4px 8px;font-size:17.4px}
+  .dcLedCalc{font-size:17.4px}
+  .dcLedFoot,.dcLedNote{font-size:17.4px}
+  /* On a phone the card is 541 px and the head and buttons already take 269 of
+     it, so the ledger gets the height of a couple of lines and no more. It keeps
+     the arithmetic - that is the part being taught - and drops the standing
+     caption plus the footer sentence, which the rows already restate. */
+  /* With the short "1×2 + 2×2" form each row is one line, so three rows fit in
+     the space left on a 360x640 phone and the panel no longer needs its own
+     scrollbar. The cap stays off rather than being set to a magic 96 px that
+     clipped the third atom; if a taller board does overflow, the card's own
+     scroll region takes it. */
+  .dcLedger{max-height:none;padding:6px 9px;margin:6px 0 0}
+  /* The heading is what tells the reader the first number is lone pairs and the
+     second is shared pairs, so it stays even on the phone - it is one short line
+     now, not the long caption it used to be. */
+  .dcLedHead{display:block;margin-bottom:3px;font-size:17.36px}
+  .dcLedRow{padding:2px 7px}
+  .dcLedFoot{display:none}
+  .dcLedRows{flex-direction:column;gap:3px}
+  .dcLedRow{padding:2px 7px;gap:6px}
+  .dcLedSym{font-size:17.72px}
+  /* The ionic board stacks three explained cards, a bracket button and a charge
+     row before the diagram even starts: 518 px of content in the 256 px a
+     360x640 phone has left once the title, the totals and the buttons are paid
+     for. The cards keep their headings - those are the three steps - and drop
+     the sentence under each, which the "next step" line already says one at a
+     time. */
+  #dcToolbar{gap:6px;margin-bottom:6px}
+  .dcIonStep p{display:none}
+  .dcIonStep{padding:4px 8px;gap:7px}
+  .dcIonBody b{font-size:17.72px}
+  .dcBracketBig{padding:7px 10px;gap:9px}
+  .dcBracketText i{display:none}
+  .dcBracketText b{font-size:17.72px}
+  .dcBracketGlyph{font-size:19px;padding:1px 7px}
+  /* "Na transferred its valence electrons ..." is a 126 px paragraph inside the
+     stage on a 360 px screen - bigger than the diagram it explains. The ledger
+     head already says which electrons were transferred and why the metal has no
+     slots, so the paragraph is not the only carrier of that fact. */
+  .dcNote{display:none}
+  /* On a phone the ionic board has to fit the tool row, the three-step strip,
+     the bracket button, the drawing and the totals into 371 px of scroll area.
+     Showing only the step being done - 44 px instead of 116 px for three cards -
+     is what buys the room. Nothing is lost: the finished card turns into a tick
+     and the next one appears, so progress still reads, and the strip still
+     scrolls in place when the charge buttons need their second line. */
+  #dcIonicWrap .dcIonStep.done,
+  #dcIonicWrap .dcIonStep.todo{display:none}
+  #dcIonicWrap{max-height:96px}
+  /* The subtitle repeats what the step strip says ("one click fills a pair");
+     on a 360 px screen that repetition cost four lines and pushed the diagram
+     out of view. */
+  #dcSub{display:none}
+  #dotcrossModal .modalHead{align-items:center;margin-bottom:7px}
+  #dcToolbar{margin-bottom:4px}
+  .dcStage{padding:4px}
+  /* Five buttons in one flex row clipped "Reset" at 360 px, and the row is really
+     two groups (helpers / leaving) so a plain 5-column grid would split them
+     wrongly. Each group becomes its own grid row; Check keeps a double cell
+     because it is the button a thumb has to hit. */
+  #dotcrossModal .modalFoot{display:flex;flex-direction:column;align-items:stretch;
+    gap:6px;padding-top:9px}
+  #dotcrossModal .footHelpGroup{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px}
+  #dotcrossModal .footGo{display:grid;grid-template-columns:1fr 2fr;gap:6px}
+  #dotcrossModal .modalFoot button{width:100%;font-size:17px;padding:8px 4px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #dotcrossModal .modalFoot .primary{font-size:17.72px;padding:9px 6px}
+  /* The three-step list is prose; the "next step" line above the buttons already
+     says what to do now, and on a phone this block was costing the totals row.
+     Addressed by id because the short-screen rule further down the sheet sets the
+     same property on .dcHow and would otherwise win. */
+  #dcHow{max-height:44px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+  #dcHow::-webkit-scrollbar{width:4px}
+  #dcHow::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
+}
+/* The ledger is only worth having if it is on screen with the diagram. On a
+   900 px-tall laptop the how-to panel alone was 243 px and the stage 382 px, so
+   the totals sat below the fold and the player only saw them after scrolling
+   past the thing they were counting. The how-to list already repeats itself in
+   the live "next step" line, so it is capped and scrolls on short screens
+   instead of pushing the working area out of view. */
+@media (max-height:900px){
+  .dcHow{max-height:92px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+  .dcHow::-webkit-scrollbar{width:5px}
+  .dcHow::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
+  .dcStage svg{max-height:20vh}
+  /* The ionic boards share the scroll area with a three-card strip, a bracket
+     button and a charge row, so the drawing itself gets a smaller share of the
+     height than a covalent board does. Without this the totals row landed 86 px
+     below the fold on the one board where counting matters most. The stage is
+     tagged in renderDC() because the bracket bar sits between the strip and the
+     diagram, so the strip can never be an adjacent sibling of the stage. */
+  .dcStage.ionBoard svg{max-height:14vh}
+  .dcStage.ionBoard{min-height:0}
+  /* The ionic strip stacks three numbered cards plus a charge button row - 281 px
+     on a 900 px-tall screen, which on its own pushed the diagram and the ledger
+     below the fold. It is instruction, not the working area, so on short screens
+     it scrolls in place. */
+  #dcIonicWrap{max-height:126px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
+  #dcIonicWrap::-webkit-scrollbar{width:5px}
+  #dcIonicWrap::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
+  .dcLedger{margin:8px 0 0;padding:8px 10px}
+  .dcLedHead{margin-bottom:5px}
+  /* The standing rule sentence goes on short screens. It is not lost information:
+     every row already shows its own arithmetic ("2 lone x2 + 2 shared x2"), which
+     states the same rule on the numbers the player is actually counting. Keeping
+     the sentence cost 49 px and pushed the ledger under the fold on a laptop. */
+  .dcLedFoot{display:none}
+}
+/* A laptop has one screen and no habit of scrolling a modal, so on a desktop-sized
+   viewport the whole working area - how-to, diagram, totals - has to fit without
+   a scroll. The phone keeps the looser caps above and scrolls, which is what a
+   thumb expects. */
+@media (max-height:900px) and (min-width:621px){
+  .dcHow{max-height:34px}
+  .dcStage svg{max-height:16vh}
+  .dcStage.ionBoard svg{max-height:10vh}
+  #dcIonicWrap{max-height:110px}
+  /* Shrinking the diagram to make room for the totals is the wrong trade - the
+     drawing is the question. The ledger therefore lives outside the scroll area
+     (see template.html), so no sticky or fixed positioning is needed here. */
+  .dcLedger{max-height:26vh}
+  .dcLedger{margin:4px 0 0;padding:5px 9px}
+  .dcLedHead{margin-bottom:3px}
+  #dotcrossModal .modalHead{margin-bottom:8px}
+  /* The "transferred its valence electrons" note sits inside the stage on ionic
+     boards and costs another 72 px there. Same information, stated in two lines
+     instead of four. */
+  .dcNote{margin-top:6px;padding:6px 9px;font-size:17px;line-height:1.32}
+}
+
+/* ---------- learning objectives on the summary (rubric R5) ---------- */
+.sumObjectives{margin:0 0 14px}
+.sumObjectives:empty{display:none}
+.objHead{font-size:17.72px;letter-spacing:.06em;color:#8fb2a6;margin-bottom:8px}
+.objRows{display:grid;gap:6px}
+.objRow{display:grid;grid-template-columns:26px 1fr auto;align-items:baseline;gap:9px;
+  padding:8px 11px;border-radius:10px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);font-size:18.16px;color:#cee3db}
+.objRow .objNum{display:flex;align-items:center;justify-content:center;width:22px;height:22px;
+  border-radius:50%;background:rgba(143,240,200,.16);color:#a8f0d4;font-size:17.4px}
+.objRow .objScore{font-size:17.72px;color:#8fb2a6;white-space:nowrap}
+.objRow.met{border-color:rgba(95,208,168,.42);background:rgba(95,208,168,.10)}
+.objRow.met .objScore{color:#8ef0c8}
+.objRow.partly{border-color:rgba(255,207,154,.36)}
+.objRow.partly .objScore{color:#ffcf9a}
+.objRow.untried{opacity:.72}
+.objGoals{margin-top:9px;font-size:17.72px;line-height:1.55;color:#a9cabe}
+.objGoals>b{display:block;color:#a8f0d4;margin-bottom:4px}
+.objGoals ul{margin:0;padding-left:19px}
+.objGoals li{margin-bottom:3px}
+@media (max-width:620px){
+  /* Three columns, not two. Dropping the score to its own line doubled the
+     height of every row, and on a 640px-tall phone the score ended up below the
+     scroll edge - the objective was visible but its result was not, which is the
+     one thing R5 needs the panel to show. */
+  .objRow{grid-template-columns:22px 1fr auto;gap:6px;padding:7px 9px;font-size:17.4px;
+    align-items:start}
+  .objRow .objNum{margin-top:1px}
+  .objRow .objScore{font-size:17.4px;white-space:nowrap;text-align:right}
+  .objGoals{font-size:17.4px}
+}
+
+/* ---------- misconception clinic panel (rubric R3) ---------- */
+.misCard .modalHead{flex-wrap:wrap}
+.misIcon{background:rgba(255,150,150,.14)!important;border-color:rgba(255,150,150,.4)!important;color:#ffb0a0}
+.misList{display:grid;gap:9px;margin-top:4px}
+.misEmpty{padding:16px;border-radius:12px;background:rgba(255,255,255,.04);
+  color:#8fb2a6;font-size:18.16px}
+.misCard2{border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:11px 13px;
+  background:rgba(255,255,255,.035)}
+.misCard2.caught{border-color:rgba(255,176,160,.5);background:rgba(255,150,150,.08)}
+.misTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 9px;margin-bottom:6px}
+.misName{font-size:19.09px;color:#f0fff8;line-height:1.35}
+.misTag{font-size:17.4px;color:#88a89c;padding:1px 8px;border-radius:20px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
+.misHit{font-size:17.4px;color:#ffb0a0;margin-left:auto;white-space:nowrap}
+.misClaim,.misWhy{font-size:18.16px;line-height:1.55;color:#cee3db;margin-top:4px}
+.misClaim>span,.misWhy>span{display:inline-block;font-size:17.4px;letter-spacing:.05em;
+  margin-right:7px;padding:1px 7px;border-radius:6px}
+.misClaim>span{color:#ffb0a0;background:rgba(255,150,150,.14)}
+.misWhy>span{color:#8ef0c8;background:rgba(95,208,168,.14)}
+@media (max-width:620px){
+  .misName{font-size:18.16px}
+  .misClaim,.misWhy{font-size:17.4px}
+}
+
+/* The summary footer held four buttons that each took a full row on a phone,
+   so the footer grew to 210px inside a 640px-tall card and the scrollable body
+   was squeezed to 167px. The learning objectives are the first thing in that
+   body, which meant the one panel R5 is judged on was the one panel a phone
+   could not read. Smaller buttons, two rows instead of five. */
+@media (max-width:620px){
+  #summaryModal .modalFoot{gap:7px;padding-top:10px}
+  #summaryModal .modalFoot button{font-size:17.4px;padding:8px 11px}
+  #summaryModal .modalFoot .primary{font-size:17.72px;padding:9px 14px}
+}

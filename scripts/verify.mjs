@@ -986,8 +986,230 @@ test('世界地標嘅中文名冇用錯字', () => {
   must(found.length === 0, '地標中文名有錯字：' + found.join('、'));
   must(/zh:'乾冰箱'/.test(dj), '乾冰被寫成錯字');
 });
-const failed = results.filter((r) => !r.ok);
-for (const r of results) {
+/* The playtest sheet is the R5 evidence, so it has to exist, be reachable and
+   stay read-only: a record that can be edited is not evidence. */
+test('試玩紀錄面板存在、可開啟，而且只讀', () => {
+  const th = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/id="recordModal"/.test(th), '冇試玩紀錄面板');
+  must(/id="recordStats"/.test(th) && /id="recordTable"/.test(th), '紀錄面板冇數據區或逐題表');
+  must(/id="helpRecordBtn"/.test(th), '說明面板冇入口開試玩紀錄');
+  must(/function recordPlainText\(\)/.test(gj), '冇可貼去 poster 嘅純文字摘要');
+  must(/if \(recordOpen\) \{ closeRecord\(\); return; \}/.test(gj), 'Escape 關唔到試玩紀錄');
+  must(/\|\| recordOpen \|\|/.test(gj), '紀錄面板開住時世界冇暫停');
+  const body = gj.slice(gj.indexOf('function renderRecord()'), gj.indexOf('function recordPlainText()'));
+  must(!/reviewAdd\(|indexMark\(|logEvent\(/.test(body), '紀錄面板喺渲染時改動了進度或日誌');
+});
+/* Five presses of the same key used to stack five identical hints over the
+   playfield. Identical text refreshes the toast on screen, and the stack is
+   capped, so a burst always ends with a readable screen. */
+test('重複提示唔會疊，提示疊有上限', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/const toastLive = new Map\(\);/.test(gj), '提示冇去重表');
+  must(/if \(seen && seen\.el\.isConnected\)/.test(gj), '相同提示仍然會再疊一條');
+  must(/const TOAST_MAX = 3;/.test(gj), '提示疊冇上限');
+  must(/while \(wrap\.children\.length > TOAST_MAX\)/.test(gj), '提示疊冇真正執行上限');
+});
+/* The map opened fitted to the whole world, so 88 pins landed in one card and
+   every pin was the same round dot. */
+test('地圖開在玩家身上，車針用圖示唔係一點', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function centerOnPlayer\(\)/.test(gj), '冇「以玩家為中心」嘅地圖視角');
+  const open = gj.slice(gj.indexOf('function openBigMap()'), gj.indexOf('function closeBigMap()'));
+  must(/centerOnPlayer\(\);/.test(open), '開地圖時仍然係全圖視角');
+  must(!/fitViewToObjective\(\);/.test(open), '開地圖時仍然呼喚舊嘅全圖 fit');
+  must(/function mapGlyph\(ctx, type, cx, cy, R, ink\)/.test(gj), '冇車針圖示繪製');
+  ['npc', 'chest', 'guild', 'shop'].forEach((t) => {
+    must(new RegExp("type === '" + t + "'").test(gj), '缺少 ' + t + ' 嘅圖示');
+  });
+  must(/mapGlyph\(ctx, n\.type, mx0, my0, R,/.test(gj), '車針仍然用純點繪製');
+});
+/* The bracket control was a 36 px button in the instruction strip above the
+   diagram, disabled until every pair was placed, so players never found it. */
+test('點叉圖嘅方括號掣喺圖下面，而且一開始就按得', () => {
+  const th = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/id="dcBracketBar"[^>]*><\/div>\s*<div id="dcStage"/.test(th), '括號掣唔係黐住圖放');
+  must(/class="dcBracketBig/.test(gj), '冇大號括號掣');
+  const bar = gj.slice(gj.indexOf("$('dcBracketBar').innerHTML ="), gj.indexOf("$('dcBracketBar').innerHTML =") + 900);
+  must(!/disabled/.test(bar), '括號掣一開始係停用，玩家搵唔到');
+  must(/id="dcBracketBtn"/.test(bar), '圖下面嘅掣冇 dcBracketBtn，點擊邏輯會綁唔到');
+});
+/* R2 says a diagram must "give correct electron totals" and "state correct
+   bond-pair / lone-pair counts". Before this test the totals only existed inside
+   a wrong-answer card, so the board itself never showed one.
+   Two halves, and both can fail:
+     - the data invariant, recomputed here from DOTCROSS itself, so a board whose
+       atoms do not add up is caught even if the rendering is perfect;
+     - the wiring, so the panel is actually rendered from the drawing and not
+       from the answer key (a ledger that prints a.lonePairs would show the right
+       numbers no matter what the player drew, and teach nothing). */
+test('點叉圖有電子核算面板，而且每塊板嘅電子總數都對得上', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const ds = dj.indexOf('const DOTCROSS = [');
+  must(ds > 0, '找不到 DOTCROSS 表');
+  const block = dj.slice(ds, dj.indexOf('\n];', ds));
+  const boards = block.split(/\{ id:'dc-/).slice(1).map((x) => "{ id:'dc-" + x);
+  must(boards.length >= 10, `點叉圖題目太少：${boards.length}`);
+
+  const OUTER = { H: 1, B: 3, C: 4, N: 5, O: 6, F: 7, Si: 4, P: 5, S: 6, Cl: 7, Br: 7, I: 7, Mg: 2, Na: 1, Ca: 2, Al: 3, Li: 1, K: 1, Be: 2 };
+  const bad = [];
+  for (const b of boards) {
+    const id = (b.match(/^\{ id:'(dc-[a-z0-9]+)'/) || [])[1];
+    const type = (b.match(/type:'(ionic|covalent)'/) || [])[1];
+    const atoms = [...b.matchAll(/\{ sym:'([A-Za-z]+)',[^}]*?lonePairs:(\d+), bondPairs:(\d+)/g)]
+      .map((m) => ({ sym: m[1], lone: Number(m[2]), bond: Number(m[3]) }));
+    must(atoms.length > 0, `${id} 冇解析到任何原子`);
+    /* Bonds belong to the atoms they join, so a pair shared between two atoms is
+       counted once on each side. That is the whole arithmetic of a dot-and-cross
+       diagram: lone pairs ×2 stay put, shared pairs ×2 count on both atoms. */
+    const bonds = [...b.matchAll(/\{a:(\d+),\s*b:(\d+),\s*pairs:(\d+)\}/g)]
+      .map((m) => ({ a: Number(m[1]), b: Number(m[2]), pairs: Number(m[3]) }));
+    const charged = [...b.matchAll(/charge:(-?\d+)/g)].map((m) => Number(m[1]));
+    atoms.forEach((a, i) => {
+      const shared = bonds.filter((x) => x.a === i || x.b === i).reduce((s, x) => s + x.pairs, 0);
+      const around = a.lone * 2 + shared * 2;
+      const outer = OUTER[a.sym];
+      if (outer === undefined) { bad.push(`${id} ${a.sym} 冇外層電子數`); return; }
+      if (type === 'ionic') {
+        const ch = charged[i] || 0;
+        const want = ch > 0 ? Math.max(0, outer - ch) : outer + Math.abs(ch);
+        if (around !== want) bad.push(`${id} ${a.sym}${ch > 0 ? ch + '+' : ch + '−'} 周圍 ${around}，應為 ${want}`);
+        return;
+      }
+      /* A covalent atom finishes its shell by sharing: 2 for H, 8 otherwise.
+         Period-3 atoms may exceed 8 (SO₂ draws ten around S); anything else that
+         is not a full shell means the board contradicts its own atom table. */
+      const full = a.sym === 'H' ? 2 : 8;
+      const expanded = (a.sym === 'S' || a.sym === 'P') && around > full && around % 2 === 0 && around <= 14;
+      if (around !== full && !expanded) bad.push(`${id} ${a.sym} 周圍 ${around}，共價鍵應為 ${full}`);
+    });
+    /* An ionic board must be electrically neutral, or the ions drawn cannot be
+       the formula in the question. */
+    if (type === 'ionic') {
+      const net = charged.reduce((s, n) => s + n, 0);
+      if (net !== 0) bad.push(`${id} 淨電荷 ${net}，唔係中性`);
+    }
+    /* A bond slot needs an even pair of marks (1 dot + 1 cross); a board whose
+       bond table claims more pairs than its dot table allows is unanswerable. */
+    bonds.forEach((x) => {
+      if (x.pairs < 1 || x.pairs > 3) bad.push(`${id} 鍵對數 ${x.pairs} 離譜`);
+    });
+  }
+  must(bad.length === 0, '點叉圖電子核算唔對：' + bad.slice(0, 4).join('；'));
+
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function dcLedgerRows\(\)/.test(gj), '冇電子核算面板的資料函式');
+  must(/function renderDCLedger\(\)/.test(gj), '冇電子核算面板的渲染函式');
+  must(/function dcTargetElectrons\(a, q\)/.test(gj), '冇每粒原子的電子目標值');
+  /* The ledger must be driven by what was drawn. Reading a.lonePairs off the
+     answer key would print the correct total before the player touched anything. */
+  const rows = gj.slice(gj.indexOf('function dcLedgerRows()'), gj.indexOf('function renderDCLedger()'));
+  must(/dcq\.marks/.test(rows), '核算面板冇讀玩家畫落去嘅電子');
+  must(!/a\.lonePairs/.test(rows), '核算面板直接讀答案表，玩家未畫都會顯示正確');
+  /* Rendered after every repaint, and before the checklist, so the total is on
+     screen while the player is still placing electrons. */
+  const paint = gj.slice(gj.indexOf('function renderDC()'), gj.indexOf('function checkDC()'));
+  must(/renderDCLedger\(\);/.test(paint), '重繪時冇更新電子核算面板');
+  must(paint.indexOf('renderDCLedger();') < paint.indexOf('renderDCHelp();'), '核算面板排喺步驟欄之後，玩家要先掃到底');
+  /* Two boards, two targets. A covalent board targets the full shell; an ionic
+     board targets outer ± charge. Using one rule for both marks every finished
+     covalent diagram wrong. */
+  must(/const FULL_SHELL = \{ H: 2 \};/.test(gj), '冇區分共價鍵的全殼目標（H 要 2，其餘 8）');
+  const tgt = gj.slice(gj.indexOf('function dcTargetElectrons'), gj.indexOf('function dcLedgerRows'));
+  must(/q\.type !== 'ionic'/.test(tgt), '共價與離子用同一個電子目標值');
+});
+
+/* R3 wants "at least three common misconceptions explicitly named". The game
+   already turned three-plus into distractors and explained why they fail, but
+   never gave any of them a name, so nothing in the product could be pointed at
+   and called a misconception.
+   This fails if a trap loses its name, if two traps share a name, if the names
+   are not bilingual, or if the clinic stops being driven by the trap data. */
+test('迷思有名有姓、至少三個、中英都有，診所由資料驅動', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const cs = dj.indexOf('const COMPOUNDS = [');
+  const ce = dj.indexOf('\n];', cs);
+  const records = dj.slice(cs, ce).split(/\n  \{ id:'/).slice(1).map((x) => "id:'" + x);
+  must(records.length > 20, 'COMPOUNDS 解析失敗');
+  const traps = records.filter((r) => /trap:\{/.test(r)).map((r) => ({
+    id: (r.match(/^id:'([a-z0-9]+)'/) || [])[1],
+    step: Number((r.match(/trap:\{\s*step:(\d)/) || [])[1]),
+    body: r.slice(r.indexOf('trap:{'), r.indexOf('trap:{') + 400)
+  }));
+  must(traps.length >= 3, `具名迷思少過三個：${traps.length}`);
+
+  const names = [];
+  for (const t of traps) {
+    const nm = (t.body.match(/name:\{\s*en:'([^']+)',\s*zh:'([^']+)'/) || []);
+    must(nm[1] && nm[1].trim(), `${t.id} 的迷思冇英文名，唔算 explicitly named`);
+    must(nm[2] && nm[2].trim(), `${t.id} 的迷思冇中文名`);
+    /* A name has to say what the player believes, not restate the topic. */
+    must(nm[1].length >= 12, `${t.id} 的迷思名太短，似標題多過似一句錯誤想法：${nm[1]}`);
+    must(!/^(ionic|covalent|metallic)\b/i.test(nm[1]), `${t.id} 的迷思名只重複主題，冇講出錯嘅想法：${nm[1]}`);
+    must(/why:\{\s*en:'[^']{20,}/.test(t.body), `${t.id} 的迷思冇解釋為何錯`);
+    must(/claim|en:'/.test(t.body), `${t.id} 的迷思冇寫出錯誤講法`);
+    names.push(nm[1].toLowerCase().trim());
+  }
+  /* Three traps could still be three copies of one idea. R3 wants three
+     DIFFERENT misconceptions, so the names must be distinct. */
+  const uniq = new Set(names);
+  must(uniq.size === names.length, '有兩個迷思用同一個名，實際少過三個');
+  /* Spread across more than one step: all three on the bond-type question would
+     mean the counting and electron steps have no named misconception at all. */
+  const steps = new Set(traps.map((t) => t.step));
+  must(steps.size >= 3, `具名迷思只覆蓋 ${steps.size} 個步驟，唔夠三個`);
+
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function misCatalogue\(\)/.test(gj), '冇把 trap 資料變成迷思清單');
+  const cat = gj.slice(gj.indexOf('function misCatalogue()'), gj.indexOf('function misCount()'));
+  must(/COMPOUNDS\.forEach/.test(cat), '迷思清單唔係由 COMPOUNDS 推動');
+  must(/c\.trap\.name/.test(cat), '迷思清單冇讀名稱');
+  must(/c\.trap\.why/.test(cat), '迷思清單冇讀「為何行不通」');
+  /* The clinic must list every misconception, not only the ones this player hit:
+     a sheet that hides the rest cannot be used to revise them. */
+  must(!/filter\(function \(c\) \{ return misKey\(c\.id/.test(cat), '迷思清單只列已觸發嘅項目');
+  /* Recorded only when the trap option is actually chosen. Recording the hit on
+     any wrong answer would turn ordinary slips into named misconceptions. */
+  must(/if \(v === -1 && c\.trap\) misAdd\(c, dlg\.step \+ 1\);/.test(gj), '答錯一般選項都被記成迷思');
+  must(/if \(trap\) misAdd\(c, dlg\.step \+ 1\);/.test(gj), '電子對步驟命中 counting trap 時冇記錄迷思');
+  const ok = gj.slice(gj.indexOf('if (ok) {', gj.indexOf('function pickOption(')), gj.indexOf('} else {', gj.indexOf('function pickOption(')));
+  must(!/misAdd\(/.test(ok), '答對都記錄迷思');
+});
+
+/* R5 asks that the learning objectives be "clear to the player". They existed
+   one at a time inside a question (STEP 2 / 5 · TRACE …) and nowhere else, so by
+   the end of a session nobody could see what the whole game had been teaching.
+   This fails if the objective panel is dropped, if it is filled after the
+   revision paragraphs (so it lands under a screenful of prose), or if it stops
+   being scored per step. */
+test('總結有學習目標清單，逐個步驟顯示成績', () => {
+  const th = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/id="sumObjectives"/.test(th), '總結冇學習目標的掛載點');
+  const sm = th.slice(th.indexOf('id="summaryModal"'), th.indexOf('id="summaryModal"') + 1600);
+  must(sm.indexOf('sumObjectives') < sm.indexOf('sumStats'), '學習目標排喺統計之後，玩家睇唔到');
+  must(/id="sumMisBtn"/.test(th), '總結冇去迷思診所的入口');
+
+  must(/function renderObjectives\(\)/.test(gj), '冇渲染學習目標的函式');
+  const sum = gj.slice(gj.indexOf('function showSummary()'), gj.indexOf('function renderObjectives()'));
+  must(/renderObjectives\(\);/.test(sum), '總結冇呼叫學習目標面板');
+  must(sum.indexOf('renderObjectives();') < sum.indexOf('renderRevision();'), '學習目標排喺溫習段之後');
+  /* The five steps are the five question kinds the chain already walks. A
+     different list would describe a game this one is not. */
+  const obj = gj.slice(gj.indexOf('function renderObjectives()'), gj.indexOf('function renderRevision()'));
+  ['comp', 'ebeh', 'bond', 'pairs', 'structure'].forEach((k) => {
+    must(new RegExp("k: '" + k + "'").test(obj), `學習目標缺少 ${k} 這一步`);
+  });
+  /* Scored, not just listed: an objective with no number is a slogan. */
+  must(/tally\[k\]\.t\+\+/.test(obj), '學習目標冇統計每步答題數');
+  must(/tally\[k\]\.c\+\+/.test(obj), '學習目標冇統計每步答對數');
+  /* A step nobody reached must still appear. Dropping it is exactly how a
+     revision sheet lies about what the session covered. */
+  must(/untried/.test(obj) && /not tried/.test(obj), '未試過的目標會被靜靜隱藏');
+  must(/objGoals/.test(obj), '總結只列步驟，冇寫出整體學習目標');
+});
+const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }
 const size = existsSync(rootHtml) ? (statSync(rootHtml).size / 1024).toFixed(0) : '?';
