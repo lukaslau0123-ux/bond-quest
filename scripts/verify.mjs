@@ -1253,6 +1253,22 @@ test('手機上新手要按嘅嘢夠大，價錢唔會被切', () => {
   must(/querySelectorAll\('\.slot, \.slotHit'\)/.test(gj), '加大嘅觸控圓圈冇綁點擊事件');
   must(/'slotHit'/.test(gj), '冇 slotHit 圖層');
 });
+/* Playing it as a beginner, in a real browser:
+   - step 2 said "move the mouse", but without clicking first the mouse moves
+     nothing and the step never completes;
+   - step 1 asked for 8 m, which is sixteen seconds of holding W at walk speed;
+   - the start screen never said what the loop is or how long one compound takes. */
+test('新手教學第一分鐘：行短路、講清楚要先按一下、開場就講四步流程', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const th = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  must(/const TUT_MOVE_GOAL = 4;/.test(gj), '第一步仍然要走 8 米（等於按住 W 十幾秒）');
+  must(/Walk 4 m and the bar fills/.test(gj), '第一步文案仍然寫 8 米');
+  must(/CLICK ONCE, THEN MOVE THE MOUSE/.test(gj), '第二步冇講要先按一下擷取滑鼠');
+  must(/Click the world once to capture the mouse/.test(gj), '第二步冇解釋唔按嘅話滑鼠冇反應');
+  must(/aria-hidden="true">→/.test(gj), '選項箭頭仍然被讀屏當成答案內容');
+  must(/class="startLoop"/.test(th), '開場冇四步流程圖');
+  must(/about two minutes/.test(th), '開場冇講一個化合物大約幾耐');
+});
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }

@@ -794,7 +794,7 @@
   let tutCelebrate = 0;
   let introTrial = null;
   let introTrialTicker = 0;
-  const TUT_MOVE_GOAL = 8;
+  const TUT_MOVE_GOAL = 4;   /* 8 m took sixteen seconds of holding W; a beginner should not spend step 1 waiting. */
   const TUT_LOOK_GOAL = 1.9;  // ~110 degrees of camera turn proves mouse-look
 
   /* Has the player already been taught the controls?
@@ -859,18 +859,22 @@
                             '每條化學式都係咁讀：<b>NaCl</b> 係一個<b>金屬</b>（Na）加一個<b>非金屬</b>（Cl）。') },
            chemShort: bi('<b>NaCl</b> = <b>metal</b> (Na) + <b>non-metal</b> (Cl).', '<b>NaCl</b> = <b>金屬</b>（Na）＋<b>非金屬</b>（Cl）。'),
            loop: 0,
-           sub: bi('Walk 8 m and the bar fills. Nothing here can hurt you.', '行 8 米條就會滿。呢度無嘢會傷到你。'),
-           short: bi('8 m fills the bar. Nothing here can hurt you.', '行 8 米條就會滿，呢度無嘢會傷到你。') },
+           sub: bi('Walk 4 m and the bar fills. Nothing here can hurt you.', '行 4 米條就會滿。呢度無嘢會傷到你。'),
+           short: bi('4 m fills the bar. Nothing here can hurt you.', '行 4 米條就會滿，呢度無嘢會傷到你。') },
       2: { step: bi('TRAINING · STEP 2 OF 5', '新手教學 · 第 2 / 5 步'),
            keys: touch ? [bi('RIGHT SIDE', '右邊畫面')] : [bi('MOUSE', '滑鼠')],
-           text: touch ? bi('SWIPE TO LOOK AROUND', '滑動畫面環視') : bi('MOVE THE MOUSE TO LOOK', '移動滑鼠環視四周'),
+           text: touch ? bi('SWIPE TO LOOK AROUND', '滑動畫面環視') : bi('CLICK ONCE, THEN MOVE THE MOUSE', '先按一下，再移動滑鼠'),
            chem: { tag: bi('QUESTION 2 · THE ELECTRONS', '第 2 題 · 電子點郁'),
                    line: bi('Metal + non-metal → electron <b>transfer</b>. Non-metal only → <b>sharing</b>. Metal only → <b>delocalised</b> electrons.',
                             '金屬＋非金屬 → 電子<b>轉移</b>。淨係非金屬 → 電子<b>共用</b>。淨係金屬 → <b>離域</b>電子。') },
            chemShort: bi('Metal + non-metal → <b>transfer</b>. Non-metal only → <b>sharing</b>.', '金屬＋非金屬 → <b>轉移</b>。淨係非金屬 → <b>共用</b>。'),
            loop: 1,
-           sub: bi('Sweep about a quarter turn. This is how you spot the green beam.', '轉大約四分之一圈。之後就係靠呢樣揀綠色光柱。'),
-           short: bi('A quarter turn. This is how you spot the beam.', '轉四分一圈，就係咁揀光柱。') },
+           /* Measured in a real browser: without the click the mouse moves nothing
+              and the step never completes, and the old copy said only "move the
+              mouse". Drag-to-look also counts, so both routes are named. */
+           sub: bi('Click the world once to capture the mouse (or drag), then sweep a quarter turn. This is how you spot the green beam.',
+                   '先喺畫面按一下擷取滑鼠（或者直接拖），再轉大約四分之一圈。之後就係靠呢樣揀綠色光柱。'),
+           short: bi('Click once, then a quarter turn. That is how you spot the beam.', '按一下再轉四分一圈，就係咁揀光柱。') },
       3: { step: bi('TRAINING · STEP 3 OF 5', '新手教學 · 第 3 / 5 步'),
            keys: touch ? [bi('WALK', '行過去')] : ['W', bi('SHIFT', 'SHIFT')],
            text: bi('FOLLOW THE GREEN BEAM', '跟住綠色光柱行'),
@@ -6995,7 +6999,7 @@ function chemistryDiagram(c, kind) {
       '<div class="qZh">' + bi('Choose the best answer. You will see the reason immediately.', '選最佳答案，之後會即時見到原因。') + '</div>' +
       '<div class="options" id="reviewOpts">' + q.opts.map(function (o, i) {
         return '<button class="opt" data-v="' + o.v + '" data-i="' + i + '"><span class="optLetter">' +
-          String.fromCharCode(65 + i) + '</span><span class="optText">' + textOf(o) + '</span><span class="optArrow">→</span></button>';
+          String.fromCharCode(65 + i) + '</span><span class="optText">' + textOf(o) + '</span><span class="optArrow" aria-hidden="true">→</span></button>';
       }).join('') + '</div>';
     $('reviewOpts').querySelectorAll('.opt').forEach(function (btn) {
       btn.addEventListener('click', function () {
