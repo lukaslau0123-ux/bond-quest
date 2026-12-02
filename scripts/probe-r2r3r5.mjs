@@ -121,14 +121,45 @@
       const before = B.mis.count();
       B.openDialog(naclNode);
       await sleep(700);
-      for (let step = 1; step < c0.trap.step; step++) {
+      /* The trap lives on one step of the chain, and the chain no longer
+         starts with the element question: step 1 is the hands-on counting step,
+         which has inputs rather than #dlgOpts. Walk forward one step at a time
+         and stop as soon as the trap option is actually on screen, instead of
+         assuming a fixed number of clicks. */
+      const trapNeedle = c0.trap.en.slice(0, 22);
+      const trapOn = () => [...document.querySelectorAll('#dlgOpts .opt')]
+        .find((b) => b.textContent.includes(trapNeedle));
+      const advance = () => {
+        const next = [...document.querySelectorAll('#dialogFoot button, #dlgFoot button, .modalFoot button')]
+          .find((b) => /Next question|Finish|Continue/i.test(b.textContent));
+        if (next) next.click();
+      };
+      for (let guard = 0; guard < 8 && !trapOn(); guard++) {
+        const lone = document.getElementById('pairLone');
+        if (lone) {
+          const pp = B.pairsFor ? B.pairsFor(c0) : null;
+          if (pp) {
+            lone.value = String(pp.lone);
+            lone.dispatchEvent(new Event('input', { bubbles: true }));
+            const bond = document.getElementById('pairBond');
+            if (bond) {
+              bond.value = String(pp.bond);
+              bond.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            const go = document.getElementById('pairGo');
+            if (go) go.click();
+            await sleep(460);
+          }
+          advance();
+          await sleep(460);
+          continue;
+        }
         const first = document.querySelector('#dlgOpts .opt');
         if (!first) break;
         first.click();
         await sleep(360);
-        const next = [...document.querySelectorAll('#dlgFoot button, .modalFoot button')]
-          .find((b) => /Next question|Finish|Continue/i.test(b.textContent));
-        if (next) { next.click(); await sleep(460); }
+        advance();
+        await sleep(460);
       }
       const trapBtn = [...document.querySelectorAll('#dlgOpts .opt')]
         .find((b) => b.textContent.includes(c0.trap.en.slice(0, 22)));

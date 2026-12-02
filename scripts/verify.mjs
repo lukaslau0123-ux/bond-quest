@@ -1193,8 +1193,12 @@ test('迷思有名有姓、至少三個、中英都有，診所由資料驅動',
   must(!/filter\(function \(c\) \{ return misKey\(c\.id/.test(cat), '迷思清單只列已觸發嘅項目');
   /* Recorded only when the trap option is actually chosen. Recording the hit on
      any wrong answer would turn ordinary slips into named misconceptions. */
-  must(/if \(v === -1 && c\.trap\) misAdd\(c, dlg\.step \+ 1\);/.test(gj), '答錯一般選項都被記成迷思');
-  must(/if \(trap\) misAdd\(c, dlg\.step \+ 1\);/.test(gj), '電子對步驟命中 counting trap 時冇記錄迷思');
+  /* Keyed on c.trap.step, not dlg.step + 1. The chain opens with the counting
+     step now, so dlg.step + 1 pointed at the bond step while misCatalogue()
+     looked the same misconception up under its own step: the hit was written
+     under a key nothing ever read back and the clinic stayed empty. */
+  must(/if \(v === -1 && c\.trap\) misAdd\(c, c\.trap\.step\);/.test(gj), '答錯一般選項都被記成迷思');
+  must(/if \(trap\) misAdd\(c, c\.trap\.step\);/.test(gj), '電子對步驟命中 counting trap 時冇記錄迷思');
   const ok = gj.slice(gj.indexOf('if (ok) {', gj.indexOf('function pickOption(')), gj.indexOf('} else {', gj.indexOf('function pickOption(')));
   must(!/misAdd\(/.test(ok), '答對都記錄迷思');
 });
@@ -1575,6 +1579,260 @@ test('手機版 HUD 各有各嘅位置，唔會互相蓋住', () => {
     must(new RegExp("'" + id + "'").test(probe), '探針冇量 #' + id + '，HUD 重疊會靜靜雞過關');
     must(new RegExp('id="' + id + '"').test(tpl), 'template.html 冇 #' + id + '，對應規則係死碼');
   });
+});
+
+/* ---- Played as a first-timer, three of these were dead ends ---- */
+test('攞唔到 pointer lock 嘅時候，第 2 步要改口講拖曳，唔可以繼續叫玩家郁滑鼠', () => {
+  const wj = readFileSync(path.join(ROOT, '_src', 'world.js'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  /* The tester's browser refused pointer lock. The banner still said "CLICK
+     ONCE, THEN MOVE THE MOUSE", the mouse moved nothing, and nothing on screen
+     said that dragging works - ten minutes on the same screen. The world layer
+     now reports what was actually granted, and the banner picks its copy from
+     that. */
+  must(/let lockState = 'unknown';/.test(wj), 'world.js 冇記錄 pointer lock 實際有冇成功');
+  must(/document\.addEventListener\('pointerlockerror'/.test(wj),
+    '冇監聽 pointerlockerror，被拒絕嘅時候個遊戲完全唔知');
+  must(/function setLockState\(next\)/.test(wj), '冇 setLockState()，拒絕之後冇人通知 game.js');
+  must(/setLockState\(on \? 'locked' : 'dragging'\)/.test(wj),
+    'pointerlockchange 冇更新 lockState，放開滑鼠之後文案唔會跟住變');
+  must(/if \(!cv\.requestPointerLock\) \{ setLockState\('dragging'\); return; \}/.test(wj),
+    '瀏覽器根本冇 requestPointerLock 時，仍然當佢有得鎖');
+  must(/result\.catch\(\(\) => \{ setLockState\('dragging'\)/.test(wj),
+    'promise 被拒絕時冇切去拖曳模式');
+  must(/onLockState, getLockState,/.test(wj), 'WORLD 冇匯出 onLockState/getLockState');
+  must(/let tutDragLook = false;/.test(gj), 'game.js 冇 tutDragLook 狀態');
+  must(/PRESS AND DRAG TO LOOK AROUND/.test(gj), '第 2 步冇「按住拖曳」版本嘅標題');
+  must(/This browser will not capture the mouse, so press and hold/.test(gj),
+    '第 2 步冇解釋點解要用拖曳');
+  must(/WORLD\.onLockState\(function \(s\)/.test(gj), 'boot() 冇訂閱 lockState，文案唔會自動改');
+  must(/if \(tutStep === 2\) tutShow\(2\);/.test(gj), '收到 lockState 之後冇重畫第 2 步');
+  /* The degrees turned must still be reported on this route, or the player has
+     no evidence that dragging is registered at all. */
+  must(/tutLive\(Math\.round\(Math\.min\(360, tutLook \* 180 \/ Math\.PI\)\)/.test(gj),
+    '第 2 步冇顯示已轉嘅角度');
+});
+
+test('Cl⁻ 嘅電子核算要加得埋數，唔可以寫「8 粒留喺 Cl」再「8 + 0 = 7」', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  /* Reported straight off the screen: "Account for the 7 outer electrons of Cl:
+     8 stay on Cl as 4 lone pairs … 8 + 0 = 7". A chloride ion really holds 8,
+     because it gained the electron the metal gave away, so the sentence was
+     both self-contradictory and wrong - and it was printed twice, once in the
+     counting step and once in the recap. */
+  must(/const gained = outer !== null && p\.bond === 0 && p\.lone \* 2 > outer \? p\.lone \* 2 - outer : 0;/.test(gj),
+    'pairsExplanation() 冇計「離子由金屬得到幾粒電子」');
+  must(/started with ' \+ outer \+ ' outer electron/.test(gj),
+    '英文版仍然由中性原子嘅外層電子數講起');
+  must(/and gained ' \+ gained \+ ' from the metal/.test(gj),
+    '英文版冇講離子得到幾粒電子');
+  must(/' \+ \(p\.lone \* 2\) \+ ' \+ 0 = ' \+ \(p\.lone \* 2\)/.test(gj),
+    '英文版算式仍然以中性原子數目結尾，加唔埋數');
+  must(/原本只有 ' \+ outer \+ ' 粒外層電子/.test(gj), '中文版仍然由中性原子嘅外層電子數講起');
+  must(/從金屬得到 ' \+ gained \+ ' 粒/.test(gj), '中文版冇講離子得到幾粒電子');
+  /* The ion branch must not end on the atom's original count: that is exactly
+     the "8 + 0 = 7" that was on screen. The neutral branch still legitimately
+     ends on `outer`, because there the sum really is the atom's own count. */
+  const enStart = gj.indexOf("gained > 0\n        ? name + ' started with '");
+  const enIon = gj.slice(enStart, gj.indexOf(": outer !== null", enStart));
+  must(enIon.length > 200, '搵唔到英文離子分支');
+  must(enIon.indexOf("= ' + outer") < 0, '英文離子分支仍然以中性原子數目收尾（加唔埋數）');
+  const zhStart = gj.indexOf("? name + ' 原本只有 '");
+  const zhIon = gj.slice(zhStart, gj.indexOf(": outer !== null", zhStart));
+  must(zhIon.length > 150, '搵唔到中文離子分支');
+  must(zhIon.indexOf("= ' + outer") < 0, '中文離子分支仍然以中性原子數目收尾（加唔埋數）');
+  /* The recap line must use the same ion-aware numbers, not a second copy of
+     the arithmetic that can drift. */
+  must(/function pairsShort\(c\)/.test(gj), '冇 pairsShort()，總結會用另一套數');
+  must(/const gained = outer !== null && p\.bond === 0 && p\.lone \* 2 > outer \? p\.lone \* 2 - outer : 0;[\s\S]{0,400}function pairsShort/.test(gj) ||
+    /function pairsShort\(c\) \{[\s\S]{0,400}const gained = outer !== null/.test(gj),
+    'pairsShort() 冇重用 gained 計法，總結同算式會講兩個版本');
+  /* Data check: every ion in the deck really does end up holding 8 (or 4 for
+     the nitride-like N³⁻ in Mg₃N₂ it is 8 too), so the sentence can be tested
+     rather than eyeballed. */
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const OUTER = { H: 1, B: 3, C: 4, N: 5, O: 6, F: 7, Si: 4, P: 5, S: 6, Cl: 7, Br: 7, I: 7, Mg: 2, Na: 1, Ca: 2, Al: 3, Li: 1, K: 1, Be: 2 };
+  const ionRecs = dj.split(/\n\s*\{ id:'/).slice(1);
+  let ionsChecked = 0;
+  for (const rec of ionRecs) {
+    const m = /ions:\[\[('?)([A-Za-z]+)\1,[^\]]*\]/.exec(rec);
+    if (!m) continue;
+    const body = rec.slice(rec.indexOf('ions:['));
+    const pairs = /pairs:\{sym:'([A-Za-z]+)',\s*lone:(\d+),\s*bond:(\d+)\}/.exec(rec);
+    const ions = [];
+    const re = /\['([A-Za-z]+)',\s*(-?\d+)\]/g;
+    let g;
+    while ((g = re.exec(body))) ions.push({ sym: g[1], ch: Number(g[2]) });
+    const neg = ions.find(x => x.ch < 0);
+    if (!neg || !OUTER[neg.sym]) continue;
+    if (pairs) continue;                     /* an explicit pairs:{} block wins */
+    const lone = Math.floor((OUTER[neg.sym] + Math.abs(neg.ch)) / 2);
+    const id = (/^\s*([a-z0-9]+)'/.exec(rec) || [])[1];
+    must(lone * 2 === 8 || lone * 2 === 2 || lone * 2 === 6,
+      '離子 ' + id + '（' + neg.sym + '）得到電子之後周圍有 ' + (lone * 2) + ' 粒，算式會講錯');
+    ionsChecked++;
+  }
+  must(ionsChecked >= 20, '只檢查到 ' + ionsChecked + ' 個離子，資料解析可能壞了');
+});
+
+test('第一個化合物唔可以要走成半分鐘先去到', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  /* Tester walked at 2.2 m/s and measured 38 m and 61 m to the first two
+     stops: 17 to 28 seconds of holding W before any chemistry, and that is
+     before getting lost. The lesson ends near the spawn, so the first stop has
+     to be close enough to see. */
+  const m = /\{ id:'n1',[^}]*x:\s*(-?[\d.]+),\s*z:\s*(-?[\d.]+)/.exec(dj);
+  must(m !== null, '搵唔到主線第一站 n1');
+  const x = Number(m[1]), z = Number(m[2]);
+  const d = Math.hypot(x, z);
+  must(d <= 20, '第一站離出生點 ' + d.toFixed(1) + ' m，以 2.2 m/s 行要 ' + (d / 2.2).toFixed(0) + ' 秒');
+  must(d >= 8, '第一站只有 ' + d.toFixed(1) + ' m，太近就冇「行過去」嘅感覺');
+  /* The tutorial's own bar is calibrated to 26 m; a stop inside that range is
+     what makes the bar reachable in the few seconds it promises. */
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/tutProgress\(1 - d \/ 26\)/.test(gj), '教學第 3 步嘅進度條唔再以 26 m 為滿');
+  must(d < 26, '第一站 ' + d.toFixed(1) + ' m 已經超出教學進度條嘅 26 m 範圍');
+});
+
+test('迷思選項要寫成完整句子，同普通選項睇得出分別', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  /* Reported from the screen: A Metallic bond / B Covalent — NaCl is made of
+     small molecules / C Covalent bond / D Ionic bond. B and C both open with
+     "Covalent", so a beginner reads them as the same answer said twice. The
+     trap option is now a full sentence and carries a dashed frame and a label,
+     so it reads as a claim to judge rather than a second definition. */
+  const traps = [];
+  const recs = dj.split(/\n\s*\{ id:'/).slice(1);
+  for (const rec of recs) {
+    const i = rec.indexOf('trap:{');
+    if (i < 0) continue;
+    /* The trap also carries name:{en,zh}, and that block comes FIRST - so it
+       has to be removed before the claim's own strings are read, otherwise this
+       test compares the misconception's name against the option it appears as
+       and always passes. */
+    const seg = rec.slice(i, i + 900).replace(/name:\{[^}]*\}/, '');
+    const en = /en:'((?:[^'\\]|\\.)*)'/.exec(seg);
+    const zh = /zh:'((?:[^'\\]|\\.)*)'/.exec(seg);
+    traps.push({ id: (/^\s*([a-z0-9]+)'/.exec(rec) || [])[1], en: en ? en[1] : '', zh: zh ? zh[1] : '' });
+  }
+  must(traps.length >= 3, '只搵到 ' + traps.length + ' 個迷思選項');
+  for (const t of traps) {
+    /* A bare label ("Covalent — …") is the shape that collided with the real
+       option. A full sentence names its subject and carries a reason. */
+    const label = /^(Covalent|Ionic|Metallic)\s*[—–-]/.exec(t.en);
+    must(label === null,
+      t.id + ' 嘅迷思選項仍然以「' + (label ? label[1] : '') + ' —」開頭，會同普通選項撞');
+    must(/\b(is|are|has|have|cannot|because|conducts|held)\b/.test(t.en),
+      t.id + ' 嘅迷思選項唔係完整句子：' + t.en);
+    must(/because|so |which is why/.test(t.en), t.id + ' 嘅迷思選項冇講原因，玩家睇唔出係一個「講法」');
+    must(t.zh.length > 8, t.id + ' 嘅中文迷思選項太短');
+  }
+  /* And the option itself must look different, not merely be worded better. */
+  must(/\(o\.trap \? ' optTrap' : ''\)/.test(gj), '選項渲染冇為迷思加 class');
+  must(/class="optBadge"/.test(gj), '迷思選項冇標籤');
+  must(/\.optTrap\{border-style:dashed/.test(css), '迷思選項冇視覺分隔（虛線框）');
+  must(/\.optBadge\{/.test(css), '迷思選項標籤冇樣式');
+  must(/\.optTrap \.optText\{font-style:italic\}/.test(css), '迷思選項文字冇同普通選項分開');
+});
+
+test('完成一個化合物之後，總結要收到每步一句，詳細解釋另開一層', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  /* Reported: the PERFECT BOND screen carried the story, four paragraphs of
+     WHAT YOU LEARNED and the poster reminder at once. At a six to ten minute
+     pace that is a wall, not a reward. */
+  must(/function firstSentence\(/.test(gj), '冇 firstSentence()，每步仍然印完整段');
+  must(/function recapOneLine\(c, step\)/.test(gj), '冇 recapOneLine()');
+  must(/recapOneLine\(c, 1\)/.test(gj) && /recapOneLine\(c, 2\)/.test(gj) && /recapOneLine\(c, 3\)/.test(gj),
+    '總結三步冇改用每步一句');
+  must(/'<details class="recapMore"><summary>'/.test(gj), '詳細解釋冇收埋喺另一層');
+  must(/class="recapDetailStep"/.test(gj), '詳細層冇分段');
+  must(/4 · Electron accounting/.test(gj), '詳細層冇電子核算（原始算式要靠這層保留）');
+  must(/textOf\(pairsExplanation\(c\)\)/.test(gj), '詳細層冇印完整算式，刪走之後就冇得睇');
+  must(!/'<p>' \+ textOf\(explain\(c, 1\)\) \+ '<\/p>'/.test(gj), '總結仍然直接印第一步全文');
+  must(/One line per step/.test(gj), '標頭仍然寫成四段解釋');
+  must(/\.recapMore>summary\{[^}]*min-height:44px/.test(css), '詳細層嘅開關唔夠 44px 高');
+  must(/\.recapDetailStep>p\{[^}]*font-size:18\.16px/.test(css), '詳細層字級低過全站下限');
+});
+
+test('完成卡要有「下一個化合物」直接帶去下一站，唔好要玩家自己再按', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  /* The recap ended at "Back to world": the player then had to find the quest
+     panel and press "Take me there" to continue a lesson they had just proved
+     they understood. */
+  must(/function nextStopActions\(container, close\)/.test(gj), '冇 nextStopActions()');
+  must(/next\.id = 'recapNextBtn';/.test(gj), '完成卡嘅前進掣冇 id，測試同 QA 都捉唔到');
+  must(/Go to the next compound →/.test(gj), '完成卡冇「去下一個化合物」');
+  must(/close\(true\); openNextLab\(\);/.test(gj), '前進掣冇真正載入下一站');
+  must(/if \(guided\) labCompletionActions\(\$\('dialogActions'\), closeDialog\);\s*\n\s*else nextStopActions\(\$\('dialogActions'\), closeDialog\);/.test(gj),
+    '對話完成卡只喺 guided 模式先有前進掣');
+  must(/if \(guided\) labCompletionActions\(\$\('dcActions'\), closeDC\);\s*\n\s*else nextStopActions\(\$\('dcActions'\), closeDC\);/.test(gj),
+    '點叉圖完成卡只喺 guided 模式先有前進掣');
+  /* A button in the scroll area is not a route. Measured at 1440x900, the recap
+     body pushed the next-compound button to y=1147, below a 900 px viewport. */
+  must(/<div id="dcActions" class="labChoices"><\/div>/.test(tpl), '點叉圖 footer 冇 dcActions 容器');
+  must(/id="dialogActions" class="labChoices"><\/div>/.test(tpl), '對話 footer 冇 dialogActions 容器');
+  /* Measured at 1440x900 before the move: the recap body pushed the button to
+     y=1147 on a 900 px viewport, and at 360x640 the dot-and-cross next button
+     sat at y=545 inside a scroll area that ends at y=470. A reward card whose
+     next step is below the fold is still a hidden step. */
+  const footAt = tpl.indexOf('<div class="footGo">', tpl.indexOf('id="dialogModal"'));
+  const actAt = tpl.indexOf('id="dialogActions"');
+  must(footAt > 0 && actAt > footAt, '對話前進掣唔喺 footer，會隨總結內容捲走');
+  const dcFoot = tpl.indexOf('<div class="footGo">', tpl.indexOf('id="dotcrossModal"'));
+  const dcAct = tpl.indexOf('id="dcActions"');
+  must(dcFoot > 0 && dcAct > dcFoot, '點叉圖前進掣唔喺 footer，會隨圖捲走');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  must(/#dotcrossModal .modalFoot button\{width:100%;font-size:17px;padding:8px 4px;\s*\n\s*white-space:normal;overflow-wrap:anywhere\}/.test(css),
+    '點叉圖手機 footer 仍然用 nowrap，「Back to world」同「Go to the next compound」會被切');
+  must(/bi\('Next compound →', '下一個化合物 →'\)/.test(gj), 'labCompletionActions() 仍然係英文硬編碼');
+});
+
+test('「帶我去」探針要等教學 banner 真係出咗先判斷，唔可以自己太早讀', () => {
+  const probe = readFileSync(path.join(ROOT, 'scripts', 'probe-objective-go.mjs'), 'utf8');
+  /* The probe reported "the button is live during training step 1" while a
+     real player sees it disabled with "Finish this training step first". It
+     slept a flat 2.2 s and then read `disabled`; headless Chrome paints the
+     loop at a few frames per second, so the banner had not appeared, tutStep
+     was still 0, and the button was legitimately enabled. The fix belongs in
+     the probe - the game logic was right. */
+  must(/const bannerUp = \(\) =>/.test(probe), '探針冇 bannerUp()，仍然靠固定 sleep');
+  must(/bh\.classList\.contains\('show'\)/.test(probe), '探針冇等 banner 真正顯示');
+  must(/window\.__bq\.tut\.step\(\)/.test(probe), '探針冇讀 tutStep');
+  must(/for \(let i = 0; i < 150 && !bannerUp\(\); i\+\+\) await sleep\(100\);/.test(probe),
+    '探針冇輪詢等 banner 出現');
+  must(/out\.checks\.bannerUp = bannerUp\(\);/.test(probe), '探針冇記錄 banner 狀態，報告冇法判斷');
+  must(/no training banner was on screen when this run started; the disabled check was skipped rather than guessed/.test(probe),
+    '冇 banner 嘅時候探針仍然會亂報，唔會講明跳過');
+  must(/const why = \(go\.getAttribute\('title'\) \|\| ''\)\.trim\(\);/.test(probe),
+    '探針冇讀 dead button 嘅原因，disabled 但冇理由一樣係壞體驗');
+  /* And the game logic must be untouched: the guard is still one line. */
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/if \(tutStep >= 1 && tutStep <= 5\) return bi\('Finish this training step first'/.test(gj),
+    '為咗修探針而改咗遊戲邏輯；本來嘅判斷係對嘅');
+});
+
+test('手機任務卡嘅「帶我去」一定要留在可視範圍內，唔可以要玩家捲落去搵', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  /* Measured on 360x640 after the first stop moved closer: the objective card's
+     own description is long enough that "Take me there" rendered at y=712 inside
+     a panel whose visible band ends at y=440. The one control that ends the
+     walking was the one thing you had to scroll to reach - and the probe did not
+     notice, because it compared against the viewport instead of the panel. */
+  must(/id="questPanel"/.test(tpl), 'template 冇 #questPanel');
+  must(/id="qpGoBtn"/.test(tpl), 'template 冇 #qpGoBtn');
+  const band = css.slice(css.indexOf('Measured on 360x640: the objective card'));
+  must(/#questPanel \.qpGo\{position:sticky;bottom:2px/.test(band),
+    '「帶我去」冇釘在任務卡底部，360 寬下會跌出可視範圍');
+  /* And the probe has to judge against the panel band, not the whole viewport,
+     or this regression walks straight through it again. */
+  const probe = readFileSync(path.join(ROOT, 'scripts', 'probe-objective-go.mjs'), 'utf8');
+  must(/const band = go\.closest\('#questPanel'\);/.test(probe), '探針冇用任務卡本身做比較範圍');
+  must(/out\.checks\.panelBand = \{/.test(probe), '探針冇記錄任務卡可見範圍，報告睇唔出係 panel 定 viewport 出問題');
 });
 
 const failed = results.filter((r) => !r.ok);for (const r of results) {

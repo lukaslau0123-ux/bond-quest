@@ -31,7 +31,24 @@
     const start = $('startBtn');
     if (!start) return { err: 'no start button' };
     start.click();
-    await sleep(2200);
+    /* This probe used to sleep a flat 2.2 s and then read `disabled`. On a slow
+       machine - and headless Chrome runs the whole loop at a few frames per
+       second - the training banner had not painted yet at that moment, so
+       tutStep was still 0, goBlockedReason() correctly returned '' and the
+       button was legitimately enabled. The probe then reported a real-looking
+       bug ("the button is live during training step 1") that was only its own
+       impatience. A first-time player sees the banner disabled, as intended.
+       Wait for the banner to actually be on screen and for tutStep to be a
+       training step before judging the button. */
+    const bannerUp = () => {
+      const bh = $('bigHint');
+      if (!bh || !bh.classList.contains('show')) return false;
+      const st = window.__bq.tut.step();
+      return st >= 1 && st < 6;
+    };
+    for (let i = 0; i < 150 && !bannerUp(); i++) await sleep(100);
+    await sleep(350);
+    out.checks.bannerUp = bannerUp();
 
     const go = $('qpGoBtn');
     if (!go) { bad('no "Take me there" button in the objective card'); return out; }
@@ -39,7 +56,16 @@
     /* ---- 1. off while the lesson is teaching the body ---- */
     const step = B.tut.step();
     out.checks.tutorialStep = step;
-    if (step >= 1 && step < 6 && !go.disabled) bad('the button is live during training step ' + step + ', so the walking lesson can be skipped');
+    if (step >= 1 && step < 6) {
+      if (!go.disabled) bad('the button is live during training step ' + step + ', so the walking lesson can be skipped');
+      /* The card must also say WHY it is off; a dead button with no reason
+         reads as a bug to a player too, not just to this probe. */
+      const why = (go.getAttribute('title') || '').trim();
+      out.checks.blockedReason = why;
+      if (!why) bad('the button is off during training but the card gives no reason');
+    } else {
+      out.checks.tutorialStepNote = 'no training banner was on screen when this run started; the disabled check was skipped rather than guessed';
+    }
 
     if (B.tut.step() >= 1 && B.tut.step() < 6) { B.tut.skip(true); await sleep(900); }
     await sleep(600);
@@ -57,7 +83,18 @@
     if (r.height < 38) bad('the button is ' + Math.round(r.height) + 'px tall, under a thumb target');
     if (r.width < 120) bad('the button is only ' + Math.round(r.width) + 'px wide');
     if (r.right > innerWidth + 1 || r.left < -1) bad('the button is outside the viewport horizontally');
-    if (r.bottom > innerHeight) bad('the button is below the fold on first sight');
+    /* On a phone the card scrolls inside its own band; the button is sticky so
+       it must sit inside that band, not below the fold of the whole page. */
+    const band = go.closest('#questPanel');
+    if (band) {
+      const br = band.getBoundingClientRect();
+      out.checks.panelBand = { top: Math.round(br.top), bottom: Math.round(br.bottom) };
+      if (r.bottom > Math.min(br.bottom, innerHeight) + 1) {
+        bad('the button sits at y=' + Math.round(r.bottom) + ', below the panel\'s visible band (' + Math.round(br.bottom) + ')');
+      }
+    } else if (r.bottom > innerHeight) {
+      bad('the button is below the fold on first sight');
+    }
 
     /* ---- 2. it actually carries the player to the objective ---- */
     const before = distNow();

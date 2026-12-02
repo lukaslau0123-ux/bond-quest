@@ -242,6 +242,15 @@ body{-webkit-user-select:none;user-select:none}
 .opt.correct{background:rgba(80,220,160,.18);border-color:#4fd6a4;color:#c9ffe8}
 .opt.wrong{background:rgba(240,90,90,.16);border-color:#e05a5a;color:#ffd0d0}
 .opt.dim{opacity:.45}
+/* The misconception distractor used to look exactly like the three textbook
+   options, so a player reading "Covalent — NaCl is made of small molecules"
+   could not tell it apart from "Covalent bond" and read it as a duplicate.
+   It now carries a dashed frame and a label, and its claim is written as a
+   full sentence, so the two are visually and grammatically distinct. */
+.optTrap{border-style:dashed;border-color:rgba(255,180,120,.42);background:rgba(255,170,110,.07)}
+.optTrap:hover{background:rgba(255,170,110,.14);border-color:rgba(255,190,140,.7)}
+.optBadge{display:block;font-size:17.2px;letter-spacing:.04em;text-transform:uppercase;color:#ffc98a;margin-bottom:3px}
+.optTrap .optText{font-style:italic}
 .opt .optZh{display:block;font-size:17.86px;margin-top:3px;color:#87a79b}
 .fb{margin-top:14px;border-radius:12px;padding:14px 16px;font-size:18.28px;line-height:1.65;display:none}
 .fb.show{display:block;animation:cardIn .18s}
@@ -495,6 +504,29 @@ body{-webkit-user-select:none;user-select:none}
 .recapHandoff>span{font-size:18.4px;line-height:1.6;color:#c8ddd3}
 .recapHandoff>.recapNext{display:block;margin-top:2px;padding-top:7px;border-top:1px dashed rgba(255,216,106,.35);font-size:18.16px;color:#9fe8c6}
 .recapProgress{text-align:center;color:#8fb2a6;font-size:18.16px;margin-top:10px}
+/* A tester finishing one compound got story + four explanation paragraphs +
+   poster hand-off + post reminder on one card - too much to read at the end of
+   a six-minute lesson. The visible recap is now one line per step; the full
+   arithmetic lives here, one tap away, so nothing was lost for the student who
+   does want to copy it onto a poster. */
+.recapMode #dialogActions{display:flex;gap:8px;flex:0 0 auto;margin:0}
+.recapMode #dialogActions .labChoices{margin:0}
+.recapMode .footGo #dialogActions>.labChoices,.recapMode .footGo #dialogActions{margin-top:0}
+#dcActions{margin:0;display:flex;gap:8px}
+#dcActions:empty{display:none}
+#dcActions .labChoices{margin:0}
+#dialogActions .labChoices{margin:0}
+
+#dcActions .labChoices{margin:0}
+.recapMore{margin:10px 0 0;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.03)}
+.recapMore>summary{cursor:pointer;padding:11px 14px;font-size:18.16px;font-weight:700;color:#9ff0cb;list-style:none;display:flex;align-items:center;gap:9px;min-height:44px}
+.recapMore>summary::-webkit-details-marker{display:none}
+.recapMore>summary::before{content:'▸';color:#6fb8a0;font-size:19px;transition:transform .16s}
+.recapMore[open]>summary::before{transform:rotate(90deg)}
+.recapMore>summary:hover{color:#c9ffe8}
+.recapDetailStep{padding:9px 14px 12px;border-top:1px solid rgba(255,255,255,.08)}
+.recapDetailStep>b{display:block;font-size:18.16px;color:#dff6ec;margin-bottom:4px}
+.recapDetailStep>p{margin:0;font-size:18.16px;line-height:1.62;color:#b3cfc4}
 @keyframes recapStepIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.recapStep{animation:none}}
 /* A quiet action prompt, not another blocking tutorial window. */
@@ -2549,8 +2581,15 @@ body.is-touch .kbdHint{display:none}
     gap:6px;padding-top:9px}
   #dotcrossModal .footHelpGroup{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:6px}
   #dotcrossModal .footGo{display:grid;grid-template-columns:1fr 2fr;gap:6px}
+  /* The primary label changes to "Back to world" once the board is solved, and
+     the next-compound button joins the same row. Both are longer than "Check",
+     so at 360 px the row has to wrap honestly rather than clip the outcome the
+     player just earned. */
   #dotcrossModal .modalFoot button{width:100%;font-size:17px;padding:8px 4px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    white-space:normal;overflow-wrap:anywhere}
+  #dotcrossModal .footGo{grid-template-columns:1fr 1fr}
+  #dcActions{grid-column:1 / -1}
+  #dcActions .primary{font-size:17.72px}
   #dotcrossModal .modalFoot .primary{font-size:17.72px;padding:9px 6px}
   /* The three-step list is prose; the "next step" line above the buttons already
      says what to do now, and on a phone this block was costing the totals row.
@@ -2837,6 +2876,11 @@ body.is-touch .kbdHint{display:none}
   /* A thumb target, and short enough that the time budget cannot push the next
      instruction out of the panel's scroll window. */
   .qpGo{min-height:42px;font-size:17.72px;padding:9px 10px}
+  /* Measured on 360x640: the objective card's own description is long enough
+     that "Take me there" sat at y=712 inside a panel whose visible band ends at
+     y=440 - the one control that ends the walking was the one thing you had to
+     scroll to find. It now pins to the bottom of the panel instead. */
+  #questPanel .qpGo{position:sticky;bottom:2px;z-index:2;box-shadow:0 -8px 14px rgba(6,16,20,.72)}
   .qpEta{font-size:17.2px}
   /* Centered on the viewport, this pill landed on the ultimate meter: the meter
      column owns the right 160 px, so the hint stops short of the meter column

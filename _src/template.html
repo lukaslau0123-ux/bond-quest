@@ -383,6 +383,10 @@
       <div class="footGo">
         <button class="ghost footExit" id="dcCloseBtn">Leave</button>
         <button class="primary footPrimary" id="dcCheckBtn">Check</button>
+        <!-- The way onward lives in the footer, not in the scroll area. Appended
+             to the board it landed at y=1147 on a 900 px viewport: a reward card
+             whose next step you had to scroll to find is still a hidden step. -->
+        <div id="dcActions" class="labChoices"></div>
       </div>
     </div>
   </div>

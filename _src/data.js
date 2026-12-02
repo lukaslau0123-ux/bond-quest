@@ -49,7 +49,7 @@ const COMPOUNDS = [
   { id:'nacl', f:'NaCl', zh:'氯化鈉', comp:1, ebeh:1, bond:1, struct:'lattice', tier:1,
     ions:[['Na',1],['Cl',-1]],
     trap:{ step:3, name:{ en:'The formula looks like a molecule', zh:'化學式好似一個分子' },
-      en:'Covalent — NaCl is made of small molecules.', zh:'共價鍵 — NaCl 由細小分子組成。',
+      en:'NaCl is covalent because it is built from small molecules.', zh:'NaCl 係共價鍵，因為佢由細小分子組成。',
       why:{ en:'NaCl is not molecular — it is a giant ionic lattice of Na⁺ and Cl⁻ ions. The formula only shows the ratio 1:1, not a molecule.',
             zh:'NaCl 唔係分子，而係 Na⁺ 同 Cl⁻ 組成嘅巨型離子晶格。化學式只表示 1:1 比例，唔係一個分子。' } } },
 
@@ -63,7 +63,7 @@ const COMPOUNDS = [
        was never tested against a wrong idea. Every other required NPC already
        carried one; this one did not. */
     trap:{ step:3, name:{ en:'Identical atoms must transfer electrons', zh:'同款原子一定要轉移電子' },
-      en:'Ionic — each H atom transfers its electron so both get a full shell.', zh:'離子鍵 — 每粒 H 原子轉移電子，令兩粒都填滿殼層。',
+      en:'H₂ is ionic because each H atom transfers its electron, so both get a full shell.', zh:'離子鍵 — 每粒 H 原子轉移電子，令兩粒都填滿殼層。',
       why:{ en:'Two H atoms attract electrons equally, so neither can pull an electron off the other — there is no transfer and no ion forms. Each atom needs one more electron, so the pair is shared and both count the same two electrons. That is one covalent single bond.',
             zh:'兩粒 H 原子對電子嘅吸引力一樣，冇一粒可以搶走對方嘅電子 — 所以冇轉移、亦冇離子形成。兩粒都只差一粒電子，於是共用一對，兩邊都同樣計到這兩粒電子。這就是一條共價單鍵。' } } },
 
@@ -72,13 +72,13 @@ const COMPOUNDS = [
        only metal in the required chain, so it is where "a bond needs two
        different elements" has to be confronted. */
     trap:{ step:1, name:{ en:'A bond needs two different atoms', zh:'成鍵要兩粒不同原子' },
-      en:'Iron is a single element, so it cannot bond — a bond needs two different atoms.', zh:'鐵是單一元素，所以唔會成鍵 — 鍵要兩粒不同原子先成。',
+      en:'Iron cannot form a bond because a bond needs two different atoms.', zh:'鐵是單一元素，所以唔會成鍵 — 鍵要兩粒不同原子先成。',
       why:{ en:'Fe is one element, and it still bonds. Every iron atom releases its outer electrons into a shared sea that all the positive ions attract — a metallic bond needs only ONE kind of atom. Requiring two different atoms is the ionic picture, not the metallic one.',
             zh:'Fe 係單一元素，但一樣會成鍵。每粒鐵原子放出最外層電子形成共用電子海，所有正離子都被這片電子海吸引 — 金屬鍵只需要一種原子。要求兩種不同原子係離子鍵的想法，唔係金屬鍵。' } } },
 
   { id:'o2', f:'O₂', zh:'氧氣', comp:2, ebeh:2, bond:2, pairs:{sym:'O', lone:2, bond:2}, tier:2,
     trap:{ step:3, name:{ en:'A double bond is two single bonds', zh:'雙鍵等於兩條單鍵' },
-      en:'Covalent — but as two separate single bonds.', zh:'共價鍵 — 但係兩條分開嘅單鍵。',
+      en:'O₂ is covalent but the bond is two separate single bonds, because a double bond is simply two single bonds side by side.', zh:'共價鍵 — 但係兩條分開嘅單鍵。',
       why:{ en:'O=O is ONE double bond — a single region of shared electron density. A double bond is shorter and stronger than a single bond, not two weak bonds.',
             zh:'O=O 係一條雙鍵，即一處共用電子密度。雙鍵比單鍵更短更強，唔係兩條弱單鍵。' } } },
 
@@ -99,20 +99,20 @@ const COMPOUNDS = [
        counting step had no distractor anywhere in the game, so the "count the
        bonded pairs twice" slip was never named. */
     trap:{ step:4, lone:2, bond:4, name:{ en:'Every bond is counted twice around the atom', zh:'每條鍵在原子周圍計兩次' },
-      en:'2 lone pairs and 4 bond pairs — four shared pairs go around O.', zh:'2 對孤對、4 對鍵對 — O 周圍有 4 對共用電子。',
+      en:'Water has 2 lone pairs and 4 bond pairs because four shared pairs go around the O.', zh:'2 對孤對、4 對鍵對 — O 周圍有 4 對共用電子。',
       why:{ en:'A bond pair is shared, so it is counted ONCE around O even though there are two H atoms. H₂O has 2 single bonds, which is 2 bond pairs, plus 2 lone pairs on O. Around O: 2×2 + 2×2 = 8 electrons — a full octet.',
             zh:'鍵對是共用的，所以即使有兩粒 H，O 周圍每對鍵對只計一次。H₂O 有 2 條單鍵，即 2 對鍵對，加上 O 上 2 對孤對。O 周圍：2×2 + 2×2 = 8 粒電子 — 完整八隅體。' } } },
 
   { id:'co2', f:'CO₂', zh:'二氧化碳', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'C', lone:0, bond:4}, tier:2,
     trap:{ step:2, name:{ en:'Shared electrons are delocalised', zh:'共用電子就係離域電子' },
-      en:'The electrons are delocalised, which is why CO₂ conducts.', zh:'電子離域，所以 CO₂ 導電。',
+      en:'CO₂ conducts because its electrons are delocalised.', zh:'電子離域，所以 CO₂ 導電。',
       why:{ en:'Shared electrons in a covalent bond are localised between the two atoms. CO₂ has no free electrons and no ions, so it does NOT conduct.',
             zh:'共價鍵嘅共用電子被局限喺兩粒原子之間。CO₂ 冇自由電子亦冇離子，所以唔導電。' } } },
 
   { id:'ch4', f:'CH₄', zh:'甲烷', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'C', lone:0, bond:4}, tier:2,
     /* Main-line node n8, the last chest before the crystal altar. */
     trap:{ step:2, name:{ en:'The atom that gains electrons becomes the negative ion', zh:'得電子的原子變負離子' },
-      en:'Each H gives its electron to C, so C gains four electrons and the atoms attract as ions.', zh:'每粒 H 把電子交給 C，所以 C 得到四粒電子，原子之間以離子方式吸引。',
+      en:'CH₄ is ionic because each H gives its electron to C, so C gains four electrons and the atoms attract as ions.', zh:'每粒 H 把電子交給 C，所以 C 得到四粒電子，原子之間以離子方式吸引。',
       why:{ en:'Carbon has 4 outer electrons and needs 4 more; each hydrogen has 1 and needs 1 more. Both are short of a full shell, so neither can afford to lose one — they SHARE four pairs instead. Four covalent single bonds, no ions.',
             zh:'碳有 4 粒最外層電子，差 4 粒才滿；每粒氫有 1 粒，差 1 粒才滿。兩邊都未夠，冇一邊可以失去電子 — 所以改為共用四對電子。係四條共價單鍵，冇離子。' } } },
 
@@ -123,13 +123,13 @@ const COMPOUNDS = [
        tempted to say "hydrogen is on the left, so it is the metal" and call the
        bond ionic — the same trap as NaCl, one node earlier. */
     trap:{ step:3, name:{ en:'The element on the left of the formula is the metal', zh:'寫在左邊的元素就係金屬' },
-      en:'Ionic — H is on the left like a metal, so it transfers its electron to Cl.', zh:'離子鍵 — H 寫在左邊好似金屬，所以把電子轉移給 Cl。',
+      en:'HCl is ionic because H is written on the left like a metal, so it transfers its electron to Cl.', zh:'離子鍵 — H 寫在左邊好似金屬，所以把電子轉移給 Cl。',
       why:{ en:'The order in the formula is only a convention, not a claim about ions. Cl pulls the shared pair harder, so the bond is polar, but the pair is still SHARED and no ion forms. If HCl were ionic it would conduct when molten or dissolved — its molecules stay intact as HCl(g) and only ionise in water.',
             zh:'化學式的書寫次序只是慣例，不代表離子。Cl 對共用電子對的吸引力較強，所以這條鍵有極性，但電子對仍然係共用，冇形成離子。如果 HCl 是離子化合物，熔化或溶於水時應能導電 — 而 HCl(g) 仍然是完整分子，只在水中才電離。' } } },
 
   { id:'cu', f:'Cu', zh:'銅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2,
     trap:{ step:2, name:{ en:'Metal electrons are transferred to another atom', zh:'金屬電子轉移去另一粒原子' },
-      en:'Electrons are transferred from Cu atoms to other atoms.', zh:'電子由 Cu 原子轉移去其他原子。',
+      en:'Copper conducts because electrons are transferred from Cu atoms to other atoms.', zh:'電子由 Cu 原子轉移去其他原子。',
       why:{ en:'In metallic bonding the valence electrons are delocalised into a "sea of electrons" that attracts the positive metal ions. They are NOT transferred to another atom.',
             zh:'金屬鍵入面，價電子會離域成「電子海」，吸引正金屬離子，而唔係轉移去另一粒原子。' } } },
 
@@ -139,13 +139,13 @@ const COMPOUNDS = [
 
   { id:'nh3', f:'NH₃', zh:'氨', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'N', lone:1, bond:3}, tier:3,
     trap:{ step:2, name:{ en:'A lone pair can be shared too', zh:'孤對都可以共用' },
-      en:'The lone pair on N is shared with the three H atoms.', zh:'N 上面嘅孤對電子同 3 個 H 共用。',
+      en:'NH₃ has no lone pair because the lone pair on N is shared with the three H atoms.', zh:'N 上面嘅孤對電子同 3 個 H 共用。',
       why:{ en:'A lone pair belongs to ONE atom only and is not shared. Only a bond pair is shared between two atoms. In NH₃, N has 3 bond pairs and 1 lone pair.',
             zh:'孤對電子只屬於一粒原子，唔會共用。只有鍵對先係兩粒原子共用。NH₃ 入面 N 有 3 對鍵對同 1 對孤對。' } } },
 
   { id:'bf3', f:'BF₃', zh:'三氟化硼', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'B', lone:0, bond:3}, tier:3,
     trap:{ step:3, name:{ en:'Every atom ends with a full octet', zh:'每粒原子最後都有完整八隅體' },
-      en:'B in BF₃ has a full octet and one lone pair.', zh:'BF₃ 入面 B 有完整八隅體同一對孤對電子。',
+      en:'BF₃ is stable because B in BF₃ has a full octet and one lone pair.', zh:'BF₃ 入面 B 有完整八隅體同一對孤對電子。',
       why:{ en:'Boron has only 3 valence electrons. In BF₃ it forms 3 bond pairs (6 electrons) and has NO lone pair — it is electron-deficient.',
             zh:'硼只有 3 粒價電子。BF₃ 入面 B 形成 3 對鍵對（6 粒電子），冇孤對電子，屬缺電子。' } } },
 
@@ -193,13 +193,13 @@ const COMPOUNDS = [
   { id:'ki', f:'KI', zh:'碘化鉀', comp:1, ebeh:1, bond:1, tier:2, ions:[['K',1],['I',-1]] },
   { id:'k2o', f:'K₂O', zh:'氧化鉀', comp:1, ebeh:1, bond:1, tier:2, ions:[['K',1],['O',-2]],
     trap:{ step:3, name:{ en:'Two elements in the formula means covalent', zh:'化學式有兩種元素就係共價' },
-      en:'Covalent — the formula contains only two different elements.', zh:'共價鍵 — 化學式只有兩種元素。',
+      en:'K₂O is covalent because its formula contains only two different elements.', zh:'共價鍵 — 化學式只有兩種元素。',
       why:{ en:'Counting how many kinds of element a formula contains cannot decide the bond type. K is a metal and O is a non-metal, so electrons are transferred to give K⁺ and O²⁻, and those ions attract throughout a giant lattice.',
             zh:'數化學式有幾種元素唔可以決定鍵型。K 係金屬、O 係非金屬，電子會轉移成 K⁺ 同 O²⁻，兩個離子喺巨型晶格入面互相靜電吸引。' } } },
   { id:'k2s', f:'K₂S', zh:'硫化鉀', comp:1, ebeh:1, bond:1, tier:3, ions:[['K',1],['S',-2]] },
   { id:'mg', f:'Mg', zh:'鎂', comp:3, ebeh:3, bond:3, struct:'metallic', tier:1,
     trap:{ step:2, name:{ en:'Delocalised electrons are shared with one neighbour', zh:'離域電子係同一個鄰居共用' },
-      en:'Each atom shares its outer electrons with one neighbour, like a covalent bond.', zh:'每粒原子同一個鄰居共用最外層電子，好似共價鍵。',
+      en:'Magnesium is held together covalently because each atom shares its outer electrons with one neighbour.', zh:'每粒原子同一個鄰居共用最外層電子，好似共價鍵。',
       why:{ en:'In a metal every atom releases its outer electrons into ONE shared sea. No pair belongs to two particular atoms, so nothing is "shared between two neighbours" — that picture describes a covalent bond.',
             zh:'金屬入面每粒原子都把最外層電子放入同一個電子海，冇一對電子專屬兩粒原子，所以唔係「同一個鄰居共用」— 嗰個講法係共價鍵。' } } },
   { id:'mgs', f:'MgS', zh:'硫化鎂', comp:1, ebeh:1, bond:1, tier:2, ions:[['Mg',2],['S',-2]],
@@ -207,7 +207,7 @@ const COMPOUNDS = [
            zh:'MgS 係巨型離子晶格：每個 Mg²⁺ 周圍都係 S²⁻，反之亦然。化學式只表示 1:1 比例，唔係一個分子。' } },
   { id:'cacl2', f:'CaCl₂', zh:'氯化鈣', comp:1, ebeh:1, bond:1, tier:2, ions:[['Ca',2],['Cl',-1]],
     trap:{ step:2, name:{ en:'One non-metal atom can take several electrons', zh:'一粒非金屬可以收幾粒電子' },
-      en:'Ca gives both of its outer electrons to one Cl, making Cl²⁻.', zh:'Ca 把兩粒最外層電子全部給同一個 Cl，變成 Cl²⁻。',
+      en:'CaCl₂ is ionic because Ca gives both of its outer electrons to one Cl, making Cl²⁻.', zh:'Ca 把兩粒最外層電子全部給同一個 Cl，變成 Cl²⁻。',
       why:{ en:'Chlorine needs only ONE more electron to complete its outer shell, so each Cl gains one electron and becomes Cl⁻. Two Cl⁻ balance one Ca²⁺, which is why the formula is CaCl₂.',
             zh:'氯只要多 1 粒電子就填滿最外層，所以每個 Cl 只收 1 粒，變成 Cl⁻。要兩個 Cl⁻ 才平衡一個 Ca²⁺，所以化學式係 CaCl₂。' } } },
   { id:'caf2', f:'CaF₂', zh:'氟化鈣', comp:1, ebeh:1, bond:1, tier:3, ions:[['Ca',2],['F',-1]] },
@@ -221,7 +221,7 @@ const COMPOUNDS = [
   { id:'i2', f:'I₂', zh:'碘', comp:2, ebeh:2, bond:2, tier:2, pairs:{sym:'I', lone:3, bond:1} },
   { id:'n2', f:'N₂', zh:'氮氣', comp:2, ebeh:2, bond:2, struct:'simplemol', tier:3, pairs:{sym:'N', lone:1, bond:3},
     trap:{ step:3, name:{ en:'A full shell means no lone pairs', zh:'填滿殼層就等於冇孤對' },
-      en:'Covalent — with no lone pairs, because every outer electron is shared.', zh:'共價鍵 — 冇孤對，因為所有最外層電子都共用咗。',
+      en:'N₂ has no lone pairs because every outer electron is spent in the bonds.', zh:'共價鍵 — 冇孤對，因為所有最外層電子都共用咗。',
       why:{ en:'Each N starts with 5 outer electrons. Sharing three pairs completes the octet, which still leaves 1 lone pair on each N — not zero.',
             zh:'每個 N 本身有 5 粒最外層電子。共用 3 對之後達到八隅體，每個 N 仍然剩 1 對孤對，唔係零。' } },
     note:{ en:'N≡N is one triple bond: three shared pairs in the same region. It is shorter and much stronger than a single bond.',
@@ -456,7 +456,11 @@ const GLOSSARY = [
    main: counts toward the 9 main objectives
 */
 const NODES = [
-  { id:'n1', type:'npc',     zone:'A', x:0, z:-31, compound:'nacl', main:1, label:{en:'Ion Sage', zh:'離子智者'} },
+  /* n1 sits 17 m from spawn on purpose. A tester walking at 2.2 m/s measured
+     38 m and 61 m to the first two stops, which is 17-28 s of holding W before
+     any chemistry happens - long enough to decide the game is a walking
+     simulator. The first stop has to be visible from where the lesson ends. */
+  { id:'n1', type:'npc',     zone:'A', x:0, z:-17, compound:'nacl', main:1, label:{en:'Ion Sage', zh:'離子智者'} },
   { id:'n2', type:'chest',   zone:'A', x:-40, z:-40, dc:'dc-nacl', main:1, label:{en:'Salt Chest', zh:'鹽之寶箱'} },
   { id:'n3', type:'npc',     zone:'B', x: 18, z:-18, compound:'h2',   main:1, label:{en:'Gas Spirit', zh:'氣體精靈'} },
   { id:'n4', type:'npc',     zone:'C', x:-20, z: 16, compound:'fe',   main:1, label:{en:'Forge Keeper', zh:'鍛造守衛'} },

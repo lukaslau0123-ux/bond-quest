@@ -8,6 +8,16 @@ const WORLD = (function () {
   let player, playerBody;
   let limbs = { arms: [], legs: [], torso: null, cape: null };
   let vy = 0, onGround = true, walkPhase = 0, everLocked = false;
+  /* Why look-availability is tracked at all: the tutorial tells a first-timer
+     to "click once, then move the mouse". In a browser that refuses pointer
+     lock (an embedded frame, a sandboxed preview, a permission prompt the
+     player dismissed) that instruction is a dead end - the drag fallback works
+     but nothing on screen says so. `lockState` records what actually happened
+     so the banner can switch to the route that is known to work:
+     'unknown' (never asked yet) | 'locked' | 'dragging' (lock failed or was
+     refused) | 'touch'. */
+  let lockState = 'unknown';
+  let lockListeners = [];
   let clock;
   let keys = Object.create(null);
   let locked = false;
@@ -2972,6 +2982,13 @@ const WORLD = (function () {
       if (on) everLocked = true;
       const lh = document.getElementById('lockHint');
       if (lh) lh.classList.toggle('hide', on);
+      setLockState(on ? 'locked' : 'dragging');
+    });
+    /* A refused lock fires `pointerlockerror` and, in Chrome, a rejected
+       promise. Both mean the same thing to the player: the mouse is not
+       captured and dragging is now the only way to look around. */
+    document.addEventListener('pointerlockerror', function () {
+      setLockState('dragging');
     });
 
     document.addEventListener('mousemove', function (e) {
@@ -3026,16 +3043,43 @@ const WORLD = (function () {
 
   function requestLock() {
     const cv = renderer.domElement;
-    if (locked || touchMode || document.pointerLockElement === cv || !cv.requestPointerLock) return;
+    if (locked || touchMode || document.pointerLockElement === cv) return;
+    /* The API can be missing entirely (some embedded frames). There is nothing
+       to ask for, so dragging is the answer from the start rather than after a
+       failed click. */
+    if (!cv.requestPointerLock) { setLockState('dragging'); return; }
     try {
       const result = cv.requestPointerLock();
-      if (result) result.catch(() => {
-        const hint = document.getElementById('lockHint');
-        if (hint) hint.textContent = 'Drag to look';
-      });
-    } catch (e) { }
+      if (result && result.catch) result.catch(() => { setLockState('dragging'); });
+    } catch (e) { setLockState('dragging'); }
   }
   function relock() { if (everLocked && !locked) requestLock(); }
+
+  /* Tell the game layer what the look controls actually are on this machine.
+     game.js paints the training banner from this, so the two can never drift:
+     the banner would otherwise keep promising a mouse capture that this
+     browser will never grant. */
+  function setLockState(next) {
+    if (lockState === next) return;
+    lockState = next;
+    /* The hint pill sits over the world, so it has to name the control that
+       works on this machine rather than repeating the one that was refused. */
+    const hint = document.getElementById('lockHint');
+    if (hint) {
+      hint.textContent = next === 'dragging' ? 'Drag to look' : 'Click to lock mouse';
+      hint.classList.toggle('hide', next === 'locked');
+    }
+    for (const fn of lockListeners.slice()) { try { fn(next); } catch (e) { } }
+  }
+  function onLockState(fn) {
+    lockListeners.push(fn);
+    try { fn(lockState); } catch (e) { }
+    return function () {
+      const i = lockListeners.indexOf(fn);
+      if (i >= 0) lockListeners.splice(i, 1);
+    };
+  }
+  function getLockState() { return touchMode ? 'touch' : lockState; }
 
   function nearestNode(maxDist) {
     let best = null, bestD = Infinity;
@@ -6474,6 +6518,10 @@ const WORLD = (function () {
     init, update, drawMinimap, heightAt, zoneKeyAt, nearestNode,
     setLocked, isLocked, setNodeState, clearKeys, requestLock, relock, setBeacon, BEACON_CFG,
     setInteractHandler, setPrimaryHandler, isTouchMode: function () { return touchMode; },
+    /* Which look controls actually work here: 'locked' | 'dragging' | 'touch'.
+       The training banner reads it so it never instructs a control the browser
+       refused to give us. */
+    onLockState, getLockState,
     setWaypointState, teleportTo,
   /* QA hook: the same look the mesh builder uses, so a probe can prove the 41
      third-pass NPCs are not all clones of n1. */

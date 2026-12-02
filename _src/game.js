@@ -800,6 +800,16 @@
   const TUT_MOVE_GOAL = 4;   /* 8 m took sixteen seconds of holding W; a beginner should not spend step 1 waiting. */
   const TUT_LOOK_GOAL = 1.9;  // ~110 degrees of camera turn proves mouse-look
 
+  /* Step 2 tells the player how to look around. On a machine where the browser
+     refuses pointer lock (an embedded preview, a dismissed permission prompt,
+     an iframe without allow="pointer-lock") "click once, then move the mouse"
+     is a dead end: the mouse moves nothing, no message says why, and the only
+     working route - press and drag - is never named. A tester sat on that
+     screen for ten minutes. The banner now switches itself to the route the
+     browser actually granted, and reports the degrees turned either way so the
+     player can see the step responding. */
+  let tutDragLook = false;
+
   /* Has the player already been taught the controls?
      Three sources of truth, in order: the local flag, the account snapshot,
      and the progress itself. The third one matters most for existing saves:
@@ -873,8 +883,9 @@
            sub: bi('Walk 4 m and the bar fills. Nothing here can hurt you.', '行 4 米條就會滿。呢度無嘢會傷到你。'),
            short: bi('4 m fills the bar. Nothing here can hurt you.', '行 4 米條就會滿，呢度無嘢會傷到你。') },
       2: { step: bi('TRAINING · STEP 2 OF 5', '新手教學 · 第 2 / 5 步'),
-           keys: touch ? [bi('RIGHT SIDE', '右邊畫面')] : [bi('MOUSE', '滑鼠')],
-           text: touch ? bi('SWIPE TO LOOK AROUND', '滑動畫面環視') : bi('CLICK ONCE, THEN MOVE THE MOUSE', '先按一下，再移動滑鼠'),
+           keys: touch ? [bi('RIGHT SIDE', '右邊畫面')] : (tutDragLook ? [bi('DRAG', '拖')] : [bi('MOUSE', '滑鼠')]),
+           text: touch ? bi('SWIPE TO LOOK AROUND', '滑動畫面環視')
+             : tutDragLook ? bi('PRESS AND DRAG TO LOOK AROUND', '按住畫面拖曳環視') : bi('CLICK ONCE, THEN MOVE THE MOUSE', '先按一下，再移動滑鼠'),
            chem: { tag: bi('QUESTION 2 · THE ELECTRONS', '第 2 題 · 電子點郁'),
                    line: bi('Metal + non-metal → electron <b>transfer</b>. Non-metal only → <b>sharing</b>. Metal only → <b>delocalised</b> electrons.',
                             '金屬＋非金屬 → 電子<b>轉移</b>。淨係非金屬 → 電子<b>共用</b>。淨係金屬 → <b>離域</b>電子。') },
@@ -882,10 +893,17 @@
            loop: 1,
            /* Measured in a real browser: without the click the mouse moves nothing
               and the step never completes, and the old copy said only "move the
-              mouse". Drag-to-look also counts, so both routes are named. */
-           sub: bi('Click the world once to capture the mouse (or drag), then sweep a quarter turn. This is how you spot the green beam.',
-                   '先喺畫面按一下擷取滑鼠（或者直接拖），再轉大約四分之一圈。之後就係靠呢樣揀綠色光柱。'),
-           short: bi('Click once, then a quarter turn. That is how you spot the beam.', '按一下再轉四分一圈，就係咁揀光柱。') },
+              mouse". Drag-to-look also counts, so both routes are named. When the
+              browser refused the lock, only the drag route is real and saying so
+              is the whole point of this branch. */
+           sub: tutDragLook
+             ? bi('This browser will not capture the mouse, so press and hold anywhere on the world, then drag a quarter turn. The degrees you have turned appear here as you move.',
+                  '呢個瀏覽器唔會擷取滑鼠，所以要按住畫面任何位置再拖大約四分之一圈。你轉咗幾多度會即時顯示喺呢度。')
+             : bi('Click the world once to capture the mouse (or drag), then sweep a quarter turn. This is how you spot the green beam.',
+                  '先喺畫面按一下擷取滑鼠（或者直接拖），再轉大約四分之一圈。之後就係靠呢樣揀綠色光柱。'),
+           short: tutDragLook
+             ? bi('Press and drag a quarter turn. Degrees turned show here.', '按住拖四分一圈，轉咗幾度會顯示喺度。')
+             : bi('Click once, then a quarter turn. That is how you spot the beam.', '按一下再轉四分一圈，就係咁揀光柱。') },
       3: { step: bi('TRAINING · STEP 3 OF 5', '新手教學 · 第 3 / 5 步'),
            keys: touch ? [bi('WALK', '行過去')] : ['W', bi('SHIFT', 'SHIFT')],
            text: bi('FOLLOW THE GREEN BEAM', '跟住綠色光柱行'),
@@ -2264,7 +2282,7 @@
     actions.className = 'labChoices';
     const next = document.createElement('button');
     next.className = 'primary';
-    next.textContent = nextMainNode() ? 'Next challenge' : 'See revision summary';
+    next.textContent = nextMainNode() ? bi('Next compound →', '下一個化合物 →') : bi('See the revision summary', '看溫習總結');
     next.addEventListener('click', () => { close(true); openNextLab(); });
     actions.appendChild(next);
     if (recruitsAvailable() > 0) {
@@ -3118,7 +3136,10 @@ function chemistryDiagram(c, kind) {
       '<div class="qZh">' + bi('Choose the best answer. You will see the reason immediately.', '選最佳答案，之後會即時見到原因。') + '</div>' +
       '<div class="options" id="dlgOpts">' +
       shuffled.map((o, i) =>
-        '<button class="opt" data-v="' + o.v + '" data-i="' + i + '"><span class="optLetter">' + String.fromCharCode(65 + i) + '</span><span class="optText">' + textOf(o) + '</span><span class="optArrow">→</span></button>').join('') +
+        '<button class="opt' + (o.trap ? ' optTrap' : '') + '" data-v="' + o.v + '" data-i="' + i + '">' +
+        '<span class="optLetter">' + String.fromCharCode(65 + i) + '</span>' +
+        (o.trap ? '<span class="optBadge">' + bi('A tempting guess', '似是而非嘅講法') + '</span>' : '') +
+        '<span class="optText">' + textOf(o) + '</span><span class="optArrow">→</span></button>').join('') +
       '</div>' +
       '<div class="fb" id="dlgFb" role="status" aria-live="polite"></div>';
     $('dialogBody').innerHTML = questionShell(c, kind, questionContent);
@@ -3352,7 +3373,11 @@ function chemistryDiagram(c, kind) {
          ordinary slip and is handled by the retry, but picking the option that
          encodes a named wrong idea means that idea is in the player's head, so
          the clinic records it. */
-      if (v === -1 && c.trap) misAdd(c, dlg.step + 1);
+      /* Keyed on the trap's own step, not on where it appeared in the chain: the
+         chain now opens with the counting step, so dlg.step + 1 points at the bond
+         step while the catalogue looks this misconception up under step 3. The
+         hit landed under a key nothing ever read back. */
+      if (v === -1 && c.trap) misAdd(c, c.trap.step);
       dlg.lastAnswer = { ok, v, expected, opts, ex, why, correctOption, chosenOpt, structure, reward: null, practice: !!dlg.practice,
         duel: duelMiss() };
     }
@@ -3383,24 +3408,62 @@ function chemistryDiagram(c, kind) {
     const around = p.lone * 2 + p.bond * 2;
     const name = p.sym;
     const outer = OUTER_SHELL[name] === undefined ? null : OUTER_SHELL[name];
+    /* An ion's lone-pair count is what it holds AFTER the transfer, so its
+       electrons no longer add up to the neutral atom's outer count. Cl⁻ holds
+       four lone pairs (8 e⁻) although a Cl atom starts with 7 — writing
+       "account for the 7 outer electrons: 8 stay on Cl … 8 + 0 = 7" states a
+       sum that contradicts itself. When the count has gone up, the sentence
+       has to name the electrons the ion gained, not the atom's original 7. */
+    const gained = outer !== null && p.bond === 0 && p.lone * 2 > outer ? p.lone * 2 - outer : 0;
     const octet = around === 8 ? ' — a full octet.'
       : around === 6 ? ' — only 6, an incomplete octet. That is why this molecule is unusual.'
         : around === 2 ? ' — a full outer shell for hydrogen, which needs only 2.'
           : '.';
     const en = name + ' has ' + p.lone + ' lone pair(s) and ' + p.bond + ' bond pair(s). ' +
-      (outer !== null
-        ? 'Account for the ' + outer + ' outer electrons of ' + name + ': ' + (p.lone * 2) + ' stay on ' + name + ' as ' + p.lone + ' lone pair' + (p.lone === 1 ? '' : 's') + ', and ' + p.bond + (p.bond === 1 ? ' electron goes' : ' electrons go') + ' into shared bonds (one per bond) — ' + (p.lone * 2) + ' + ' + p.bond + ' = ' + outer + '. '
-        : '') +
+      (gained > 0
+        ? name + ' started with ' + outer + ' outer electron' + (outer === 1 ? '' : 's') + ' and gained ' + gained + ' from the metal, so ' + name + (p.lone * 2 >= 8 ? '\u207b' : '') + ' holds ' + (p.lone * 2) + ': all ' + (p.lone * 2) + ' stay on ' + name + ' as ' + p.lone + ' lone pair' + (p.lone === 1 ? '' : 's') + ' and none are shared — ' + (p.lone * 2) + ' + 0 = ' + (p.lone * 2) + '. '
+        : outer !== null
+          ? 'Account for the ' + outer + ' outer electrons of ' + name + ': ' + (p.lone * 2) + ' stay on ' + name + ' as ' + p.lone + ' lone pair' + (p.lone === 1 ? '' : 's') + ', and ' + p.bond + (p.bond === 1 ? ' electron goes' : ' electrons go') + ' into shared bonds (one per bond) — ' + (p.lone * 2) + ' + ' + p.bond + ' = ' + outer + '. '
+          : '') +
       'Counting around ' + name + ': ' + (p.lone * 2) + ' + ' + (p.bond * 2) + ' = ' + around + ' electrons' + octet +
       ' A lone pair is not shared; a bond pair is shared, one dot from each atom.';
     const zh = name + ' 有 ' + p.lone + ' 對 lone pair(s)、' + p.bond + ' 對 bond pair(s)。' +
-      (outer !== null
-        ? '數一數 ' + name + ' 的 ' + outer + ' 粒外層電子：' + (p.lone * 2) + ' 粒成為 lone-pair 電子，' + p.bond + ' 粒用於共用（每條 bond 出一粒）—— ' + (p.lone * 2) + ' + ' + p.bond + ' = ' + outer + '。'
-        : '') +
+      (gained > 0
+        ? name + ' 原本只有 ' + outer + ' 粒外層電子，從金屬得到 ' + gained + ' 粒，所以 ' + name + (p.lone * 2 >= 8 ? '\u207b' : '') + ' 一共有 ' + (p.lone * 2) + ' 粒：全部 ' + (p.lone * 2) + ' 粒留在 ' + name + ' 上做 ' + p.lone + ' 對 lone pair，冇一粒共用 —— ' + (p.lone * 2) + ' + 0 = ' + (p.lone * 2) + '。'
+        : outer !== null
+          ? '數一數 ' + name + ' 的 ' + outer + ' 粒外層電子：' + (p.lone * 2) + ' 粒成為 lone-pair 電子，' + p.bond + ' 粒用於共用（每條 bond 出一粒）—— ' + (p.lone * 2) + ' + ' + p.bond + ' = ' + outer + '。'
+          : '') +
       '圍繞 ' + name + ' 計算：' + (p.lone * 2) + ' + ' + (p.bond * 2) + ' = ' + around + ' 粒電子' +
       (around === 8 ? '，達到完整 octet。' : around === 6 ? '，只有 6 粒，是 incomplete octet，所以這個分子較特別。' : around === 2 ? '，氫只需 2 粒就滿殼。' : '。') +
       'Lone pair 不共用；bond pair 由兩個原子共用 —— 一邊一點。';
     return { en, zh };
+  }
+
+  /* The recap used to print each step's full explanation, which turned the
+     "what you learned" block into four paragraphs. A first-timer finishing one
+     compound wants the sentence they can say out loud, not the lecture - so the
+     visible line is the first sentence of the same explanation, and the whole
+     thing stays available one tap away. */
+  function firstSentence(text) {
+    const s = String(text || '').trim();
+    if (!s) return '';
+    const m = s.match(/^[\s\S]*?[.。!?！？](?=\s|$)/);
+    return (m ? m[0] : s).trim();
+  }
+  function recapOneLine(c, step) { return firstSentence(textOf(explain(c, step))); }
+
+  /* One line for the counting step, using the same ion-aware numbers as
+     pairsExplanation() so the two can never disagree. */
+  function pairsShort(c) {
+    const p = pairsFor(c) || { sym: '', lone: 0, bond: 0 };
+    const outer = OUTER_SHELL[p.sym] === undefined ? null : OUTER_SHELL[p.sym];
+    const gained = outer !== null && p.bond === 0 && p.lone * 2 > outer ? p.lone * 2 - outer : 0;
+    if (gained > 0) {
+      return bi((p.lone * 2) + ' electrons around ' + p.sym + ': the atom had ' + outer + ' and gained ' + gained + ' from the metal, kept as ' + p.lone + ' lone pairs — none shared.',
+        p.sym + ' 周圍共 ' + (p.lone * 2) + ' 粒：本身 ' + outer + ' 粒，從金屬得到 ' + gained + ' 粒，全部做 ' + p.lone + ' 對 lone pair，冇共用。');
+    }
+    return bi((p.lone * 2) + ' + ' + (p.bond * 2) + ' = ' + (p.lone * 2 + p.bond * 2) + ' electrons around ' + p.sym + ' (' + p.lone + ' lone, ' + p.bond + ' bond pairs).',
+      p.sym + ' 周圍 ' + (p.lone * 2) + ' + ' + (p.bond * 2) + ' = ' + (p.lone * 2 + p.bond * 2) + ' 粒（' + p.lone + ' 對孤對、' + p.bond + ' 對鍵對）。');
   }
 
   function checkPairs(c, kinds, total) {
@@ -3446,7 +3509,7 @@ function chemistryDiagram(c, kind) {
          step silently did not, so a wrong count in the tutorial broke the
          player's streak while every other kind of wrong answer did not. */
       if (!dlg.practice) breakStreak();
-      if (trap) misAdd(c, dlg.step + 1);
+      if (trap) misAdd(c, c.trap.step);
       dlg.lastAnswer = { ok, v: 0, expected: 1, opts, ex, why, correctOption, chosenOpt, structure: false, reward: null,
         duel: duelMiss() };
     }
@@ -3669,6 +3732,31 @@ function chemistryDiagram(c, kind) {
     }, 6200);
   }
 
+  /* A tester finished one compound and got a wall: story, a four-paragraph
+     "what you learned", the poster hand-off and the post reminder all on one
+     card. At six to ten minutes a lesson that screen is a stop, not a reward.
+     The card now shows ONE line per step and keeps the full arithmetic behind
+     "More detail", so the ending is readable in three or four lines and the
+     reasoning is still one tap away for anyone copying it to a poster. */
+  function nextStopActions(container, close) {
+    const node = nextMainNode();
+    const actions = document.createElement('div');
+    actions.className = 'labChoices';
+    const next = document.createElement('button');
+    next.className = 'primary';
+    next.id = 'recapNextBtn';
+    next.textContent = node
+      ? bi('Go to the next compound →', '去下一個化合物 →')
+      : bi('See the revision summary', '看溫習總結');
+    next.addEventListener('click', () => { close(true); openNextLab(); });
+    actions.appendChild(next);
+    /* The lesson is a chain, so the card itself should carry the player to the
+       next link. Making them close the card and find "Take me there" on the
+       quest panel added a step exactly where the player has just proved they
+       understand. */
+    container.appendChild(actions);
+  }
+
   function finishDialog() {
     const c = dlg.c;
     const wasDone = done.has(dlg.node.id);
@@ -3734,19 +3822,36 @@ function chemistryDiagram(c, kind) {
         '<p class="duelWhy">' + why + '</p></div>';
     })() : '';
     const _pp = pairsFor(c);
-    const pairRecap = dlg.kinds.includes('pairs') && _pp ? '<div class="recapStep"><i>4</i><div><b>' + _pp.lone + ' lone pair(s) · ' + _pp.bond + ' bond pair(s)</b><p>' + textOf(pairsExplanation(c)) + '</p></div></div>' : '';
+    /* A tester finished one compound and got a wall: story, a four-paragraph
+       "what you learned", the poster hand-off and the post reminder all on one
+       card. At six to ten minutes a lesson that screen is a stop, not a reward.
+       The card now shows ONE line per step and keeps the full arithmetic behind
+       "More detail", so the ending is readable in three or four lines and the
+       reasoning is still one tap away for anyone copying it to a poster. */
+    const pairRecap = dlg.kinds.includes('pairs') && _pp ? '<div class="recapStep"><i>4</i><div><b>' + _pp.lone + ' lone pair(s) · ' + _pp.bond + ' bond pair(s)</b><p>' + pairsShort(c) + '</p></div></div>' : '';
+    const detailBody =
+      '<div class="recapDetailStep"><b>' + bi('1 · Element types', '1 · 元素類型') + '</b><p>' + textOf(explain(c, 1)) + '</p></div>' +
+      '<div class="recapDetailStep"><b>' + bi('2 · Electron behaviour', '2 · 電子行為') + '</b><p>' + textOf(explain(c, 2)) + '</p></div>' +
+      '<div class="recapDetailStep"><b>' + bi('3 · Bond type', '3 · 鍵型') + '</b><p>' + textOf(explain(c, 3)) + '</p></div>' +
+      (dlg.kinds.includes('pairs') && _pp
+        ? '<div class="recapDetailStep"><b>' + bi('4 · Electron accounting', '4 · 電子核算') + '</b><p>' + textOf(pairsExplanation(c)) + '</p></div>'
+        : '') +
+      '<div class="recapDetailStep"><b>' + bi('On your poster', '寫在海報上') + '</b><p>' +
+      bi('formula → element types → electron behaviour → bond type → lone / bond pairs',
+        '化學式 → 元素類型 → 電子行為 → 鍵型 → 孤對 / 鍵對') + '</p></div>';
     $('dialogBody').innerHTML =
       '<div class="challengeComplete' + (perfect ? ' perfect' : '') + '"><span>' + (perfect ? '★ PERFECT BOND' : '✓ CHALLENGE COMPLETE') + '</span><h2>' + c.f + ' = ' + bondName + '</h2><p>' + bi('Here is your full reasoning chain:', '你已完成以下完整推理：') + '</p></div>' +
       duelRecap +
       (dlg.story && !wasDone ? '<div class="recapStory"><span>' + bi('STORY', '劇情') + ' · ' + dlg.story.client + '</span><p>' + dlg.story.done + '</p><b>✦ ' + dlg.story.reward + '</b></div>' : '') +
       '<div class="recapHead"><span>✓ WHAT YOU LEARNED</span><p>' +
-        bi('Four steps, one chain — numbered in the order to write on your poster. The play order differs: you draw the bond and count the pairs first, then take the element and electron questions as the bonus round.',
-           '四個步驟一條推理鏈 —— 編號是海報上的書寫次序。遊戲次序不同：先畫鍵、數電子對，之後才把元素與電子行為當加分題。') +
+        bi('One line per step — the numbers you can defend on your poster.',
+           '每一步一句 —— 就是你在海報上講得出口的數字。') +
         '</p></div>' +
       '<div class="reasonRecap">' +
-      '<div class="recapStep"><i>1</i><div><b>' + textOf(optionSets(c)[0].find(o => o.v === c.comp)) + '</b><p>' + textOf(explain(c, 1)) + '</p></div></div>' +
-      '<div class="recapStep"><i>2</i><div><b>' + textOf(optionSets(c)[1].find(o => o.v === c.ebeh)) + '</b><p>' + textOf(explain(c, 2)) + '</p></div></div>' +
-      '<div class="recapStep"><i>3</i><div><b>' + bondName + ' BOND</b><p>' + textOf(explain(c, 3)) + '</p></div></div>' + pairRecap + '</div>' +
+      '<div class="recapStep"><i>1</i><div><b>' + textOf(optionSets(c)[0].find(o => o.v === c.comp)) + '</b><p>' + recapOneLine(c, 1) + '</p></div></div>' +
+      '<div class="recapStep"><i>2</i><div><b>' + textOf(optionSets(c)[1].find(o => o.v === c.ebeh)) + '</b><p>' + recapOneLine(c, 2) + '</p></div></div>' +
+      '<div class="recapStep"><i>3</i><div><b>' + bondName + ' BOND</b><p>' + recapOneLine(c, 3) + '</p></div></div>' + pairRecap + '</div>' +
+      '<details class="recapMore"><summary>' + bi('More detail — the full reasoning and the poster line', '詳細解釋 —— 完整推理與海報寫法') + '</summary>' + detailBody + '</details>' +
       (bonus ? '<div class="rewardChip perfect">+' + bonus.xp + ' XP · +' + bonus.gold + ' gold · +' + bonus.crystals + ' crystal</div>' : '') +
       (duelReward ? '<div class="rewardChip duelChip">' + bi('GUARDIAN DEFEATED', '守衛已擊破') + ' · +' + duelReward.xp + ' XP · +' + duelReward.gold + ' gold</div>' : '') +
       '<div class="recapHandoff"><b>' +
@@ -3769,7 +3874,17 @@ function chemistryDiagram(c, kind) {
     refreshLocks();
     updateHUD();
     updateCombatHUD();
-    if (guided) labCompletionActions($('dialogBody'), closeDialog);
+    /* The card the player just earned now carries the way onward. It used to
+       end at "Back to world" and leave them to find the quest panel and press
+       "Take me there" - a step that exists only because the card had no route
+       of its own. Guided runs already get that button from
+       labCompletionActions(); free play needed the same route, not a second
+       copy of it. */
+    /* The footer, not the scroll area: on a 900 px viewport the recap body runs
+       past the fold, and a "next compound" button below the fold is a button the
+       player never learns is there. $('dialogActions') already sits in footGo. */
+    if (guided) labCompletionActions($('dialogActions'), closeDialog);
+    else nextStopActions($('dialogActions'), closeDialog);
     persist();
     const epilogue = (!wasDone && dlg.node.main && window.Story) ? window.Story.forNode(dlg.node.id) : null;
     if (epilogue) chapterTransition();
@@ -4584,7 +4699,10 @@ function chemistryDiagram(c, kind) {
       $('dcCheckBtn').textContent = bi('Back to world', '返回世界');
       $('dcHintBtn').disabled = true;
       $('dcResetBtn').disabled = true;
-      if (guided) labCompletionActions(fb, closeDC);
+      /* Same rule as the dialog recap: finishing a chest should carry the
+         player to the next compound, not back to the quest panel. */
+      if (guided) labCompletionActions($('dcActions'), closeDC);
+      else nextStopActions($('dcActions'), closeDC);
       toast((dcq.node.main ? '✓ Quest complete! +1 — ' : '✓ Chest complete — ') + q.compound + ' mastered · +' + stepReward.xp + ' XP');
       logEvent({ type: 'dotcross', compound: q.compound, correct: true, attempt: dcq.tries, hintUsed: dcq.hintUsed, xp: stepReward.xp, gold: stepReward.gold, perfect });
       refreshLocks();
@@ -7666,6 +7784,18 @@ function chemistryDiagram(c, kind) {
   function boot() {
     loadBeaconCfg();
     WORLD.init($('scene'));
+    /* Keep the training banner honest about the look controls. The world layer
+       reports what the browser actually granted; the banner repaints from here,
+       so a refused pointer lock turns "click, then move the mouse" into "press
+       and drag" the moment the refusal happens rather than never. */
+    if (WORLD.onLockState) {
+      WORLD.onLockState(function (s) {
+        const drag = s === 'dragging' || s === 'touch';
+        if (drag === tutDragLook) return;
+        tutDragLook = drag;
+        if (tutStep === 2) tutShow(2);
+      });
+    }
     // Touch "E interact" button: goes through the same entry point as the E key
     WORLD.setPrimaryHandler(function () { playerAttack(false); });   // left mouse = attack
     WORLD.setInteractHandler(function () {
