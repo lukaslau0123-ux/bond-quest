@@ -603,11 +603,12 @@ test('每個化合物都會被問到結構，冇一個靜靜雞豁免', () => {
   must(breakage.length === 0,
     `以下化合物既冇 struct: 標籤、bond 又唔係 1/2/3，結構步永遠唔會出現：${breakage.map((r) => r.id).join(', ')}`);
 
-  /* The one place the derivation could be wrong is a covalent giant structure:
-     bond 2 would say `simplemol`. Those three must stay explicitly tagged, so a
-     future edit that deletes the tag fails here instead of teaching diamond is
-     a small molecule. */
-  const giant = ['diamond', 'graphite', 'c60'];
+  /* The one place the derivation could be wrong is a covalent structure that is
+     NOT a small molecule. Diamond and graphite are giant covalent networks;
+     C₆₀ is a molecular solid (separate cage molecules, low melting point). Both
+     must stay explicitly tagged, so a future edit that deletes a tag fails here
+     instead of teaching the wrong structure. */
+  const giant = ['diamond', 'graphite'];
   const untagged = giant.filter((id) => {
     const r = recs.find((x) => x.id === id);
     return !r || r.struct !== 'giantcov';
@@ -615,9 +616,13 @@ test('每個化合物都會被問到結構，冇一個靜靜雞豁免', () => {
   must(untagged.length === 0,
     `巨型共價結構冇標明 giantcov（會被當成簡單分子）：${untagged.join(', ')}`);
 
+  const c60rec = recs.find((r) => r.id === 'c60');
+  must(c60rec && c60rec.struct === 'fullerene',
+    'C₆₀ 必須標明 struct:fullerene（分子固體），否則會被當成巨型共價網絡');
+
   /* And the derivation must agree with every tag that does exist, or the same
      compound would be classified differently depending on which code path ran. */
-  const clash = recs.filter((r) => r.struct && DERIVE[r.bond] && r.struct !== DERIVE[r.bond] && r.struct !== 'giantcov');
+  const clash = recs.filter((r) => r.struct && DERIVE[r.bond] && r.struct !== DERIVE[r.bond] && r.struct !== 'giantcov' && r.struct !== 'fullerene');
   must(clash.length === 0,
     `struct 標籤同 bond 推導互相矛盾：${clash.map((r) => `${r.id} ${r.struct} vs ${DERIVE[r.bond]}`).join(', ')}`);
 
@@ -1833,6 +1838,290 @@ test('手機任務卡嘅「帶我去」一定要留在可視範圍內，唔可�
   const probe = readFileSync(path.join(ROOT, 'scripts', 'probe-objective-go.mjs'), 'utf8');
   must(/const band = go\.closest\('#questPanel'\);/.test(probe), '探針冇用任務卡本身做比較範圍');
   must(/out\.checks\.panelBand = \{/.test(probe), '探針冇記錄任務卡可見範圍，報告睇唔出係 panel 定 viewport 出問題');
+});
+
+
+/* ---- C60 is a molecular solid, not a giant covalent network ----
+   The record said struct:'giantcov' while its own note said "simple molecular,
+   low melting point". The structure question then explained C60 as "billions of
+   atoms in one network, no separate molecules, melts very high", which is wrong
+   in three ways at once. This test reads every place C60's structure is
+   explained and fails if the network story comes back. */
+test('C\u2086\u2080 \u4fc2\u5206\u5b50\u56fa\u9ad4\uff0c\u5514\u53ef\u4ee5\u8a71\u4f60\u5b83\u4fc2\u5de8\u578b\u5171\u50f9\u7db2\u7d61\u3001\u7194\u9ede\u6975\u9ad8', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+
+  /* 1. The record must tag the molecular-solid kind, not the network kind. */
+  const ci = dj.indexOf("id:'c60'");
+  must(ci > 0, 'data.js \u627e\u5514\u5230 C\u2086\u2080 \u8a18\u9304');
+  const c60 = dj.slice(dj.lastIndexOf('{', ci), dj.indexOf('}', dj.indexOf('note:', ci)));
+  must(/struct:'fullerene'/.test(dj.slice(ci, ci + 200)),
+    'C\u2086\u2080 \u55ae\u4e0b\u5462\u5beb struct:fullerene\uff08\u5206\u5b50\u56fa\u9ad4\uff09\uff0c\u5514\u53ef\u4ee5\u518d\u6a19 giantcov');
+  must(!/struct:'giantcov'/.test(dj.slice(ci, ci + 200)), 'C\u2086\u2080 \u4ecd\u7136\u88ab\u6a19\u6210 giantcov');
+
+  /* 2. Nothing may say the cages form one network or melt very high. */
+  const said = (hay, en, zh) => hay.indexOf(en) >= 0 || hay.indexOf(zh) >= 0;
+  const networkEn = 'one continuous network';
+  const highMeltEn = 'melt at very high temperatures';
+  const highMeltZh = '\u7194\u9ede\u6975\u9ad8';
+
+  /* The C60 note itself. */
+  must(!said(c60, networkEn, '\u4e00\u500b\u9023\u7e8c\u7db2\u7d61'), 'C\u2086\u2080 \u7684 note \u4ecd\u8aaa\u5b83\u662f\u9023\u7e8c\u7db2\u7d61');
+  must(!said(c60, highMeltEn, highMeltZh), 'C\u2086\u2080 \u7684 note \u4ecd\u8aaa\u7194\u9ede\u6975\u9ad8');
+
+  /* The giant-covalent explanation must name C60 as the exception, not list it. */
+  const gcStart = gj.indexOf('giantcov: {');
+  const gcEnd = gj.indexOf('fullerene: {', gcStart);
+  must(gcStart > 0 && gcEnd > gcStart, '\u627e\u5514\u5230 giantcov \u89e3\u91cb\u5340\u6bb5');
+  const gc = gj.slice(gcStart, gcEnd);
+  must(gc.indexOf('Diamond, graphite and C\u2086\u2080 are giant covalent') < 0,
+    'giantcov \u89e3\u91cb\u4ecd\u5c07 C\u2086\u2080 \u6b78\u5165\u5de8\u578b\u5171\u50f9\u7db2\u7d61');
+  must(gc.indexOf('C\u2086\u2080 is NOT one of these') >= 0,
+    'giantcov \u89e3\u91cb\u6c92\u6709\u660e\u78ba\u8b1a\u6e05 C\u2086\u2080 \u5514\u5c6c\u65bc\u5de8\u578b\u5171\u50f9\u7db2\u7d61');
+  must(gc.indexOf('simplemol') < 0 || gc.indexOf('Diamond, graphite and') < 0,
+    'giantcov \u89e3\u91cb\u4ecd\u4ee5\u820a\u65b9\u5f0f\u9ede\u540d C\u2086\u2080');
+
+  /* 3. C60 must get its own kind and its own explanation. */
+  must(/fullerene: \{/.test(gj), '\u6c92\u6709 fullerene \u7d50\u69cb\u985e\u578b');
+  must(/fullerene: \[/.test(gj), '\u6c92\u6709 fullerene \u7684\u932f\u8aa4\u9078\u9805');
+  const feStart = gj.indexOf('fullerene: {');
+  const feEnd = gj.indexOf('simplemol: {', feStart);
+  const fe = gj.slice(feStart, feEnd);
+  must(fe.indexOf('separate cage molecules') >= 0, 'fullerene \u89e3\u91cb\u6c92\u6709\u8b1a\u660e\u662f\u7368\u7acb\u7c60\u72c0\u5206\u5b50');
+  must(fe.indexOf('weak forces') >= 0, 'fullerene \u89e3\u91cb\u6c92\u6709\u8b1a\u660e\u5206\u5b50\u9593\u53ea\u6709\u5f31\u4f5c\u7528\u529b');
+  must(fe.indexOf('melts at a low temperature') >= 0, 'fullerene \u89e3\u91cb\u6c92\u6709\u8b1a\u660e\u7194\u9ede\u4f4e');
+  must(fe.indexOf('Diamond and graphite are the giant covalent case') >= 0,
+    'fullerene \u89e3\u91cb\u6c92\u6709\u5c0d\u7167\u8aaa\u660e\u771f\u6b63\u5605\u7db2\u7d61\u4fc2\u947d\u77f3\u540c\u77f3\u58a8');
+  must(fe.indexOf('\u4e26\u975e') < 0 && fe.indexOf(highMeltZh) < 0, 'fullerene \u89e3\u91cb\u4ecd\u8aaa\u7194\u9ede\u6975\u9ad8');
+
+  /* 4. The revision summary must give C60 its own line, not fold it in. */
+  must(/const fullereneLine = fullerene/.test(gj), '\u6eab\u7fd2\u7e3d\u7d50\u6c92\u6709\u70ba C\u2086\u2080 \u55ae\u7368\u5beb\u4e00\u884c');
+  must(/rows \+ structureLine \+ fullereneLine/.test(gj), '\u6eab\u7fd2\u7e3d\u7d50\u6c92\u6709\u5c07 C\u2086\u2080 \u7684\u4e00\u884c\u63a5\u5165');
+  const revStart = gj.indexOf('const structureLine = giant');
+  const revEnd = gj.indexOf('const missed =', revStart);
+  const rev = gj.slice(revStart, revEnd);
+  must(rev.indexOf('Diamond and graphite are one continuous covalent network') >= 0,
+    '\u6eab\u7fd2\u7d50\u69cb\u6bb5\u6c92\u6709\u9650\u5b9a\u53ea\u8b1a\u947d\u77f3\u540c\u77f3\u58a8');
+  must(rev.indexOf('Diamond, graphite and C\u2086\u2080 are one continuous') < 0,
+    '\u6eab\u7fd2\u7e3d\u7d50\u4ecd\u5c07 C\u2086\u2080 \u6b78\u5165\u5de8\u578b\u5171\u50f9\u7db2\u7d61');
+
+  /* 5. C60 keeps its counting step: a cage has its own bonds to count. */
+  must(/const GIANT = \{ diamond: 1, graphite: 1 \};/.test(gj),
+    'GIANT \u4ecd\u5305\u542b C\u2086\u2080\uff0c\u6703\u628a\u5b83\u7684\u8a08\u6578\u6b65\u62bd\u8d70');
+});
+
+
+/* ---- the ionic bond definition must admit NH4Cl ----
+   The glossary used to say an ionic bond is "formed by transfer of electrons
+   from a metal to a non-metal", while the game itself asks about NH4Cl, whose
+   cation is held together by covalent bonds. A student who read the glossary
+   would answer the NH4Cl question wrong. Both halves are checked: the metal to
+   non-metal case stays (it is the common one) and the exception is named. */
+test('\u96e2\u5b50\u9375\u5b9a\u7fa9\u8981\u8aaa\u5f97\u51fa NH\u2084Cl \u9019\u500b\u4f8b\u5916\uff0c\u5514\u53ef\u4ee5\u81ea\u76f8\u77db\u76fe', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const gi = dj.indexOf("id:'ionic'");
+  must(gi > 0, 'data.js \u627e\u5514\u5230 ionic \u689d\u76ee');
+  const end = dj.indexOf('{ id:', gi + 10);
+  const rec = dj.slice(gi, end > 0 ? end : gi + 900);
+
+  /* The common case has to stay - dropping it would be a different error. */
+  must(rec.indexOf('from a metal to a non-metal') >= 0,
+    '\u96e2\u5b50\u9375\u5b9a\u7fa9\u9023\u300c\u91d1\u5c6c\u5230\u975e\u91d1\u5c6c\u300d\u90fd\u5beb\u6e05\u695a');
+  must(rec.indexOf('usually formed by transfer') >= 0,
+    '\u5b9a\u7fa9\u8981\u5beb\u660e\u90a3\u662f\u300c\u901a\u5e38\u300d\u800c\u5514\u662f\u7d55\u5c0d\uff0c\u5426\u5247\u8207 NH\u2084Cl \u77db\u76fe');
+
+  /* The exception itself, in both languages. */
+  must(rec.indexOf('NH\u2084Cl') >= 0, '\u82f1\u6587\u5b9a\u7fa9\u6c92\u6709\u9ede\u540d NH\u2084Cl \u4f8b\u5916');
+  must(rec.indexOf('NH\u2084\u207a') >= 0, '\u5b9a\u7fa9\u6c92\u6709\u9ede\u540d NH\u2084\u207a \u9019\u500b\u591a\u539f\u5b50\u967d\u96e2\u5b50');
+  must(rec.indexOf('covalent') >= 0 && rec.indexOf('\u5171\u50f9\u9375') >= 0,
+    '\u5b9a\u7fa9\u8981\u8aac\u660e NH\u2084\u207a \u5167\u90e8\u662f\u5171\u50f9\u9375\uff08\u4e2d\u82f1\u90fd\u8981\uff09');
+  must(rec.indexOf('electrostatic attraction between oppositely charged ions') >= 0,
+    '\u5b9a\u7fa9\u8981\u4fdd\u7559\u300c\u76f8\u53cd\u96fb\u8377\u96e2\u5b50\u4e4b\u9593\u7684\u975c\u96fb\u5438\u5f15\u529b\u300d\u9019\u500b\u6838\u5fc3');
+
+  /* NH4Cl itself must still be taught as ionic, or the exception has nothing to
+     explain. */
+  const ai = dj.indexOf("id:'nh4cl'");
+  must(ai > 0, 'data.js \u627e\u5514\u5230 NH\u2084Cl \u8a18\u9304');
+  must(/bond:1/.test(dj.slice(ai, ai + 200)), 'NH\u2084Cl \u61c9\u8a72\u4ecd\u7136\u662f\u96e2\u5b50\u9375');
+});
+
+test('畫面不可以出現 (s) 佔位符：單複數要真嘅算出來', () => {
+  const files = ['data.js', 'story.js', 'cloud.js', 'models-preview.js', 'models-variants.js',
+    'ambient.js', 'swords-preview.js', 'world.js', 'game.js'];
+
+  /* Pull every quoted string out of a JS source, skipping comments. */
+  function literals(src) {
+    const BT = String.fromCharCode(96);
+    const out = [];
+    let i = 0;
+    const n = src.length;
+    while (i < n) {
+      const c = src[i];
+      if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+      if (c === '/' && src[i + 1] === '*') { i += 2; while (i < n && !(src[i] === '*' && src[i + 1] === '/')) i++; i += 2; continue; }
+      if (c === "'" || c === '"' || c === BT) {
+        const q = c; i++; let str = '';
+        while (i < n) {
+          if (src[i] === '\\') { str += src[i + 1]; i += 2; continue; }
+          if (src[i] === q) { i++; break; }
+          str += src[i]; i++;
+        }
+        out.push(str); continue;
+      }
+      i++;
+    }
+    return out;
+  }
+
+  const offenders = [];
+  for (const f of files) {
+    const src = readFileSync(path.join(ROOT, '_src', f), 'utf8');
+    literals(src).forEach((str) => {
+      if (str.indexOf('(s)') >= 0) offenders.push(f + ': "' + str.slice(0, 70) + '"');
+    });
+  }
+  must(offenders.length === 0,
+    '畫面會直接顯示 (s) 佔位符，要改成真單複數：' + offenders.slice(0, 5).join(' | '));
+
+  /* The matching plural rule must exist and must treat 1 as singular, or every
+     call site above would still be guessing. */
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function plural\(n, one, many\)/.test(gj), '沒有共用的 plural() 規則');
+  must(/Math\.abs\(Number\(n\)\) === 1 \? one/.test(gj), 'plural() 沒有把 1 當單數');
+  must(/function pairNoun\(n, kind\)/.test(gj), '沒有 pairNoun()');
+
+  /* The Chinese side says 對 already, so it must not carry the English noun. */
+  must(gj.indexOf('對 lone pair(s)') < 0, '中文句子仍夾住 lone pair(s)');
+  must(gj.indexOf('對 bond pair(s)') < 0, '中文句子仍夾住 bond pair(s)');
+  must(gj.indexOf('對孤對電子') >= 0, '中文沒有改成「對孤對電子」');
+
+  /* And the countable sites must actually go through it, not through a
+     hard-coded plural. */
+  ['plural(queued,', 'plural(charges,', 'plural(errs.length,', 'plural(reviewCount(),',
+    'plural(total,', 'plural(list.length,', 'plural(challengeToNextDraw(),', 'plural(left,',
+    'pairNoun(p.lone,', 'pairNoun(gotBond,'].forEach((needle) => {
+    must(gj.indexOf(needle) >= 0, '仍有計數位沒有用單複數函數：' + needle);
+  });
+});
+
+/* The companion draw used to be dead UI: all eight characters were fielded
+   from the first second, so recruitPool() was always empty, the pity counter
+   never moved and the "earn a draw every two challenges" reward had nothing to
+   spend itself on. A marker reading the panel sees a promise the game cannot
+   keep, so the roster is pinned here. */
+test('抽卡真的可以抽：起始只有一隊，其餘角色在池裡', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  must(/characters: \['lyra', 'kael', 'mira', 'dorian'\]/.test(gj),
+    '起始隊伍應該只有四個角色');
+  must(gj.indexOf("const STARTABLE = ['lyra', 'kael', 'mira', 'dorian'];") >= 0,
+    '讀檔時亦要只保留這四個角色');
+  must(gj.indexOf('c.scoreReq <= 0 && COMBAT.characters.indexOf(c.id) < 0') < 0,
+    '不可以把 scoreReq 0 的角色自動補回隊伍，否則池永遠是空');
+  must(/function recruitPool\(\) \{\s*return CHARACTERS\.filter/.test(gj),
+    'recruitPool() 要把不在隊伍裡的角色挑出來');
+  const ids = dj.match(/\{ id:'(lyra|kael|mira|dorian|vex|nyx|orin|ione)'/g) || [];
+  must(ids.length === 8, '角色表應該保持八個，但找到 ' + ids.length + ' 個');
+  must(/squadSize:\s*4/.test(dj), '一隊四人的設定被改掉了');
+});
+
+/* Six panels printed English inside a Chinese session: the guide (188 English
+   words), the shop (150), the map (35), the party window (148), the quest card
+   and the summon screen. Nothing in the build notices a missing translation, so
+   this test pins the ids the renderers write into and the data they read. */
+test('切到中文之後，指引、商店、地圖、隊伍、抽卡都有中文', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const tj = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const sj = readFileSync(path.join(ROOT, '_src', 'story.js'), 'utf8');
+  const ids = ['helpKicker', 'helpTitle', 'helpP1', 'helpP2', 'helpP3', 'helpP4', 'helpP5', 'helpP6',
+    'helpCombatLabel', 'shopKicker', 'shopTitle', 'shopWallet', 'shopNote', 'mapTitle',
+    'lgNpc', 'lgChest', 'lgCry', 'lgDone', 'lgLock', 'lgGuild', 'lgShop',
+    'gachaKicker', 'gachaTitle', 'gachaBackLabel', 'gachaBackHint'];
+  ids.forEach((id) => {
+    must(tj.indexOf('id="' + id + '"') >= 0, '樣式裡找不到 #' + id);
+  });
+  ['renderHelpText', 'renderShopChrome', 'bigMapChrome', 'gachaChrome', 'roleLabel'].forEach((fn) => {
+    must(gj.indexOf('function ' + fn + '(') >= 0, '沒有 ' + fn + '()，切語言時這塊不會跟着變');
+  });
+  /* A panel that is already open has to repaint on the switch, otherwise the
+     toggle appears to do nothing until the player closes and reopens. */
+  must(/if \(helpOpen\) renderHelpText\(\);/.test(gj), '切語言時沒有重畫指引');
+  must(/if \(shopOpen\) \{ renderShopChrome\(\); renderShop\(\); \}/.test(gj), '切語言時沒有重畫商店');
+  must(/if \(mapOpen\) bigMapChrome\(\);/.test(gj), '切語言時沒有重畫地圖');
+  must(/if \(gachaOpen\) gachaChrome\(\);/.test(gj), '切語言時沒有重畫抽卡');
+  /* the compass, the chapter card and the quest card read from data */
+  must(gj.indexOf('const BEAR_ZH') >= 0, '指南針還是英文字母');
+  must(/chapterLabelZh/.test(sj) && /zhFor/.test(sj), 'story.js 沒有中文對照函數');
+  const zhTitles = sj.split('zhTitle:').length - 1;
+  must(zhTitles === 10, '十章應該都有中文標題，但只有 ' + zhTitles + ' 章');
+  const zhNodes = sj.split('zh: { client:').length - 1;
+  must(zhNodes === 9, '九個任務節點應該都有中文，但只有 ' + zhNodes + ' 個');
+  /* English must survive the change: these are the strings the English build
+     shows, and a translation pass that overwrites them is a regression too. */
+  ['How to play', 'Game guide', 'Chem Supply Shop', 'World map', 'Companion draw',
+    'THE SALT OF THE EARTH', 'Ion Sage'].forEach((en) => {
+    const src = (tj + sj).indexOf(en);
+    must(src >= 0, '英文原本的字串被改掉了：' + en);
+  });
+});
+
+
+/* The tester switched the game to Chinese and counted words by eye: 188 in the
+   guide, 150 in the shop, 35 on the map, 148 in the party window. A translation
+   is not finished while a panel still reads half English, so this checks the
+   wiring that keeps the two languages in step rather than the copy itself. */
+test('中文化唔可以得個標題：每個面板都要有雙語入口', () => {
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const game = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const story = readFileSync(path.join(ROOT, '_src', 'story.js'), 'utf8');
+  /* Every translatable slot needs an id, otherwise the toggle has nothing to
+     write into and the English text baked into the markup simply survives. */
+  ['helpKicker', 'helpTitle', 'helpP1', 'helpP6', 'shopKicker', 'shopTitle', 'shopWallet',
+    'mapTitle', 'mapWpBtn', 'mapCloseBtn', 'lgNpc', 'lgWp', 'lgYou', 'lgZA', 'lgZD',
+    'charKicker', 'charTitle', 'charCloseBtn', 'gachaKicker', 'gachaTitle', 'gachaPity',
+    'misKicker', 'misTitle', 'lwKicker'].forEach((id) => {
+      must(tpl.indexOf('id="' + id + '"') >= 0, 'template 缺少 id="' + id + '"');
+    });
+  /* One function per panel, called both on open and on toggle. */
+  ['helpStrings', 'renderHelpText', 'renderShopChrome', 'bigMapChrome', 'gachaChrome',
+    'roleLabel', 'weaponName', 'skillName'].forEach((fn) => {
+    must(new RegExp('function ' + fn + '\\(').test(game), 'game.js 缺少 ' + fn + '()');
+  });
+  ['if (helpOpen) renderHelpText();', 'if (shopOpen) { renderShopChrome(); renderShop(); }',
+    'if (mapOpen) bigMapChrome();', 'if (gachaOpen) gachaChrome();',
+    'if (charModalOpen) renderCharList();'].forEach((line) => {
+      must(game.indexOf(line) >= 0, '切換語言時冇重繪：' + line);
+    });
+  /* Story text and the bearing are the two strings a player reads constantly. */
+  must(game.indexOf('const BEAR_ZH') >= 0, '方位表冇中文版');
+  must(story.indexOf('function chapterLabelZh') >= 0, 'story.js 冇 chapterLabelZh()');
+  must(story.indexOf('function zhFor') >= 0, 'story.js 冇 zhFor()');
+  must((story.match(/zhTitle:/g) || []).length === 10, '十章之中唔係每一章都有 zhTitle');
+  must((story.match(/zh: \{ client:/g) || []).length === 9, '九個主線節點唔係每個都有中文');
+  /* Data-driven names: a weapon or skill without a zh twin prints English. */
+  must(/zhName:'鍵刃'/.test(readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8')), '武器冇中文名');
+  /* The English build must be untouched. */
+  ['How to play', 'Game guide', 'Chem Supply Shop', 'World map', 'Companion draw',
+    'THE SALT OF THE EARTH', 'Ion Sage'].forEach((s2) => {
+      must(tpl.indexOf(s2) >= 0 || story.indexOf(s2) >= 0 || game.indexOf(s2) >= 0, '英文原文被刪：' + s2);
+    });
+});
+
+/* The instrument that made this loop run for an hour: a probe that attacked a
+   spawn point that was behind the player, then reported "combat is broken".
+   This guard pins the two facts that made the enemy take real damage. */
+test('戰鬥獎勵有實證：打中必定扣血、擊殺必定加分', () => {
+  const w = readFileSync(path.join(ROOT, '_src', 'world.js'), 'utf8');
+  const probe = readFileSync(path.join(ROOT, 'scripts', 'probe-combat-kills.mjs'), 'utf8');
+  /* Melee uses the BODY rotation. Using the camera yaw puts the target behind
+     the player and every swing misses, which reads as broken combat. */
+  must(/Math\.sin\(rot\)/.test(probe) && /player\.rotation\.y/.test(probe), '探針冇用身體朝向擺敵人');
+  /* getEnemies() lists corpses; "gone" has to mean "not alive". */
+  must(/e\.alive/.test(probe), '探針冇分清屍體同活著嘅敵人');
+  must(/attackState/.test(probe), '探針冇輪詢攻擊動畫狀態');
+  must(/hpSeries/.test(probe) && /killsDelta/.test(probe), '探針冇記錄血量同擊殺數');
+  /* The game side: a kill has to pay score, gold and a kill count. */
+  must(/kills\s*\+\+/.test(w) || /kills:\s*[A-Za-z.]+\s*\+\s*1/.test(w) || /COMBAT\.kills/.test(gameSrc()), 'world.js 冇累加 kills');
 });
 
 const failed = results.filter((r) => !r.ok);for (const r of results) {

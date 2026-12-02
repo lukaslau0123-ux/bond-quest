@@ -175,9 +175,15 @@ const COMPOUNDS = [
     note:{ en:'Graphite has layers. Each carbon bonds to three neighbours. Delocalised electrons can move along the layers and carry charge.',
            zh:'巨型共價但分層：每粒 C 同 3 個鄰居成鍵；第 4 粒電子喺層與層之間離域 — 所以石墨導電。' } },
 
-  { id:'c60', f:'C₆₀', zh:'富勒烯', comp:2, ebeh:2, bond:2, struct:'giantcov', tier:3,
-    note:{ en:'Simple molecular: C₆₀ molecules are held by weak forces between molecules — low melting point.',
-           zh:'簡單分子：C₆₀ 分子之間只靠微弱作用力 — 熔點低。' } },
+  /* C₆₀ is a MOLECULAR solid, not a giant covalent network: the covalent
+     bonds are all inside each C₆₀ molecule, and the molecules are held to each
+     other only by weak forces. That is why it melts low and dissolves in
+     organic solvents, unlike diamond or graphite. `fullerene` is its own
+     structure kind so the explanation cannot lump it back in with the
+     networks. */
+  { id:'c60', f:'C₆₀', zh:'富勒烯', comp:2, ebeh:2, bond:2, struct:'fullerene', tier:3,
+    note:{ en:'Simple molecular: each C₆₀ is a separate cage molecule, held to its neighbours only by weak forces — so it melts at a low temperature and dissolves in organic solvents. Nothing like diamond or graphite, where the covalent bonds run right through the whole solid.',
+           zh:'簡單分子：每個 C₆₀ 是一個獨立的籠狀分子，分子之間只靠微弱作用力 — 所以熔點低、可溶於有機溶劑。和 diamond、graphite 完全不同：它們的共價鍵貫穿整塊固體。' } },
 
   { id:'au', f:'Au', zh:'金', comp:3, ebeh:3, bond:3, struct:'metallic', tier:3 },
 
@@ -408,8 +414,11 @@ const DOTCROSS = [
 /* ---------- glossary ---------- */
 const GLOSSARY = [
   { id:'ionic', en:'Ionic bond', zh:'離子鍵',
-    def:{ en:'The electrostatic attraction between oppositely charged ions, formed by transfer of electrons from a metal to a non-metal.',
-          zh:'由金屬把電子轉移給非金屬後，帶相反電荷的離子之間的靜電吸引力。' } },
+    /* Doubly-charged and ammonium compounds do not fit "metal to non-metal",
+       and the game itself asks about NH₄Cl, so the definition has to admit the
+       exception instead of contradicting the lesson. */
+    def:{ en:'The electrostatic attraction between oppositely charged ions. It is usually formed by transfer of electrons from a metal to a non-metal, but not always: in NH₄Cl the bonds inside NH₄⁺ are covalent, and it is the attraction between NH₄⁺ and Cl⁻ ions that holds the lattice together.',
+          zh:'帶相反電荷離子之間的靜電吸引力。通常由金屬把電子轉移給非金屬而形成，但不一定：NH₄Cl 中 NH₄⁺ 內部是共價鍵，整個晶格靠 NH₄⁺ 與 Cl⁻ 離子之間的靜電吸引力綁住。' } },
   { id:'covalent', en:'Covalent bond', zh:'共價鍵',
     def:{ en:'A bond formed when two atoms share one or more pairs of electrons.',
           zh:'兩粒原子共用一對或多對電子而形成的鍵。' } },
@@ -597,25 +606,25 @@ const MAIN_TOTAL = NODES.filter(n => n.main).length;
    damage = per-hit; reach = attack radius; rate = min seconds between hits;
    anim = attack animation style consumed by world.js. */
 const WEAPONS = [
-  { id:'sword',   name:'Bond Blade',      type:'sword',  damage:12, reach:3.4, rate:0.36, anim:'slash',   color:0xdfeaf2, glow:0x8ff0c8, gold:0,   scoreReq:0,   quest:null,  desc:'A balanced one-handed blade. Fast, reliable, easy to combo.' },
-  { id:'great',   name:'Ion Cleaver',     type:'great',  damage:26, reach:4.0, rate:0.72, anim:'heavy',   color:0xc9d6e4, glow:0xffc85f, gold:120, scoreReq:40,  quest:'n4',  desc:'Heavy two-handed edge. Slow but hits hard with a wide arc. Forged only after the Forge Keeper\'s metal remembers.' },
-  { id:'staff',   name:'Orb Staff',       type:'staff',  damage:16, reach:6.2, rate:0.52, anim:'cast',    color:0xb9a7f0, glow:0x7fd8ff, gold:180, scoreReq:80,  quest:'n4',  desc:'Channels orbital energy. Long range and a radiant burst. Unlocked by the Forge Keeper\'s gratitude.' },
-  { id:'bows',    name:'Electron Bow',    type:'bow',    damage:10, reach:9.0, rate:0.30, anim:'shoot',   color:0xe8d9a8, glow:0xffe08a, gold:220, scoreReq:120, quest:null,  desc:'Fires electron bolts from afar. Rapid and precise.' },
-  { id:'daggers', name:'Twin Sigils',     type:'daggers',damage:8,  reach:2.8, rate:0.20, anim:'flurry',  color:0xf0c8d8, glow:0xff8fc8, gold:260, scoreReq:180, quest:null,  desc:'Paired blades for a blur of rapid strikes.' },
-  { id:'lance',   name:'Ion Lance',       type:'spear',  damage:18, reach:5.4, rate:0.44, anim:'thrust',  color:0xcdeeff, glow:0x7fd8ff, gold:150, scoreReq:60,  quest:'n4',  desc:'A long ion-tipped spear. Strikes from a step further out than any blade.' },
-  { id:'scythe',  name:'Bond Scythe',     type:'scythe', damage:24, reach:4.8, rate:0.66, anim:'sweep',   color:0xe6d4ff, glow:0xc07fe8, gold:340, scoreReq:240, quest:null,  desc:'A crescent of bonded light. Wide sweeps catch several enemies at once.' }
+  { id:'sword',   name:'Bond Blade',      type:'sword',  zhName:'鍵刃', zhType:'單手劍', damage:12, reach:3.4, rate:0.36, anim:'slash',   color:0xdfeaf2, glow:0x8ff0c8, gold:0,   scoreReq:0,   quest:null,  desc:'A balanced one-handed blade. Fast, reliable, easy to combo.', zhDesc:'平衡的單手劍，快、穩定、易連招。' },
+  { id:'great',   name:'Ion Cleaver',     type:'great',  zhName:'離子巨劈', zhType:'雙手巨劍', damage:26, reach:4.0, rate:0.72, anim:'heavy',   color:0xc9d6e4, glow:0xffc85f, gold:120, scoreReq:40,  quest:'n4',  desc:'Heavy two-handed edge. Slow but hits hard with a wide arc. Forged only after the Forge Keeper\'s metal remembers.', zhDesc:'重型雙手刃，慢但範圍大打擊力強。要在鍛造守護者喚醒金屬之後才鍛得出來。' },
+  { id:'staff',   name:'Orb Staff',       type:'staff',  zhName:'軌域法杖', zhType:'法杖', damage:16, reach:6.2, rate:0.52, anim:'cast',    color:0xb9a7f0, glow:0x7fd8ff, gold:180, scoreReq:80,  quest:'n4',  desc:'Channels orbital energy. Long range and a radiant burst. Unlocked by the Forge Keeper\'s gratitude.', zhDesc:'引導軌域能量，長距離加上爆發光芒。鍛造守護者答謝你之後才開放。' },
+  { id:'bows',    name:'Electron Bow',    type:'bow',    zhName:'電子弓', zhType:'弓', damage:10, reach:9.0, rate:0.30, anim:'shoot',   color:0xe8d9a8, glow:0xffe08a, gold:220, scoreReq:120, quest:null,  desc:'Fires electron bolts from afar. Rapid and precise.', zhDesc:'遠距離射出電子箭，又快又準。' },
+  { id:'daggers', name:'Twin Sigils',     type:'daggers',zhName:'雙符匕首', zhType:'匕首', damage:8,  reach:2.8, rate:0.20, anim:'flurry',  color:0xf0c8d8, glow:0xff8fc8, gold:260, scoreReq:180, quest:null,  desc:'Paired blades for a blur of rapid strikes.', zhDesc:'一對匕首，快得連成一片殘影。' },
+  { id:'lance',   name:'Ion Lance',       type:'spear',  zhName:'離子長槍', zhType:'長槍', damage:18, reach:5.4, rate:0.44, anim:'thrust',  color:0xcdeeff, glow:0x7fd8ff, gold:150, scoreReq:60,  quest:'n4',  desc:'A long ion-tipped spear. Strikes from a step further out than any blade.', zhDesc:'離子槍尖的長矛，比任何劍都遠一步就刺到。' },
+  { id:'scythe',  name:'Bond Scythe',     type:'scythe', zhName:'鍵鐮', zhType:'鐮刀', damage:24, reach:4.8, rate:0.66, anim:'sweep',   color:0xe6d4ff, glow:0xc07fe8, gold:340, scoreReq:240, quest:null,  desc:'A crescent of bonded light. Wide sweeps catch several enemies at once.', zhDesc:'一彎鍵結之光，大範圍橫掃可以一次掃中幾隻敵人。' }
 ];
 
 /* Playable characters. role affects stats; scoreReq gates shop unlock;
    skin variants are cosmetic outfits purchasable with gold. */
 const CHARACTERS = [
-  { id:'lyra',   name:'Elara',      gender:'female', role:'Adventurer',    color:0x343a4d, hair:0x5a3828, speed:1.00, bonus:0,    scoreReq:0,   rarity:4, element:'ember',combatRole:'damage', weapon:'sword',  desc:'A seasoned road-worn adventurer with balanced speed and power.' },
-  { id:'kael',   name:'Kael',       gender:'male',   role:'Vanguard',      color:0x6f9fd8, hair:0x2e2a2c, speed:0.92, bonus:0.15, scoreReq:0,   rarity:3, element:'terra',combatRole:'tank', weapon:'lance',  desc:'Burly shield-bearer. Slower, but hits harder.' },
-  { id:'mira',   name:'Mira',       gender:'female', role:'Arcane Caster', color:0xb9a7f0, hair:0x8a5a9a, speed:1.05, bonus:-0.05,scoreReq:60,  rarity:5, element:'tide',combatRole:'support', weapon:'staff',   desc:'Ranged orbital mage. Quick and nimble.' },
-  { id:'dorian', name:'Dorian',     gender:'male',   role:'Ranger',        color:0x8fd8b0, hair:0x7a5230, speed:1.08, bonus:0.05, scoreReq:140, rarity:4, element:'volt',combatRole:'ranged', weapon:'bows',   desc:'Keen-eyed archer. Fast footwork.' },
-  { id:'vex',    name:'Vex',        gender:'female', role:'Shadow Dancer', color:0xe08fb8, hair:0x3a2a44, speed:1.12, bonus:0.10, scoreReq:240, rarity:5, element:'shade',combatRole:'damage', weapon:'daggers',  desc:'Twin-blade whirlwind. Dangerous up close.' },
-  { id:'nyx',    name:'Nyx',        gender:'female', role:'Storm Duelist', color:0x44557f, hair:0x8b96c4, speed:1.14, bonus:0.12, scoreReq:320, rarity:5, element:'volt',combatRole:'ranged', weapon:'scythe',   desc:'Lightning duelist. Arcs jump between whoever she hits.' },
-  { id:'orin',   name:'Orin',      gender:'male',   role:'Ember Monk',    color:0xc4763a, hair:0x2a1a14, speed:0.94, bonus:0.24, scoreReq:400, rarity:5, element:'ember', combatRole:'breaker', weapon:'great', desc:'Furnace-fisted monk. Slow, heavy, and unstoppable up close.' },
+  { id:'lyra',   name:'Elara',      gender:'female', role:'Adventurer',    color:0x343a4d, hair:0x5a3828, speed:1.00, bonus:0,    scoreReq:0,   rarity:4, element:'ember',combatRole:'damage', weapon:'sword',  desc:'A seasoned road-worn adventurer with balanced speed and power.', zh:{ role:'冒險者', desc:'走遍大道的老練冒險者，速度同力量均衡。' } },
+  { id:'kael',   name:'Kael',       gender:'male',   role:'Vanguard',      color:0x6f9fd8, hair:0x2e2a2c, speed:0.92, bonus:0.15, scoreReq:0,   rarity:3, element:'terra',combatRole:'tank', weapon:'lance',  desc:'Burly shield-bearer. Slower, but hits harder.', zh:{ role:'前衛', desc:'壯碩的持盾者。慢一點，但打得更重。' } },
+  { id:'mira',   name:'Mira',       gender:'female', role:'Arcane Caster', color:0xb9a7f0, hair:0x8a5a9a, speed:1.05, bonus:-0.05,scoreReq:60,  rarity:5, element:'tide',combatRole:'support', weapon:'staff',   desc:'Ranged orbital mage. Quick and nimble.', zh:{ role:'奧術師', desc:'遠程軌道法師，靈活敏捷。' } },
+  { id:'dorian', name:'Dorian',     gender:'male',   role:'Ranger',        color:0x8fd8b0, hair:0x7a5230, speed:1.08, bonus:0.05, scoreReq:140, rarity:4, element:'volt',combatRole:'ranged', weapon:'bows',   desc:'Keen-eyed archer. Fast footwork.', zh:{ role:'遊侠', desc:'眼利的弓手，步法輕快。' } },
+  { id:'vex',    name:'Vex',        gender:'female', role:'Shadow Dancer', color:0xe08fb8, hair:0x3a2a44, speed:1.12, bonus:0.10, scoreReq:240, rarity:5, element:'shade',combatRole:'damage', weapon:'daggers',  desc:'Twin-blade whirlwind. Dangerous up close.', zh:{ role:'影舞者', desc:'雙刃旋風，近身很危險。' } },
+  { id:'nyx',    name:'Nyx',        gender:'female', role:'Storm Duelist', color:0x44557f, hair:0x8b96c4, speed:1.14, bonus:0.12, scoreReq:320, rarity:5, element:'volt',combatRole:'ranged', weapon:'scythe',   desc:'Lightning duelist. Arcs jump between whoever she hits.', zh:{ role:'雷暴決鬥家', desc:'閃電決鬥家，電弧會在打中的人之間跳。' } },
+  { id:'orin',   name:'Orin',      gender:'male',   role:'Ember Monk',    color:0xc4763a, hair:0x2a1a14, speed:0.94, bonus:0.24, scoreReq:400, rarity:5, element:'ember', combatRole:'breaker', weapon:'great', desc:'Furnace-fisted monk. Slow, heavy, and unstoppable up close.', zh:{ role:'餘燼僧', desc:'拳頭像燉爐。慢、重、近身無人擋得住。' } },
   /* Ione, the eighth character. Her name is the Greek "violet flower" and also
      the word "ion" spoken aloud, which is the whole character in one syllable:
      she is the warden of the ionic lattice, the one bond that holds by pulling
@@ -623,7 +632,7 @@ const CHARACTERS = [
      that projects a lattice field, keeps the squad standing, and pins enemies
      where they are. Everything distinctive about her lives in that one idea:
      her element, her gear and her kit are all lattice-shaped. */
-  { id:'ione',   name:'Ione',      gender:'female', role:'Ion Warden',    color:0x8ff0e6, hair:0xe6f6ef, speed:1.02, bonus:0.02, scoreReq:0,  rarity:5, element:'lattice',combatRole:'support', weapon:'staff', desc:'Warden of the ionic lattice. Her censer projects a charged field that mends allies and holds enemies in place.' }
+  { id:'ione',   name:'Ione',      gender:'female', role:'Ion Warden',    color:0x8ff0e6, hair:0xe6f6ef, speed:1.02, bonus:0.02, scoreReq:0,  rarity:5, element:'lattice',combatRole:'support', weapon:'staff', desc:'Warden of the ionic lattice. Her censer projects a charged field that mends allies and holds enemies in place.', zh:{ role:'離子守護者', desc:'晶格的守護者。她把被電荷拉在一起的那種鍵，守成一閘門。' } }
 ];
 
 /* Elemental skills — one per character, bound to the burst (K) button.
@@ -633,25 +642,25 @@ const CHARACTERS = [
    two ember and two volt characters therefore never share a skill definition.
    These are tunable local prototypes, not additional character lore. */
 const SKILL_KITS = {
-  lyra:   { small:{ name:'Ember Arc',      desc:'A close-range flame fan.', color:0xff8a3c, fx:'fan',    reach:5.2, damage:1.55, cooldown:3.2, charge:18 },
-            ult:{ name:'Cinder Ring',     desc:'A full-circle fire shockwave.', color:0xff6a2e, fx:'nova', reach:9.0, damage:4.8 } },
-  kael:   { small:{ name:'Bastion Quake', desc:'A stone shockwave that pushes enemies back.', color:0xc8a05a, fx:'spikes', reach:5.5, damage:1.65, cooldown:4.0, charge:18, knock:2.4 },
-            ult:{ name:'Continental Break',desc:'A wide ring of towering stone spikes.', color:0xe2b665, fx:'fortress', reach:10.0, damage:5.2, knock:3.0 } },
-  mira:   { small:{ name:'Tidal Orbit',   desc:'Three orbiting bolts strike nearby targets and slow them.', color:0x5fd8ff, fx:'orbit', reach:7.0, damage:1.20, cooldown:3.6, charge:16, slow:2.8, projectiles:3 },
-            ult:{ name:'Moonfall Deluge', desc:'Water columns erupt across a wide area.', color:0x58cfff, fx:'deluge', reach:11.0, damage:4.4, slow:5.0 } },
-  dorian: { small:{ name:'Forked Volley', desc:'Three fast electron arrows in a spread.', color:0xffe08a, fx:'volley', reach:15.0, damage:1.05, cooldown:2.8, charge:15, projectiles:3 },
-            ult:{ name:'Storm Roost',     desc:'Lightning strikes every nearby target.', color:0xffdf65, fx:'storm', reach:14.0, damage:4.6, chain:2 } },
-  vex:    { small:{ name:'Shade Cross',   desc:'A twin shadow slash that restores some health on hit.', color:0xc07fe8, fx:'cross', reach:4.6, damage:1.65, cooldown:3.0, charge:18, leech:0.10 },
-            ult:{ name:'Event Horizon',   desc:'A dark vortex pulls in and strikes surrounding enemies.', color:0xb969ed, fx:'vortex', reach:10.0, damage:4.5, leech:0.08 } },
-  nyx:    { small:{ name:'Circuit Lance', desc:'A piercing bolt that jumps to a second target.', color:0x8eaaff, fx:'chain', reach:12.0, damage:1.45, cooldown:3.8, charge:17, chain:1 },
-            ult:{ name:'Zero Resistance', desc:'A branching lightning web chains through the crowd.', color:0x9db7ff, fx:'web', reach:13.0, damage:4.2, chain:5 } },
-  orin:   { small:{ name:'Furnace Palm',  desc:'A short cone of concentrated flame.', color:0xff9b52, fx:'cone', reach:4.8, damage:1.85, cooldown:3.4, charge:18 },
-            ult:{ name:'Solar Crucible',  desc:'Three delayed fire eruptions surround the monk.', color:0xffb04f, fx:'crucible', reach:9.5, damage:5.5 } },
+  lyra:   { small:{ name:'Ember Arc',      zhName:'餘燼弧光',  zhDesc:'近距離扇形火焰。', color:0xff8a3c, fx:'fan',    reach:5.2, damage:1.55, cooldown:3.2, charge:18 },
+            ult:{ name:'Cinder Ring',     zhName:'燼環爆發', zhDesc:'整圈的火焰衝擊波。', color:0xff6a2e, fx:'nova', reach:9.0, damage:4.8 } },
+  kael:   { small:{ name:'Bastion Quake', zhName:'壁壘震擊', zhDesc:'推開敵人的岩石衝擊波。', color:0xc8a05a, fx:'spikes', reach:5.5, damage:1.65, cooldown:4.0, charge:18, knock:2.4 },
+            ult:{ name:'Continental Break', zhName:'板塊崩裂', zhDesc:'一整圈高聳石刺。', color:0xe2b665, fx:'fortress', reach:10.0, damage:5.2, knock:3.0 } },
+  mira:   { small:{ name:'Tidal Orbit',   zhName:'潮汐軌環', zhDesc:'三道光彈繞行，打中附近的目標並減速。', color:0x5fd8ff, fx:'orbit', reach:7.0, damage:1.20, cooldown:3.6, charge:16, slow:2.8, projectiles:3 },
+            ult:{ name:'Moonfall Deluge', zhName:'月墮洪流', zhDesc:'大片水柱從地面爆起。', color:0x58cfff, fx:'deluge', reach:11.0, damage:4.4, slow:5.0 } },
+  dorian: { small:{ name:'Forked Volley', zhName:'岔箭齊發', zhDesc:'三支散開的快箭。', color:0xffe08a, fx:'volley', reach:15.0, damage:1.05, cooldown:2.8, charge:15, projectiles:3 },
+            ult:{ name:'Storm Roost',     zhName:'風暴棲所', zhDesc:'落雷打中附近所有目標。', color:0xffdf65, fx:'storm', reach:14.0, damage:4.6, chain:2 } },
+  vex:    { small:{ name:'Shade Cross',   zhName:'影十字', zhDesc:'雙重暗影斬，命中回復少量生命。', color:0xc07fe8, fx:'cross', reach:4.6, damage:1.65, cooldown:3.0, charge:18, leech:0.10 },
+            ult:{ name:'Event Horizon',   zhName:'事件視界', zhDesc:'黑暗漩渦吸入並打擊周圍敵人。', color:0xb969ed, fx:'vortex', reach:10.0, damage:4.5, leech:0.08 } },
+  nyx:    { small:{ name:'Circuit Lance', zhName:'迴路長槍', zhDesc:'會跳到第二個目標的穿刺電光。', color:0x8eaaff, fx:'chain', reach:12.0, damage:1.45, cooldown:3.8, charge:17, chain:1 },
+            ult:{ name:'Zero Resistance', zhName:'零電阻', zhDesc:'分叉電網在人群中連鎖。', color:0x9db7ff, fx:'web', reach:13.0, damage:4.2, chain:5 } },
+  orin:   { small:{ name:'Furnace Palm',  zhName:'熔爐掌', zhDesc:'短距集中的錐形火焰。', color:0xff9b52, fx:'cone', reach:4.8, damage:1.85, cooldown:3.4, charge:18 },
+            ult:{ name:'Solar Crucible',  zhName:'日熔坩堝', zhDesc:'三處延遲爆發的火焰圍住僧人。', color:0xffb04f, fx:'crucible', reach:9.5, damage:5.5 } },
   /* Ione is the squad's medic. With a real health pool in the build her kit
      finally does what a support should: it restores HP, and the ward is the
      second half of the same idea (stay alive) rather than a substitute for it. */
-  ione:   { small:{ name:'Lattice Mend',   desc:'A charged lattice pulse: heals Ione and pins everything caught in it.', color:0x9fe4d8, fx:'ward', reach:6.4, damage:0.55, cooldown:3.0, charge:34, slow:3.2, ward:1.6, heal:26 },
-            ult:{ name:'Crystal Cathedral',desc:'A consecrated lattice: long ward, heavy slow, and a large heal.', color:0xa8f0e2, fx:'sanctuary', reach:10.5, damage:1.8, slow:6.0, ward:4.0, heal:62 } }
+  ione:   { small:{ name:'Lattice Mend',   zhName:'晶格修補', zhDesc:'帶電晶格脈衝：治療自己，並釘住被掃到的敵人。', color:0x9fe4d8, fx:'ward', reach:6.4, damage:0.55, cooldown:3.0, charge:34, slow:3.2, ward:1.6, heal:26 },
+            ult:{ name:'Crystal Cathedral', zhName:'水晶聖殿', zhDesc:'祝聖的晶格：長護盾、重減速、大量治療。', color:0xa8f0e2, fx:'sanctuary', reach:10.5, damage:1.8, slow:6.0, ward:4.0, heal:62 } }
 };
 
 /* PREVIEW ONLY: R is the provisional ultimate key. Ultimate unlock condition,
@@ -689,11 +698,11 @@ const REWARD_RULES = {
 
 /* Cosmetic skins / outfits. Applied as a colour theme on the character. */
 const SKINS = [
-  { id:'default',  name:'Field Uniform',    gold:0,   scoreReq:0,   desc:'Standard adventure outfit.' },
-  { id:'ember',    name:'Ember Regalia',    gold:100, scoreReq:30,  desc:'Warm crimson and gold accents.' },
-  { id:'tide',     name:'Tidekeeper',       gold:160, scoreReq:90,  desc:'Cool ocean blues and silver.' },
-  { id:'aurora',   name:'Aurora Silk',      gold:240, scoreReq:160, desc:'Iridescent violet and mint.' },
-  { id:'nova',     name:'Nova Plate',       gold:320, scoreReq:260, desc:'Radiant star-forged armour.' }
+  { id:'default',  name:'Field Uniform',    zhName:'野外制服', gold:0,   scoreReq:0,   desc:'Standard adventure outfit.', zhDesc:'標準冒險服裝。' },
+  { id:'ember',    name:'Ember Regalia',    zhName:'餘燼禮裝', gold:100, scoreReq:30,  desc:'Warm crimson and gold accents.', zhDesc:'暖調的深紅配金色點綴。' },
+  { id:'tide',     name:'Tidekeeper',       zhName:'守潮者', gold:160, scoreReq:90,  desc:'Cool ocean blues and silver.', zhDesc:'清冷的海洋藍配銀色。' },
+  { id:'aurora',   name:'Aurora Silk',      zhName:'極光絲衣', gold:240, scoreReq:160, desc:'Iridescent violet and mint.', zhDesc:'會變色的紫羅蘭配薄荷綠。' },
+  { id:'nova',     name:'Nova Plate',       zhName:'新星鎧', gold:320, scoreReq:260, desc:'Radiant star-forged armour.', zhDesc:'星光鍛成的燦爛鎧甲。' }
 ];
 
 /* Enemies roaming the fields and roads. hp base; score/gold rewards. */

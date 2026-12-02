@@ -216,16 +216,19 @@
 
 <div id="helpModal" class="modal">
   <div class="modalCard">
-    <div class="kicker">How to play</div>
-    <h2 class="helpTitle">Game guide</h2>
+    <div class="kicker" id="helpKicker">How to play</div>
+    <h2 class="helpTitle" id="helpTitle">Game guide</h2>
       <div class="modalBody">
-        <p>New players start with the <b>60-Second Bond Trial</b>: collect the ionic, covalent and metallic motes, forge your first bond, and unlock combat before entering the Chem Lab.</p>
-        <p>Open <b>Chem Lab</b> to continue the next chemistry challenge. Correct steps earn <b>5 XP + 3 gold</b>; a perfect challenge adds <b>30 XP + 20 gold + 1 crystal</b>. A 3+ answer streak earns <b>×1.5</b>.</p>
-        <p>Use <b>Daily</b> for a 3-question set with double rewards. Open a companion draw from the HUD <b>✦</b> button or the party menu after every 2 challenges.</p>
-        <p class="labIntro">In the world, use WASD to move, the mouse to look and E to interact. On touchscreens, use the left stick, drag to look and tap Interact.</p>
-        <label class="labToggle"><input id="combatToggle" type="checkbox"> Enable combat while exploring</label>
-        <p class="labIntro">With combat enabled, left-click or press J for a 4-hit combo (the last hit is a finisher), hold <b>F</b> and release for a charged slam, and press <b>K</b> for your element skill. <b>B</b> opens the gear shop, and <b>1</b>-<b>7</b> swaps characters instantly.</p>
-        <p class="labIntro">Your party: only the character you have switched to is on the field — nobody else is drawn in the world until you take control of them. Press <b>1</b>–<b>7</b> to take control of a character (or <b>C</b> to cycle), and the body you are controlling changes instantly. <b>Q</b> swaps weapons, and the <b>☻</b> button opens the party list.</p>
+        <!-- One paragraph per fact, each with an id so renderHelpText() can rewrite
+             it when the language changes. The English stays in the markup as the
+             default, so the guide still reads correctly before the script runs. -->
+        <p id="helpP1">New players start with the <b>60-Second Bond Trial</b>: collect the ionic, covalent and metallic motes, forge your first bond, and unlock combat before entering the Chem Lab.</p>
+        <p id="helpP2">Open <b>Chem Lab</b> to continue the next chemistry challenge. Correct steps earn <b>5 XP + 3 gold</b>; a perfect challenge adds <b>30 XP + 20 gold + 1 crystal</b>. A 3+ answer streak earns <b>×1.5</b>.</p>
+        <p id="helpP3">Use <b>Daily</b> for a 3-question set with double rewards. Open a companion draw from the HUD <b>✦</b> button or the party menu after every 2 challenges.</p>
+        <p class="labIntro" id="helpP4">In the world, use WASD to move, the mouse to look and E to interact. On touchscreens, use the left stick, drag to look and tap Interact.</p>
+        <label class="labToggle"><input id="combatToggle" type="checkbox"> <span id="helpCombatLabel">Enable combat while exploring</span></label>
+        <p class="labIntro" id="helpP5">With combat enabled, left-click or press J for a 4-hit combo (the last hit is a finisher), hold <b>F</b> and release for a charged slam, and press <b>K</b> for your element skill. <b>B</b> opens the gear shop, and <b>1</b>-<b>7</b> swaps characters instantly.</p>
+        <p class="labIntro" id="helpP6">Your party: only the character you have switched to is on the field — nobody else is drawn in the world until you take control of them. Press <b>1</b>–<b>7</b> to take control of a character (or <b>C</b> to cycle), and the body you are controlling changes instantly. <b>Q</b> swaps weapons, and the <b>☻</b> button opens the party list.</p>
       </div>
     <div class="modalFoot">
       <button class="ghost" id="helpTutBtn">Replay the tutorial</button>
@@ -269,7 +272,7 @@
   <div class="modalCard mapCard">
     <div class="mapTop">
       <div>
-        <h2 class="mapTitle">World map</h2>
+        <h2 class="mapTitle" id="mapTitle">World map</h2>
         <p id="mapObjective" class="mapObjective"></p>
       </div>
       <div class="mapTools">
@@ -292,20 +295,20 @@
       </div>
     </div>
     <div class="mapLegend">
-      <span><i class="lg lg-npc"></i>NPC — quiz</span>
-      <span><i class="lg lg-chest"></i>Chest — dot & cross</span>
-      <span><i class="lg lg-cry"></i>Vocabulary crystal</span>
-      <span><i class="lg lg-done"></i>Completed</span>
-      <span><i class="lg lg-lock"></i>Locked</span>
-      <span><i class="lg lg-guild"></i>Guild</span>
-      <span><i class="lg lg-shop"></i>Shop</span>
-      <span><i class="lg lg-wp"></i>Waypoint</span>
-      <span><i class="lg lg-you"></i>You</span>
+      <span><i class="lg lg-npc"></i><span id="lgNpc">NPC — quiz</span></span>
+      <span><i class="lg lg-chest"></i><span id="lgChest">Chest — dot & cross</span></span>
+      <span><i class="lg lg-cry"></i><span id="lgCry">Vocabulary crystal</span></span>
+      <span><i class="lg lg-done"></i><span id="lgDone">Completed</span></span>
+      <span><i class="lg lg-lock"></i><span id="lgLock">Locked</span></span>
+      <span><i class="lg lg-guild"></i><span id="lgGuild">Guild</span></span>
+      <span><i class="lg lg-shop"></i><span id="lgShop">Shop</span></span>
+      <span><i class="lg lg-wp"></i><span id="lgWp">Waypoint</span></span>
+      <span><i class="lg lg-you"></i><span id="lgYou">You</span></span>
       <span class="lgSep"></span>
-      <span><i class="lg lg-zA"></i>Ionic Plains</span>
-      <span><i class="lg lg-zB"></i>Covalent Forest</span>
-      <span><i class="lg lg-zC"></i>Metallic Mountains</span>
-      <span><i class="lg lg-zD"></i>Crystal Cavern</span>
+      <span><i class="lg lg-zA"></i><span id="lgZA">Ionic Plains</span></span>
+      <span><i class="lg lg-zB"></i><span id="lgZB">Covalent Forest</span></span>
+      <span><i class="lg lg-zC"></i><span id="lgZC">Metallic Mountains</span></span>
+      <span><i class="lg lg-zD"></i><span id="lgZD">Crystal Cavern</span></span>
     </div>
     <div class="modalFoot">
       <button class="ghost" id="mapWpBtn">Waypoints <kbd>T</kbd></button>
@@ -516,10 +519,10 @@
 
 <div id="shopModal" class="modal">
   <div class="modalCard">
-    <div class="kicker">Chem Supply Shop</div>
-    <h2 class="helpTitle">Chem Supply Shop</h2>
+    <div class="kicker" id="shopKicker">Chem Supply Shop</div>
+    <h2 class="helpTitle" id="shopTitle">Chem Supply Shop</h2>
     <div class="modalBody">
-      <div class="shopWallet">Gold: <b id="shopGold">0</b> · Unlock XP: <b id="shopScore">0</b> · Crystals: <b id="shopShards">0</b></div>
+      <div class="shopWallet" id="shopWallet">Gold: <b id="shopGold">0</b> · Unlock XP: <b id="shopScore">0</b> · Crystals: <b id="shopShards">0</b></div>
       <div id="shopTabs" class="shopTabs">
         <button class="shopTab active" data-tab="gear">⚔ Weapons</button>
         <button class="shopTab" data-tab="skins">✦ Outfits</button>
@@ -527,7 +530,7 @@
         <button class="shopTab" data-tab="supplies">◈ Supplies</button>
       </div>
       <div id="shopItems" class="shopItems"></div>
-      <div class="shopNote">Earn gold and unlock XP from chemistry and combat; crystals come from exploring and perfect challenges. Spend them here.</div>
+      <div class="shopNote" id="shopNote">Earn gold and unlock XP from chemistry and combat; crystals come from exploring and perfect challenges. Spend them here.</div>
     </div>
     <div class="modalFoot">
       <button class="primary" id="shopCloseBtn">Leave</button>
@@ -537,8 +540,8 @@
 
 <div id="charModal" class="modal">
   <div class="modalCard">
-    <div class="kicker">Party</div>
-    <h2 class="helpTitle">Companions</h2>
+    <div class="kicker" id="charKicker">Party</div>
+    <h2 class="helpTitle" id="charTitle">Companions</h2>
     <div class="modalBody">
       <div class="labRecruit">
         <p id="recruitStatus" aria-live="polite"></p>
@@ -564,8 +567,8 @@
   </div>
   <button class="gachaClose" id="gachaCloseBtn" type="button" aria-label="Close companion draw">×</button>
   <div class="gachaHead">
-    <div class="gachaKicker">BOND SUMMON</div>
-    <div class="gachaTitle">Companion draw</div>
+    <div class="gachaKicker" id="gachaKicker">BOND SUMMON</div>
+    <div class="gachaTitle" id="gachaTitle">Companion draw</div>
     <div class="gachaSub" id="gachaSub">One charge for every 2 completed chemistry challenges.</div>
   </div>
   <div class="gachaStage">
@@ -573,8 +576,8 @@
       <div class="gachaCardInner">
         <div class="gachaFace gachaBack">
           <div class="gachaRune">✦</div>
-          <div class="gachaBackLabel">BOND QUEST</div>
-          <div class="gachaBackHint">Tap to reveal</div>
+          <div class="gachaBackLabel" id="gachaBackLabel">BOND QUEST</div>
+          <div class="gachaBackHint" id="gachaBackHint">Tap to reveal</div>
         </div>
         <div class="gachaFace gachaFront" id="gachaFront"></div>
       </div>

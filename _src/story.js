@@ -15,34 +15,34 @@
      Each chapter names the next destination: a card should move the player,
      not merely describe scenery. */
   const CHAPTERS = [
-    { id: 'prologue', title: 'THE BOND AWAKENS', sub: 'Chapter I · Windvale',
+    { id: 'prologue', title: 'THE BOND AWAKENS', zhTitle: '鍵之甦醒', sub: 'Chapter I · Windvale', zhSub: '第一章 · 風谷',
       line: 'The Particle Herald is silent. Above the plaza, the bond-clock misses a beat and a thread of light slips free.',
       next: 'Meet the Ion Sage south of the gate. Follow the green beam; the white arrow on the quest panel points to him.' },
-    { id: 'salt', title: 'THE SALT OF THE EARTH', sub: 'Chapter II · The White Flats',
+    { id: 'salt', title: 'THE SALT OF THE EARTH', zhTitle: '大地之鹽', sub: 'Chapter II · The White Flats', zhSub: '第二章 · 白原',
       line: 'The bell stopped for you. At the flats a sage holds two halves of one salt crystal, as if waiting for someone the bell would choose.',
       next: 'Take the ionic fragment to the Salt Chest at Saltwatch Post, south-west across the flats. It guards the old diagram.' },
-    { id: 'gas', title: 'A BREATH SHARED', sub: 'Chapter III · The Grotto',
+    { id: 'gas', title: 'A BREATH SHARED', zhTitle: '共呼吸', sub: 'Chapter III · The Grotto', zhSub: '第三章 · 石洞',
       line: 'Inside the opened chest, someone has scratched: “1 : 1 is a ratio, not a molecule.” The Unraveller has been here.',
       next: 'Enter the Covalent Forest to the east. A Gas Spirit near the grotto has lost its twin atom.' },
-    { id: 'forge', title: 'THE FORGE THAT FORGOT', sub: 'Chapter IV · Ironwood',
+    { id: 'forge', title: 'THE FORGE THAT FORGOT', zhTitle: '遺忘的鍛爐', sub: 'Chapter IV · Ironwood', zhSub: '第四章 · 鐵木林',
       line: 'The spirit remembers its shared pair. A colder voice answers from the mountains: “And what holds a metal? Nothing you can see.”',
       next: 'Cross north-west over Forge Pass to Ironwood. Find the Forge Keeper and wake the delocalised electron sea.' },
-    { id: 'water', title: 'TEARS OF THE NYMPH', sub: 'Chapter V · The Weeping Spring',
+    { id: 'water', title: 'TEARS OF THE NYMPH', zhTitle: '水仙之淚', sub: 'Chapter V · The Weeping Spring', zhSub: '第五章 · 哭泉',
       line: 'The forge rings again, but the Unraveller calls metal a free cloud, not a bond. The spring answers with salt tears.',
       next: 'Return east to the Weeping Spring. The Water Nymph needs you to count the pairs holding her children together.' },
-    { id: 'acid', title: 'THE BITTER CHEST', sub: 'Chapter VI · The Acid Marshes',
+    { id: 'acid', title: 'THE BITTER CHEST', zhTitle: '苦澀之箱', sub: 'Chapter VI · The Acid Marshes', zhSub: '第六章 · 酸沼',
       line: 'The water bends into shape. Farther south-east, a chest exhales sour mist: someone deliberately left one ion unfinished.',
       next: 'Go south-east into the Acid Marshes. Complete the HCl diagram, including brackets and charges on every ion.' },
-    { id: 'air', title: "THE WANDERER'S RETURN", sub: 'Chapter VII · The High Road',
+    { id: 'air', title: "THE WANDERER'S RETURN", zhTitle: '遊人歸來', sub: 'Chapter VII · The High Road', zhSub: '第七章 · 高地大道',
       line: 'The sealed chest bears another sentence: “You were taught answers, not reasons.” Beyond it, a traveller cannot bind to the sky.',
       next: 'Walk east along the High Road. Answer the Air Wanderer and restore the double bond between two atoms.' },
-    { id: 'methane', title: 'FOUR HANDS, ONE HEART', sub: 'Chapter VIII · The Mire',
+    { id: 'methane', title: 'FOUR HANDS, ONE HEART', zhTitle: '四手一心', sub: 'Chapter VIII · The Mire', zhSub: '第八章 · 泥沼',
       line: 'The wanderer finally leaves footprints. In the northern mire, four dark faces wait around an empty heart.',
       next: 'Go north to the Mire chest. Place all four shared pairs in CH4; listen carefully to the voice inside.' },
-    { id: 'unraveller', title: 'THE UNRAVELLER', sub: 'Chapter IX · Beneath the Mire',
+    { id: 'unraveller', title: 'THE UNRAVELLER', zhTitle: '解構者', sub: 'Chapter IX · Beneath the Mire', zhSub: '第九章 · 泥沼之下',
       line: '“Atoms need no borrowed stories.” The chest speaks in a human voice: the Herald’s first pupil has been unfastening every bond you repaired.',
       next: 'Go north-east to the Deep Altar in the Crystal Cavern. The Crystal Scholar holds the last fragment — and he is waiting there.' },
-    { id: 'crystal', title: "THE HERALD'S LAST WORD", sub: 'Chapter X · The Deep Altar',
+    { id: 'crystal', title: "THE HERALD'S LAST WORD", zhTitle: '先驅者遺言', sub: 'Chapter X · The Deep Altar', zhSub: '第十章 · 深壇',
       line: 'The Unraveller asks the question he once failed: “What makes a crystal hard?” The prism in the Scholar’s hands is almost dark.',
       next: 'Answer with the giant covalent structure, then return to the Chem Academy in Windvale and ring the restored bond-clock.' }
   ];
@@ -55,7 +55,8 @@
       done: '"Electron transfer. Ionic." The sage joins the halves. "Take this first thread to the old chest at Saltwatch Post."',
       reward: 'Bond fragment 1 / 9 · IONIC',
       handoff: 'Where next: Salt Chest · Saltwatch Post, south-west. Draw the transferred electron.'
-    },
+    ,
+      zh: { client: '離子賢者', role: '白原守護者', objective: '出城往南，向離子先者解釋 NaCl 中的鍵' }},
     n2: {
       chapter: 1, client: 'Salt Chest', role: 'Sealed relic of the Flats',
       intro: 'The Sage’s fragment fits the lid. "Draw the transfer truly — one dot leaves, one cross arrives. Bracket both ions and write their charges." Beneath the lock, a fresh scratch reads: "A formula is only a ratio."',
@@ -63,7 +64,8 @@
       done: 'The lid opens on a green light. You recognise the Unraveller’s handwriting: he mistook a ratio for a molecule.',
       reward: 'Bond fragment 2 / 9 · NaCl diagram',
       handoff: 'Where next: Gas Spirit · the Grotto, east in the Covalent Forest. Help it find its shared pair.'
-    },
+    ,
+      zh: { client: '鹽柜', role: '白原的封存遺物', objective: '到鹽哨帕，畫出 NaCl：轉移電子、方括號同離子電荷' }},
     n3: {
       chapter: 2, client: 'Gas Spirit', role: 'Lost twin of the Grotto',
       intro: 'A spirit flickers beside an empty outline of itself. "The Unraveller said our bond was only a story, and my twin vanished. Two nuclei, one shared pair — can you prove we belonged together?"',
@@ -71,23 +73,26 @@
       done: 'The twins reunite. "Covalent. Not imagination — a shared electron pair attracted by both nuclei."',
       reward: 'Bond fragment 3 / 9 · COVALENT',
       handoff: 'Where next: Forge Keeper · Ironwood, north-west over Forge Pass. Wake the electron sea.'
-    },
+    ,
+      zh: { client: '氣體精靈', role: '石洞裡失散的雙胞胎', objective: '進入東邊的森林，幫氣體精靈恢復 H2 的共用電子對' }},
     n4: {
-      chapter: 3, client: 'Forge Keeper', role: 'Smith of Ironwood',
+      chapter: 3, client: 'Forge Keeper', role: 'Warden of Ironwood',
       intro: 'The hammer strikes iron without a spark. "He called the electron sea a fairy tale. Now no charge crosses my forge. Tell me what moves through this metal."',
       objective: 'Cross to Ironwood and diagnose why the Forge Keeper’s Fe no longer conducts',
       done: 'Sparks race over the anvil. "Delocalised electrons. Metallic. A bond you cannot point to can still hold a mountain."',
       reward: 'Bond fragment 4 / 9 · METALLIC',
       handoff: 'Where next: Water Nymph · the Weeping Spring, east. Count H2O’s lone and bond pairs.'
-    },
+    ,
+      zh: { client: '鍛造守護者', role: '鐵木林守護者', objective: '過穎到鐵木林，診断為何鍛造守護者的 Fe 不再導電' }},
     n5: {
-      chapter: 4, client: 'Water Nymph', role: 'Guardian of the Weeping Spring',
+      chapter: 4, client: 'Water Nymph', role: 'Keeper of the Weeping Spring',
       intro: 'She cups water that will not hold its bent shape. "He told my hydrogen children that sharing was impossible. Two lone pairs remain on oxygen; two pairs must be shared. Can you count what he denied?"',
       objective: 'At the eastern spring, classify H2O and account for its electron pairs',
       done: 'The droplets settle into a bent embrace. "Shared pairs. Covalent. Even a tear has a structure."',
       reward: 'Bond fragment 5 / 9 · H2O',
       handoff: 'Where next: Acid Chest · Acid Marshes, south-east. Finish the HCl diagram he left broken.'
-    },
+    ,
+      zh: { client: '水仙', role: '哭泉守護者', objective: '到東邊的泉水，分類 H2O 並核對它的電子對' }},
     n6: {
       chapter: 5, client: 'Acid Chest', role: 'The hungry reliquary',
       intro: 'The mist forms the Unraveller’s words: "An ion is just an atom with a label." The lock rejects that label. "Draw every outer electron. Put square brackets around each ion and write the charge it truly carries."',
@@ -95,7 +100,8 @@
       done: 'The acid mist clears. The chest reveals his next line: "You were taught answers, not reasons." You have both now.',
       reward: 'Bond fragment 6 / 9 · HCl diagram',
       handoff: 'Where next: Air Wanderer · the High Road, east. Explain the double bond in CO2.'
-    },
+    ,
+      zh: { client: '酸澀寶箱', role: '渴望的聖物箱', objective: '到酸沼，完成 HCl：電子對、[ ] 方括號同離子電荷' }},
     n7: {
       chapter: 6, client: 'Air Wanderer', role: 'Voice on the High Road',
       intro: 'The traveller casts no shadow. "He separated my two oxygens from my two carbons and called the formula enough. But carbon forms four shared pairs here. What joins us into one molecule?"',
@@ -103,7 +109,8 @@
       done: '"Two double bonds," the wanderer laughs, and leaves a footprint. "Not separate atoms. One molecular structure."',
       reward: 'Bond fragment 7 / 9 · CO2',
       handoff: 'Where next: Methane Chest · the Mire, north. Rebuild CH4’s four shared pairs.'
-    },
+    ,
+      zh: { client: '飄泊旅人', role: '高地大道上的聲音', objective: '在酸沼東邊見飄泊旅人，解釋 CO2 的鍵合' }},
     n8: {
       chapter: 7, client: 'Methane Chest', role: 'The Unraveller’s confession',
       intro: 'Four hydrogen faces orbit an empty carbon. A human voice comes through the keyhole: "I was the Herald’s first pupil. He failed me on the crystal question. If bonds cannot be seen, why should anyone believe them?"',
@@ -111,7 +118,8 @@
       done: 'Four lights click into place. The voice hardens: "Come to the Deep Altar. Let the crystal answer for your teacher."',
       reward: 'Bond fragment 8 / 9 · CH4 diagram',
       handoff: 'Where next: Crystal Scholar · Deep Altar, north-east. The Unraveller is waiting.'
-    },
+    ,
+      zh: { client: '甲烷寶箱', role: '解構者的自白', objective: '到北邊泥沼的寶箱，把 CH4 四對共用電子對全部放好' }},
     n9: {
       chapter: 9, client: 'Crystal Scholar', role: 'Last voice of the Herald',
       intro: 'At the Deep Altar, the Scholar shields a fractured prism. Behind her stands the Unraveller. "My first pupil asks what makes a crystal hard," she says. "Answer him with a structure he cannot dismiss as a story."',
@@ -119,7 +127,8 @@
       done: '"A giant covalent lattice." The prism becomes a bridge of light. The Unraveller touches it — and it holds his weight. The Herald’s final song returns.',
       reward: 'Bond fragment 9 / 9 · REALM RESTORED',
       handoff: 'Epilogue: return to the Chem Academy in Windvale and ring the restored bond-clock.'
-    }
+    ,
+      zh: { client: '水晶學者', role: '先驅者的最後一把聲', objective: '在深壇，分辨 BF3 分子同鑽石的巨型共價結構' }}
   };
 
   function storyFor(id) { return STORY[id] || null; }
@@ -131,9 +140,22 @@
     const c = chapterFor(id);
     return c ? c.title + ' · ' + c.sub : null;
   }
+  /* Chinese for the same three facts the quest card prints: the chapter name,
+     who is asking, and what they are asking for. Kept next to the English in
+     the data rather than in the view, so a translation cannot drift away from
+     the line it belongs to. */
+  function chapterLabelZh(id) {
+    const c = chapterFor(id);
+    return c ? (c.zhTitle || c.title) + ' · ' + (c.zhSub || c.sub) : null;
+  }
+  function zhFor(id) {
+    const s = STORY[id];
+    return (s && s.zh) ? s.zh : null;
+  }
 
   global.Story = {
     chapters: CHAPTERS, story: STORY,
-    forNode: storyFor, chapterFor: chapterFor, chapterLabel: chapterLabel
+    forNode: storyFor, chapterFor: chapterFor, chapterLabel: chapterLabel,
+    chapterLabelZh: chapterLabelZh, zhFor: zhFor
   };
 })(window);
