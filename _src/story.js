@@ -65,7 +65,7 @@
       reward: 'Bond fragment 2 / 9 · NaCl diagram',
       handoff: 'Where next: Gas Spirit · the Grotto, east in the Covalent Forest. Help it find its shared pair.'
     ,
-      zh: { client: '鹽柜', role: '白原的封存遺物', objective: '到鹽哨帕，畫出 NaCl：轉移電子、方括號同離子電荷' }},
+      zh: { client: '鹽櫃', role: '白原的封存遺物', objective: '到鹽哨帕，畫出 NaCl：轉移電子、方括號同離子電荷' }},
     n3: {
       chapter: 2, client: 'Gas Spirit', role: 'Lost twin of the Grotto',
       intro: 'A spirit flickers beside an empty outline of itself. "The Unraveller said our bond was only a story, and my twin vanished. Two nuclei, one shared pair — can you prove we belonged together?"',
@@ -83,7 +83,7 @@
       reward: 'Bond fragment 4 / 9 · METALLIC',
       handoff: 'Where next: Water Nymph · the Weeping Spring, east. Count H2O’s lone and bond pairs.'
     ,
-      zh: { client: '鍛造守護者', role: '鐵木林守護者', objective: '過穎到鐵木林，診断為何鍛造守護者的 Fe 不再導電' }},
+      zh: { client: '鍛造守護者', role: '鐵木林守護者', objective: '過橋到鐵木林，診斷為何鍛造守護者的 Fe 不再導電' }},
     n5: {
       chapter: 4, client: 'Water Nymph', role: 'Keeper of the Weeping Spring',
       intro: 'She cups water that will not hold its bent shape. "He told my hydrogen children that sharing was impossible. Two lone pairs remain on oxygen; two pairs must be shared. Can you count what he denied?"',

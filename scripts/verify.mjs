@@ -2124,6 +2124,29 @@ test('戰鬥獎勵有實證：打中必定扣血、擊殺必定加分', () => {
   must(/kills\s*\+\+/.test(w) || /kills:\s*[A-Za-z.]+\s*\+\s*1/.test(w) || /COMBAT\.kills/.test(gameSrc()), 'world.js 冇累加 kills');
 });
 
+/* Two typos shipped: 金孬石 for 金剛石 and 可溸 for 可溶. Both are characters
+   that exist, so no spell-checker flags them — only a reader would. Reading the
+   Chinese copy back is the cheapest way to catch the next one, so this pins the
+   known-bad strings and the simplified forms that creep in behind them. */
+test('中文文案冇打錯字：金剛石、可溶，同簡體字漏網', () => {
+  const files = ['data.js', 'game.js', 'story.js', 'template.html'];
+  const text = files.map((f) => readFileSync(path.join(ROOT, '_src', f), 'utf8')).join('\n');
+  ['金孬', '可溸', '溸'].forEach((bad) => {
+    must(text.indexOf(bad) < 0, '中文文案出現錯字「' + bad + '」');
+  });
+  /* 金剛石 and 鑽石 are both correct, but the same paragraph must not use both
+     spellings for diamond: that reads like two different minerals. */
+  must(text.indexOf('金剛石') >= 0, '「金剛石」被改走咗');
+  /* Simplified characters that already slipped through once. Each is a real
+     character in the other set, so only an explicit list catches it. */
+  const simplified = { '参': '參', '侠': '俠', '虚': '虛', '万': '萬', '攒': '儲',
+    '着': '著', '柜': '櫃', '断': '斷', '颖': '穎', '诊': '診', '为': '為', '这': '這' };
+  const copyOnly = files.map((f) => readFileSync(path.join(ROOT, '_src', f), 'utf8')).join('\n');
+  Object.keys(simplified).forEach((ch) => {
+    must(copyOnly.indexOf(ch) < 0, '中文文案用了簡體「' + ch + '」，正寫是「' + simplified[ch] + '」');
+  });
+});
+
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }

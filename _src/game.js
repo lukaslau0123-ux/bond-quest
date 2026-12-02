@@ -3293,7 +3293,7 @@ function chemistryDiagram(c, kind) {
       correct: { en: 'The atoms are joined in one continuous covalent network, so melting it means breaking covalent bonds.',
                  zh: '所有原子連成一個連續的共價網絡；要熔化就要打斷共價鍵。' },
       why: { en: 'Diamond and graphite are giant covalent structures: billions of atoms share covalent bonds in one continuous network. There are no separate molecules, so melting one means breaking covalent bonds — hence the very high melting point. C₆₀ is NOT one of these: it is a molecular solid, built from separate C₆₀ cage molecules with only weak forces between them, so it melts low and dissolves in organic solvents.',
-             zh: '金孬石和石墨都是巨型共價結構：億萬粒原子在一個連續網絡中共享共價鍵，沒有獨立分子，所以要熔它就要打斷共價鍵 — 熔點因此極高。C₆₀ 不屬於這一類：它是分子固體，由一個個獨立的 C₆₀ 籠狀分子組成，分子之間只有微弱作用力，所以熔點低、可溶於有機溶劑。' }
+             zh: '金剛石和石墨都是巨型共價結構：億萬粒原子在一個連續網絡中共享共價鍵，沒有獨立分子，所以要熔它就要打斷共價鍵 — 熔點因此極高。C₆₀ 不屬於這一類：它是分子固體，由一個個獨立的 C₆₀ 籠狀分子組成，分子之間只有微弱作用力，所以熔點低、可溶於有機溶劑。' }
     },
     /* C₆₀ needs its own kind: it is covalent like a simple molecule but it is a
        SOLID, and calling it a giant covalent network gets the melting point and
@@ -3304,7 +3304,7 @@ function chemistryDiagram(c, kind) {
       correct: { en: 'It is made of separate cage molecules; inside each cage the atoms are covalently bonded, but the molecules are held to each other only by weak forces.',
                  zh: '它由一個個獨立的籠狀分子組成；籠內原子以共價鍵相連，但分子之間只靠微弱作用力綁住。' },
       why: { en: 'C₆₀ is a molecular solid. Each molecule is a separate cage of 60 carbon atoms with covalent bonds inside it, and the cages are packed together by weak forces only. Melting it separates the molecules — it does not break covalent bonds — so it melts at a low temperature and dissolves in organic solvents. Diamond and graphite are the giant covalent case: one continuous network of atoms with no separate molecules.',
-             zh: 'C₆₀ 是分子固體。每個分子是一個由 60 粒碳原子組成的獨立籠，籠內才是共價鍵；籠與籠之間只靠微弱作用力。熔化 C₆₀ 只是把分子分開 — 不需要打斷共價鍵 — 所以熔點低、可溸於有機溶劑。金孬石、石墨才是巨型共價結構：一個連續網絡、沒有獨立分子。' }
+             zh: 'C₆₀ 是分子固體。每個分子是一個由 60 粒碳原子組成的獨立籠，籠內才是共價鍵；籠與籠之間只靠微弱作用力。熔化 C₆₀ 只是把分子分開 — 不需要打斷共價鍵 — 所以熔點低、可溶於有機溶劑。金剛石、石墨才是巨型共價結構：一個連續網絡、沒有獨立分子。' }
     },
     simplemol: {
       q: { en: ' is covalent. Which statement describes its structure?',
@@ -4463,7 +4463,7 @@ function chemistryDiagram(c, kind) {
           '<span class="dcIonNum">' + (allPairs ? '✓' : '1') + '</span>' +
           '<div class="dcIonBody"><b>' + bi('Fill every electron pair slot', '填滿每個電子對') + '</b>' +
           '<p>' + bi('Press a dashed circle once to place a whole pair. One dot + one cross in every bond.',
-                     '點一下虚線圓圈就會放入整對電子；每個鍵都是一 dot 加一 cross。') + '</p></div>' +
+                     '點一下虛線圓圈就會放入整對電子；每個鍵都是一 dot 加一 cross。') + '</p></div>' +
           '<span class="dcIonCount">' + st.filled + ' / ' + st.total + '</span>' +
         '</div>' +
         '<div class="dcIonStep' + (st.bracket ? ' done' : (allPairs ? ' doing' : ' todo')) + '">' +
@@ -5210,8 +5210,8 @@ function chemistryDiagram(c, kind) {
           'the cages touch only by weak forces, so it melts low and dissolves in organic solvents. ' +
           'Do not call it a network — that is diamond and graphite.',
           'C₆₀ 係一個個獨立嘅籠狀分子。共價鍵在籠內；' +
-          '籠與籠之間只靠弱作用力，所以熔點低、可溸於有機溶劑。' +
-          '千万唔話它係網絡 —— 網絡係鑽石同石墨。') + '</p>'
+          '籠與籠之間只靠弱作用力，所以熔點低、可溶於有機溶劑。' +
+          '千萬唔好話佢係網絡 —— 網絡係鑽石同石墨。') + '</p>'
       : '';
     const missed = attempts.filter(a => !a.correct && a.kind === 'bond').length;
     const tail = missed
@@ -5402,7 +5402,7 @@ function chemistryDiagram(c, kind) {
       const k = b.dataset.tab; if (tabs[k]) b.textContent = tabs[k];
     });
     set('shopNote', bi('Earn gold and unlock XP from chemistry and combat; crystals come from exploring and perfect challenges. Spend them here.',
-      '答化學題同打鬥都會攒到金幣同解鎖 XP；水晶來自探索同全對挑戰。在這裡花掉它。'));
+      '答化學題同打鬥都會儲到金幣同解鎖 XP；水晶來自探索同全對挑戰。在這裡花掉它。'));
     set('shopCloseBtn', bi('Leave', '離開'));
   }
   $('helpBtn').addEventListener('click', openHelp);
@@ -6412,7 +6412,7 @@ function chemistryDiagram(c, kind) {
         const gateOk = COMBAT.score >= s.scoreReq;
         const afford = COMBAT.gold >= s.gold;
         let label, dis = '';
-        if (equipped) { label = bi('Wearing', '穿着中'); dis = ' disabled'; }
+        if (equipped) { label = bi('Wearing', '穿著中'); dis = ' disabled'; }
         else if (owned) { label = bi('Wear', '穿上'); }
         else if (!gateOk) { label = '🔒 ' + s.scoreReq + ' XP'; dis = ' disabled'; }
         else if (!afford) { label = bi(s.gold + ' gold', s.gold + ' 金'); dis = ' disabled'; }

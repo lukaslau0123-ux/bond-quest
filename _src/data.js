@@ -378,7 +378,7 @@ const DOTCROSS = [
       { sym:'N', x:520, y:250, r:78, lonePairs:1, bondPairs:3 }
     ], bonds:[{a:0,b:1,pairs:3}],
     hint:{ en:'Each N has 5 outer electrons: 3 are shared to make a triple bond, the other 2 stay as one lone pair. Never forget the lone pair — N₂ has one on each atom.',
-           zh:'每粒 N 有 5 粒最外層電子：3 粒共用形成参鍵，剩下 2 粒成一對孤對。千萬別忘記孤對 — N₂ 兩粒 N 各有一對。' } },
+           zh:'每粒 N 有 5 粒最外層電子：3 粒共用形成三鍵，剩下 2 粒成一對孤對。千萬別忘記孤對 — N₂ 兩粒 N 各有一對。' } },
 
   { id:'dc-co2', compound:'CO₂', type:'covalent', tier:3,
     atoms:[
@@ -621,7 +621,7 @@ const CHARACTERS = [
   { id:'lyra',   name:'Elara',      gender:'female', role:'Adventurer',    color:0x343a4d, hair:0x5a3828, speed:1.00, bonus:0,    scoreReq:0,   rarity:4, element:'ember',combatRole:'damage', weapon:'sword',  desc:'A seasoned road-worn adventurer with balanced speed and power.', zh:{ role:'冒險者', desc:'走遍大道的老練冒險者，速度同力量均衡。' } },
   { id:'kael',   name:'Kael',       gender:'male',   role:'Vanguard',      color:0x6f9fd8, hair:0x2e2a2c, speed:0.92, bonus:0.15, scoreReq:0,   rarity:3, element:'terra',combatRole:'tank', weapon:'lance',  desc:'Burly shield-bearer. Slower, but hits harder.', zh:{ role:'前衛', desc:'壯碩的持盾者。慢一點，但打得更重。' } },
   { id:'mira',   name:'Mira',       gender:'female', role:'Arcane Caster', color:0xb9a7f0, hair:0x8a5a9a, speed:1.05, bonus:-0.05,scoreReq:60,  rarity:5, element:'tide',combatRole:'support', weapon:'staff',   desc:'Ranged orbital mage. Quick and nimble.', zh:{ role:'奧術師', desc:'遠程軌道法師，靈活敏捷。' } },
-  { id:'dorian', name:'Dorian',     gender:'male',   role:'Ranger',        color:0x8fd8b0, hair:0x7a5230, speed:1.08, bonus:0.05, scoreReq:140, rarity:4, element:'volt',combatRole:'ranged', weapon:'bows',   desc:'Keen-eyed archer. Fast footwork.', zh:{ role:'遊侠', desc:'眼利的弓手，步法輕快。' } },
+  { id:'dorian', name:'Dorian',     gender:'male',   role:'Ranger',        color:0x8fd8b0, hair:0x7a5230, speed:1.08, bonus:0.05, scoreReq:140, rarity:4, element:'volt',combatRole:'ranged', weapon:'bows',   desc:'Keen-eyed archer. Fast footwork.', zh:{ role:'遊俠', desc:'眼利的弓手，步法輕快。' } },
   { id:'vex',    name:'Vex',        gender:'female', role:'Shadow Dancer', color:0xe08fb8, hair:0x3a2a44, speed:1.12, bonus:0.10, scoreReq:240, rarity:5, element:'shade',combatRole:'damage', weapon:'daggers',  desc:'Twin-blade whirlwind. Dangerous up close.', zh:{ role:'影舞者', desc:'雙刃旋風，近身很危險。' } },
   { id:'nyx',    name:'Nyx',        gender:'female', role:'Storm Duelist', color:0x44557f, hair:0x8b96c4, speed:1.14, bonus:0.12, scoreReq:320, rarity:5, element:'volt',combatRole:'ranged', weapon:'scythe',   desc:'Lightning duelist. Arcs jump between whoever she hits.', zh:{ role:'雷暴決鬥家', desc:'閃電決鬥家，電弧會在打中的人之間跳。' } },
   { id:'orin',   name:'Orin',      gender:'male',   role:'Ember Monk',    color:0xc4763a, hair:0x2a1a14, speed:0.94, bonus:0.24, scoreReq:400, rarity:5, element:'ember', combatRole:'breaker', weapon:'great', desc:'Furnace-fisted monk. Slow, heavy, and unstoppable up close.', zh:{ role:'餘燼僧', desc:'拳頭像燉爐。慢、重、近身無人擋得住。' } },
