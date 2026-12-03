@@ -31,8 +31,7 @@
     <button class="iconBtn reviewHudBtn" id="reviewBtn" title="Practise the steps you got wrong">↻ <span id="reviewBadge">0</span></button>
 <button class="iconBtn indexHudBtn" id="indexBtn" title="Compound index — what you can explain"><span id="indexBadge">▦ 0</span></button>
     <button class="iconBtn gachaHudBtn" id="gachaBtn" title="Companion draw · one charge per 2 challenges">✦ <span id="gachaBadge"></span></button>
-    <button class="iconBtn langBtn" id="langBtn" title="Switch challenge language">EN</button>
-    <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
+        <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
     <button class="iconBtn" id="helpBtn" title="How to play">?</button>
     <button class="iconBtn moreBtn" id="moreBtn" title="More" aria-haspopup="true" aria-expanded="false">⋯</button>
     <!-- The five buttons below were five more glyphs in the same row, which is
@@ -136,7 +135,7 @@
   <canvas id="minimap" width="360" height="360"></canvas>
 
   <div id="prompt">Press <kbd>E</kbd> to interact</div>
-  <div id="controlsHint">WASD move · LMB/J attack · F heavy · K skill · R ultimate · Shift dash · E interact · 1–8 character · C cycle · Q squad · H help</div>
+  <div id="controlsHint">WASD move · LMB/J attack · F heavy · K skill · R ultimate · Shift dash · E interact · 1–8 switch character · C cycle · Q squad · H help</div>
   <div id="lockHint">Click to lock mouse</div>
   <!-- Health pool. The bar is the only place the player's own life is shown,
        so it sits directly above the two ability meters and shares their width. -->
@@ -255,7 +254,6 @@
         <h2 class="helpTitle" id="misTitle">Misconception clinic</h2>
         <div class="npcLine" id="misSub"></div>
       </div>
-      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
     </div>
     <div class="modalBody">
       <div id="misStats" class="sumStats"></div>
@@ -326,7 +324,6 @@
         <div class="npcChapter" id="npcChapter"></div>
         <div class="npcLine" id="npcLine"></div>
       </div>
-      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
     </div>
     <div class="modalBody">
       <div id="stepDots" class="stepDots"></div>
@@ -352,7 +349,6 @@
         <div class="npcName" id="dcTitle">📖 LEARNING · Dot-and-cross diagram</div>
         <div class="npcLine" id="dcSub"></div>
       </div>
-      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
     </div>
     <div class="modalBody">
       <div id="dcToolbar" class="dcToolbar"></div>
@@ -599,7 +595,6 @@
         <h2 class="helpTitle" id="dailyTitle">Daily 3-question set</h2>
         <div class="npcLine" id="dailySub"></div>
       </div>
-      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
     </div>
     <div class="modalBody">
       <div class="dailyProgress" id="dailyProgress"></div>
@@ -666,7 +661,6 @@
         <h2 class="helpTitle" id="reviewTitle">Practise my misses</h2>
         <div class="npcLine" id="reviewSub"></div>
       </div>
-      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
     </div>
     <div class="modalBody">
       <div class="reviewProgress" id="reviewProgress"></div>
@@ -688,7 +682,6 @@
         <h2 class="helpTitle" id="indexTitle">Compound index</h2>
         <div class="npcLine" id="indexSub"></div>
       </div>
-      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
     </div>
     <div class="modalBody">
       <div class="indexProgress" id="indexProgress"></div>
@@ -710,7 +703,6 @@
         <h2 class="helpTitle" id="recordTitle">Trial record</h2>
         <div class="npcLine" id="recordSub"></div>
       </div>
-      <button class="langToggle" type="button" data-lang-toggle>EN / 中文</button>
     </div>
     <div class="modalBody">
       <div class="sumStats" id="recordStats"></div>

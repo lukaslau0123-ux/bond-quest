@@ -54,7 +54,7 @@
       zhLine: '旅人終於留下腳印。北面泥沼中，四張暗臉圍住一個空的心。',
       zhNext: '北行到泥沼寶箱。把四對共用電子全部放入 CH₄；留心聽箱內的聲音。',
       line: 'The wanderer finally leaves footprints. In the northern mire, four dark faces wait around an empty heart.',
-      next: 'Go north to the Mire chest. Place all four shared pairs in CH4; listen carefully to the voice inside.' },
+      next: 'Go north to the Mire chest. Place all four shared pairs in CH₄; listen carefully to the voice inside.' },
     { id: 'unraveller', title: 'THE UNRAVELLER', zhTitle: '解構者', sub: 'Chapter IX · Beneath the Mire', zhSub: '第九章 · 泥沼之下',
       zhLine: '「原子不需要借來的故事。」寶箱用人聲講話：先驅者的第一個學生，一直解開你修好的每一條鍵。',
       zhNext: '向東北到水晶洞窟的深壇。水晶學者守住最後一塊碎片 — 他正在那裡等你。',
@@ -91,12 +91,12 @@
     n3: {
       chapter: 2, client: 'Gas Spirit', role: 'Lost twin of the Grotto',
       intro: 'A spirit flickers beside an empty outline of itself. "The Unraveller said our bond was only a story, and my twin vanished. Two nuclei, one shared pair — can you prove we belonged together?"',
-      objective: 'Enter the eastern forest and restore the Gas Spirit’s shared pair in H2',
+      objective: 'Enter the eastern forest and restore the Gas Spirit’s shared pair in H₂',
       done: 'The twins reunite. "Covalent. Not imagination — a shared electron pair attracted by both nuclei."',
       reward: 'Bond fragment 3 / 9 · COVALENT',
       handoff: 'Where next: Forge Keeper · Ironwood, north-west over Forge Pass. Wake the electron sea.'
     ,
-      zh: { client: '氣體精靈', role: '石洞裡失散的雙胞胎', objective: '進入東邊的森林，幫氣體精靈恢復 H2 的共用電子對',
+      zh: { client: '氣體精靈', role: '石洞裡失散的雙胞胎', objective: '進入東邊的森林，幫氣體精靈恢復 H₂ 的共用電子對',
            intro: '一隻精靈喺自己空洞嘅輪廓旁邊閃動。「解構者話我哋嘅鍵只係故事，我嘅孿生就消失咗。兩個原子核，一對共用電子 — 你可以證明我哋本來係一對咩？」' }},
     n4: {
       chapter: 3, client: 'Forge Keeper', role: 'Warden of Ironwood',
@@ -104,19 +104,19 @@
       objective: 'Cross to Ironwood and diagnose why the Forge Keeper’s Fe no longer conducts',
       done: 'Sparks race over the anvil. "Delocalised electrons. Metallic. A bond you cannot point to can still hold a mountain."',
       reward: 'Bond fragment 4 / 9 · METALLIC',
-      handoff: 'Where next: Water Nymph · the Weeping Spring, east. Count H2O’s lone and bond pairs.'
+      handoff: 'Where next: Water Nymph · the Weeping Spring, east. Count H₂O’s lone and bond pairs.'
     ,
       zh: { client: '鍛造守護者', role: '鐵木林守護者', objective: '過橋到鐵木林，診斷為何鍛造守護者的 Fe 不再導電',
            intro: '鐵鎚打落鐵上，卻冇火花。「佢話電子海係童話。而家我嘅爐再也傳唔到電。你話俾我聽，金屬裡到底有乜嘢郁緊？」' }},
     n5: {
       chapter: 4, client: 'Water Nymph', role: 'Keeper of the Weeping Spring',
       intro: 'She cups water that will not hold its bent shape. "He told my hydrogen children that sharing was impossible. Two lone pairs remain on oxygen; two pairs must be shared. Can you count what he denied?"',
-      objective: 'At the eastern spring, classify H2O and account for its electron pairs',
+      objective: 'At the eastern spring, classify H₂O and account for its electron pairs',
       done: 'The droplets settle into a bent embrace. "Shared pairs. Covalent. Even a tear has a structure."',
-      reward: 'Bond fragment 5 / 9 · H2O',
+      reward: 'Bond fragment 5 / 9 · H₂O',
       handoff: 'Where next: Acid Chest · Acid Marshes, south-east. Finish the HCl diagram he left broken.'
     ,
-      zh: { client: '水之精靈', role: '哭泉守護者', objective: '到東邊的泉水，分類 H2O 並核對它的電子對',
+      zh: { client: '水之精靈', role: '哭泉守護者', objective: '到東邊的泉水，分類 H₂O 並核對它的電子對',
            intro: '佢雙手捧住一汪水，但水維持唔住彎曲形狀。「佢同我嘅氫孩子話，共用電子係冇可能。氧上仲有兩對孤對電子，另外兩對必須共用。你可唔可以數清楚佢否定嘅嘢？」' }},
     n6: {
       chapter: 5, client: 'Acid Chest', role: 'The hungry reliquary',
@@ -124,39 +124,39 @@
       objective: 'At the Acid Marshes, complete HCl: electron pairs, [ ] brackets and ion charges',
       done: 'The acid mist clears. The chest reveals his next line: "You were taught answers, not reasons." You have both now.',
       reward: 'Bond fragment 6 / 9 · HCl diagram',
-      handoff: 'Where next: Air Wanderer · the High Road, east. Explain the double bond in CO2.'
+      handoff: 'Where next: Air Wanderer · the High Road, east. Explain the double bond in CO₂.'
     ,
       zh: { client: '酸之寶箱', role: '渴望的聖物箱', objective: '到酸沼，完成 HCl：電子對、[ ] 方括號同離子電荷',
            intro: '霧裡浮現解構者的說話：「離子只係一個貼咗標籤嘅原子。」鎖拒絕咗個標籤。「畫出全部外層電子。每個離子加方括號，寫上真正嘅電荷。」' }},
     n7: {
       chapter: 6, client: 'Air Wanderer', role: 'Voice on the High Road',
-      intro: 'The traveller casts no shadow. "He separated my two oxygens from my two carbons and called the formula enough. But carbon forms four shared pairs here. What joins us into one molecule?"',
-      objective: 'Meet the Air Wanderer east of the marshes and explain the bonding in CO2',
+      intro: 'The traveller casts no shadow. "He separated my two oxygens from my carbon and called the formula enough. But carbon forms four shared pairs here. What joins us into one molecule?"',
+      objective: 'Meet the Air Wanderer east of the marshes and explain the bonding in CO₂',
       done: '"Two double bonds," the wanderer laughs, and leaves a footprint. "Not separate atoms. One molecular structure."',
-      reward: 'Bond fragment 7 / 9 · CO2',
-      handoff: 'Where next: Methane Chest · the Mire, north. Rebuild CH4’s four shared pairs.'
+      reward: 'Bond fragment 7 / 9 · CO₂',
+      handoff: 'Where next: Methane Chest · the Mire, north. Rebuild CH₄’s four shared pairs.'
     ,
-      zh: { client: '空氣旅人', role: '高地大道上的聲音', objective: '在酸沼東邊見飄泊旅人，解釋 CO2 的鍵合',
+      zh: { client: '空氣旅人', role: '高地大道上的聲音', objective: '在酸沼東邊見飄泊旅人，解釋 CO₂ 的鍵合',
            intro: '旅人冇影子。「佢把我嘅氧同碳分開，話化學式已經夠。但係碳喺度形成四對共用電子。究竟有乜嘢將我哋連成一個分子？」' }},
     n8: {
       chapter: 7, client: 'Methane Chest', role: 'The Unraveller’s confession',
       intro: 'Four hydrogen faces orbit an empty carbon. A human voice comes through the keyhole: "I was the Herald’s first pupil. He failed me on the crystal question. If bonds cannot be seen, why should anyone believe them?"',
-      objective: 'At the northern Mire chest, place all four shared pairs in CH4',
+      objective: 'At the northern Mire chest, place all four shared pairs in CH₄',
       done: 'Four lights click into place. The voice hardens: "Come to the Deep Altar. Let the crystal answer for your teacher."',
-      reward: 'Bond fragment 8 / 9 · CH4 diagram',
+      reward: 'Bond fragment 8 / 9 · CH₄ diagram',
       handoff: 'Where next: Crystal Scholar · Deep Altar, north-east. The Unraveller is waiting.'
     ,
-      zh: { client: '甲烷寶箱', role: '解構者的自白', objective: '到北邊泥沼的寶箱，把 CH4 四對共用電子對全部放好',
+      zh: { client: '甲烷寶箱', role: '解構者的自白', objective: '到北邊泥沼的寶箱，把 CH₄ 四對共用電子對全部放好',
            intro: '四張氫嘅面孔圍住一個空嘅碳。鎖孔傳出人聲：「我係先驅者第一個學生。佢喺晶體題上考親我。如果鍵係睇唔見，點解要相信佢？」' }},
     n9: {
       chapter: 9, client: 'Crystal Scholar', role: 'Last voice of the Herald',
       intro: 'At the Deep Altar, the Scholar shields a fractured prism. Behind her stands the Unraveller. "My first pupil asks what makes a crystal hard," she says. "Answer him with a structure he cannot dismiss as a story."',
-      objective: 'At the Deep Altar, distinguish BF3 molecules from diamond’s giant covalent structure',
+      objective: 'At the Deep Altar, distinguish BF₃ molecules from diamond’s giant covalent structure',
       done: '"A giant covalent lattice." The prism becomes a bridge of light. The Unraveller touches it — and it holds his weight. The Herald’s final song returns.',
       reward: 'Bond fragment 9 / 9 · REALM RESTORED',
       handoff: 'Epilogue: return to the Chem Academy in Windvale and ring the restored bond-clock.'
     ,
-      zh: { client: '水晶學者', role: '先驅者的最後一把聲', objective: '在深壇，分辨 BF3 分子同鑽石的巨型共價結構',
+      zh: { client: '水晶學者', role: '先驅者的最後一把聲', objective: '在深壇，分辨 BF₃ 分子同鑽石的巨型共價結構',
            intro: '喺深壇，學者掩住一枝碎裂嘅棱鏡。佢身後企住解構者。「我第一個學生問，晶體點解咁硬。」佢話。「你用一個佢唔當係故事嘅結構去答佢。」' }}
   };
 

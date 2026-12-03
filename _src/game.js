@@ -11,12 +11,14 @@
   let paused = false;
   let guided = false;
   let recruitClaims = 0;
+  /* The game ships in English only. There is deliberately no run-time switch
+     and no stored preference: a second display path could put Chinese text on
+     screen, and the acceptance test requires zero CJK in every state. */
   let LANG = 'en';
-  try { LANG = localStorage.getItem('bq_lang') === 'zh' ? 'zh' : 'en'; } catch (e) { }
   let gachaOpen = false, gachaCurrent = null, gachaRevealed = false;
   let dailyOpen = false, dailyPending = null;
 
-  function isZh() { return LANG === 'zh'; }
+  function isZh() { return false; }
   function bi(en, zh) { return isZh() && zh ? zh : en; }
   function textOf(obj) { if (!obj) return ''; return (isZh() && obj.zh) ? obj.zh : (obj.en || ''); }
   /* English counts put the plural marker in front of a fixed noun, and a raw
@@ -1253,7 +1255,7 @@
     tutMarkDone();
     SFX.unlock();
     showBanner(bi('TRAINING DONE', '教學完成'),
-      bi('Everything is unlocked - explore freely. Press H for the guide, M for the map.',
+      bi('Everything is unlocked — explore freely. Press H for the guide and M for the map.',
         '全部功能已解鎖，自由探索。按 H 看說明，M 開地圖。'));
     refreshPrompt();
   }
@@ -1730,7 +1732,7 @@
     if (!t) {
       $('qpTag').textContent = bi('MAIN COMPLETE · ALL DONE', '主線完成 · 全部完成');
       $('qpName').textContent = bi('All main quests complete!', '所有主線任務已完成！');
-      $('qpDesc').textContent = bi('Keep exploring side quests, collect vocabulary, or press "↓" to export your data.', '可以繼續解支線、收集字彙，或按 "↓" 匯出你的記錄。');
+      $('qpDesc').textContent = bi('Keep exploring side quests, collect vocabulary, or press ↓ to export your data.', '可以繼續解支線、收集字彙，或按 ↓ 匯出你的記錄。');
       $('qpDist').textContent = '—';
       $('qpBear').textContent = '';
       $('qpStep').textContent = '';
@@ -2063,17 +2065,15 @@
   }
 
   /* ---------------- language toggle ---------------- */  function syncLanguageUI() {
-    document.body.classList.toggle('lang-zh', isZh());
-    const lb = $('langBtn'); if (lb) lb.textContent = isZh() ? '中文' : 'EN';
+    document.body.classList.remove('lang-zh');
     /* The menu labels are the one place a player reads a glyph as a word, so
        they follow the language like everything else. */
     renderMoreMenu();
-    document.querySelectorAll('[data-lang-toggle]').forEach(b => { b.textContent = isZh() ? '中文 / EN' : 'EN / 中文'; });
     const ch = $('controlsHint');
     if (ch) {
       const squadView = isZh() ? squadLabel(COMBAT.squad) : squadLabel(COMBAT.squad);
       ch.textContent = bi(
-        'WASD move · LMB/J attack · F heavy · K skill · R ultimate · Shift dash · E interact · 1–8 character · C cycle · Q squad · H help',
+        'WASD move · LMB/J attack · F heavy · K skill · R ultimate · Shift dash · E interact · 1–8 switch character · C cycle · Q squad · H help',
         'WASD 移動 · 左鍵/J 攻擊 · F 重擊 · K 技能 · R 大招 · Shift 衝刺 · E 互動 · 1–8 角色 · C 循環 · Q 換隊 · H 說明'
       ) + ' · ' + squadView;
     }
@@ -2102,12 +2102,12 @@
     return isZh() ? zh : {
       kicker: 'How to play', title: 'Game guide',
       p1: 'New players start with the <b>60-Second Bond Trial</b>: collect the ionic, covalent and metallic motes, forge your first bond, and unlock combat before entering the Chem Lab.',
-      p2: 'Open <b>Chem Lab</b> to continue the next chemistry challenge. Correct steps earn <b>5 XP + 3 gold</b>; a perfect challenge adds <b>30 XP + 20 gold + 1 crystal</b>. A 3+ answer streak earns <b>×1.5</b>.',
+      p2: 'Open <b>Chem Lab</b> to continue the next chemistry challenge. Correct steps earn <b>5 XP + 3 gold</b>; a perfect challenge adds <b>30 XP + 20 gold + 1 crystal</b>. A streak of 3 or more correct answers multiplies XP by <b>×1.5</b>.',
       p3: 'Use <b>Daily</b> for a 3-question set with double rewards. Earn a companion draw charge after every 2 completed challenges, then open it from the HUD <b>✦</b> button or the party menu.',
       p4: 'In the world, use WASD to move, the mouse to look and E to interact. On touchscreens, use the left stick, drag to look and tap Interact.',
       combat: 'Enable combat while exploring',
-      p5: 'With combat enabled, left-click or press J for a 4-hit combo (the last hit is a finisher), hold <b>F</b> and release for a charged slam, and press <b>K</b> for your element skill. <b>B</b> opens the gear shop, and <b>1</b>-<b>7</b> swaps characters instantly.',
-      p6: 'Your party: only the character you have switched to is on the field — nobody else is drawn in the world until you take control of them. Press <b>1</b>–<b>7</b> to take control of a character (or <b>C</b> to cycle), and the body you are controlling changes instantly. <b>Q</b> swaps weapons, and the <b>☻</b> button opens the party list.',
+      p5: 'With combat enabled, left-click or press J for a 4-hit combo (the last hit is a finisher), hold <b>F</b> and release for a charged slam, and press <b>K</b> for your element skill. <b>B</b> opens the gear shop, and <b>1</b>–<b>8</b> switches character instantly.',
+      p6: 'Your party: only the character you have switched to is on the field — nobody else is drawn in the world until you take control of them. Press <b>1</b>–<b>8</b> to take control of a character (or <b>C</b> to cycle), and the character you control changes instantly. <b>Q</b> swaps weapons, and the <b>☻</b> button opens the party list.',
       tut: 'Replay the tutorial', review: 'Practise my misses', index: 'Compound index',
       record: 'Trial record', mis: 'Misconception clinic', coach: 'Replay text guide', close: 'Got it, let\'s play'
     };
@@ -2161,7 +2161,7 @@
       intro: 'Guided step by step · about 8 minutes · <b>66 compounds</b>, 3 bond types · 9 main stops',
       loop: [['1', 'Read the formula', 'NaCl'], ['2', 'Name the elements', 'metal + non-metal'],
         ['3', 'Follow the electrons', 'Na gives · Cl takes'], ['4', 'Name the bond', 'ionic']],
-      loopNote: 'One compound = four short questions, about two minutes. Three of those and you have the whole idea.',
+      loopNote: 'One compound = four short questions, about two minutes. Three compounds in and you have the whole idea.',
       meta: ['🎓 Built for F4 chemistry', '🖱️ No reading required to start', '⏱️ Finish in one sitting'],
       start: 'Start — learn by playing', explore: 'Free roam (skip tutorial)',
       guest: 'Guest mode — your progress is saved in <b>this browser only</b>. Switch to another computer and it will not follow you. Open <b>⋯</b> (top right) and choose <b>Sign in</b> to keep it.',
@@ -2246,7 +2246,6 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       ['reviewBtn', 'Practise the steps you got wrong', '重練答錯過的步驟'],
       ['indexBtn', 'Compound index — what you can explain', '化合物圖鑑 — 你講得明幾多'],
       ['gachaBtn', 'Companion draw · one charge per 2 challenges', '抽伙伴 · 每 2 個挑戰一次機會'],
-      ['langBtn', 'Switch challenge language', '切換題目語言'],
       ['mapBtn', 'World map (M)', '世界地圖（M）'],
       ['helpBtn', 'How to play', '怎麼玩'],
       ['moreBtn', 'More actions', '更多功能'],
@@ -2307,9 +2306,10 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     if (st === 'touch') return;
     el.textContent = st === 'dragging' ? bi('Drag to look', '拖曳環視') : bi('Click to lock mouse', '按一下鎖定滑鼠');
   }
+  /* Kept as a no-op: the switch is gone from the UI, and a stray call should
+     repaint nothing rather than flip a language the build cannot render. */
   function toggleLanguage() {
-    LANG = isZh() ? 'en' : 'zh';
-    try { localStorage.setItem('bq_lang', LANG); } catch (e) { }
+    if (true) return;
     syncLanguageUI();
     if (helpOpen) renderHelpText();
     if (shopOpen) { renderShopChrome(); renderShop(); }
@@ -2363,7 +2363,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     if (!n) { p.classList.remove('show'); return; }
     const lock = isLockedNode(n);
     if (lock.locked) {
-      p.innerHTML = bi('🔒 Unlocks after ' + lock.need + ' correct answers (you have ' + correctCount + ')',
+      p.innerHTML = bi('🔒 Unlocks after ' + lock.need + ' correct answers; you have ' + correctCount + '.',
         '🔒 要答對 ' + lock.need + ' 題才開得（你已有 ' + correctCount + '）');
     } else if (n.type === 'npc') {
       p.innerHTML = bi('Press <kbd>E</kbd> to talk to ', '按 <kbd>E</kbd> 同 ') + bi(n.label.en, n.label.zh || n.label.en) + bi(' — classify the compound', ' 傾談 — 分類這個化合物');
@@ -3549,7 +3549,7 @@ function chemistryDiagram(c, kind) {
            zh: ' 是共價鍵。哪一句描述它的結構？' },
       correct: { en: 'The atoms are joined in one continuous covalent network, so melting it means breaking covalent bonds.',
                  zh: '所有原子連成一個連續的共價網絡；要熔化就要打斷共價鍵。' },
-      why: { en: 'Diamond and graphite are giant covalent structures: billions of atoms share covalent bonds in one continuous network. There are no separate molecules, so melting one means breaking covalent bonds — hence the very high melting point. C₆₀ is NOT one of these: it is a molecular solid, built from separate C₆₀ cage molecules with only weak forces between them, so it melts low and dissolves in organic solvents.',
+      why: { en: 'Diamond and graphite are giant covalent structures: billions of atoms share covalent bonds in one continuous network. There are no separate molecules, so melting one means breaking covalent bonds — hence the very high melting point. C₆₀ is NOT one of these: it is a molecular solid, built from separate C₆₀ cage molecules with only weak forces between them, so it has a low melting point and dissolves in organic solvents.',
              zh: '金剛石和石墨都是巨型共價結構：億萬粒原子在一個連續網絡中共享共價鍵，沒有獨立分子，所以要熔它就要打斷共價鍵 — 熔點因此極高。C₆₀ 不屬於這一類：它是分子固體，由一個個獨立的 C₆₀ 籠狀分子組成，分子之間只有微弱作用力，所以熔點低、可溶於有機溶劑。' }
     },
     /* C₆₀ needs its own kind: it is covalent like a simple molecule but it is a
@@ -4172,9 +4172,9 @@ function chemistryDiagram(c, kind) {
         ? bi('Every link in the chain held. That is what a clean answer looks like.',
              '推理鏈每一環都成立，這就是「答得乾淨」的樣子。')
         : duelWon
-          ? bi('It broke, but ' + duel.slips + ' wrong ' + plural(duel.slips, 'pick') + ' let it re-form along the way. Answer all of them first time and it never gets that chance.',
+          ? bi('It broke, but ' + duel.slips + ' wrong ' + plural(duel.slips, 'pick') + ' gave it time to re-form along the way. Answer all of them first time and it never gets that chance.',
                '它崩解了，但途中 ' + duel.slips + ' 次答錯讓它重新凝聚。全部一次答對的話，它連回復的機會都沒有。')
-          : bi('The answer was right in the end, so the quest is done — but ' + duel.slips + ' wrong ' + plural(duel.slips, 'pick') + ' let it re-form faster than you could break it. Replay and break it outright.',
+          : bi('The answer was right in the end, so the quest is done — but ' + duel.slips + ' wrong ' + plural(duel.slips, 'pick') + ' gave it time to re-form faster than you could break it. Replay and break it outright.',
                '最後答案對了，任務照樣完成 —— 但 ' + duel.slips + ' 次答錯讓它重新凝聚得比你擊破得快。重玩一次，把它徹底擊破。');
       const pct = Math.max(0, Math.min(100, (duel.hp / duel.maxHp) * 100));
       return '<div class="duelRecap ' + (duelWon ? 'won' : 'lost') + ' ' + duel.family + '">' +
@@ -4917,7 +4917,7 @@ function chemistryDiagram(c, kind) {
         const m = dcq.marks[si] || [];
         return m.some(mark => mark !== (s.atom === 0 ? 'dot' : 'cross')) ? si : -1;
       }).filter(si => si >= 0),
-      you: { en: loneMix + ' lone pair ' + plural(loneMix, 'slot') + ' use a symbol from the other atom.',
+      you: { en: loneMix + ' lone pair ' + plural(loneMix, 'slot') + (loneMix === 1 ? ' uses' : ' use') + ' a symbol from the other atom.',
              zh: loneMix + ' 對孤對用了另一粒原子的符號。' },
       why: { en: 'A covalent lone pair stays on its own atom, so use that atom’s symbol for both electrons.',
              zh: '共價的孤對留在自己那粒原子上，所以兩粒電子都用該原子的符號。' },
@@ -4940,7 +4940,7 @@ function chemistryDiagram(c, kind) {
     if (bondShort) errs.push({
       title: bi('Bond pairs', '鍵對'),
       spots: slots.map((s, si) => (s.kind === 'bond' && (dcq.marks[si] || []).length !== 2) ? si : -1).filter(si => si >= 0),
-      you: { en: bondShort + ' shared ' + plural(bondShort, 'pair') + ' have fewer than 2 electrons.',
+      you: { en: bondShort + ' shared ' + plural(bondShort, 'pair') + (bondShort === 1 ? ' has' : ' have') + ' fewer than 2 electrons.',
              zh: bondShort + ' 對共用電子對少於 2 粒電子。' },
       why: { en: 'A shared pair is made of one electron from each atom — so it always contains 2 electrons.',
              zh: '一對共用電子由兩粒原子各出一粒組成，所以一定有 2 粒電子。' },
@@ -4955,7 +4955,7 @@ function chemistryDiagram(c, kind) {
         const m = dcq.marks[si] || [];
         return (m.length === 2 && !(m.includes('dot') && m.includes('cross'))) ? si : -1;
       }).filter(si => si >= 0),
-      you: { en: bondMix + ' shared ' + plural(bondMix, 'pair') + ' use two symbols of the same kind.',
+      you: { en: bondMix + ' shared ' + plural(bondMix, 'pair') + (bondMix === 1 ? ' uses' : ' use') + ' two symbols of the same kind.',
              zh: bondMix + ' 對共用電子對用了兩個相同的符號。' },
       why: { en: 'Two dots would mean one atom supplied both electrons — then it is not a shared pair.',
              zh: '兩個點代表兩粒電子都由同一粒原子提供，那就不是共用電子對了。' },
@@ -5075,7 +5075,7 @@ function chemistryDiagram(c, kind) {
       breakStreak();
       const MAXW = 2;
       fb.innerHTML = '<div class="fbBanner bad"><span class="fbIcon">✗</span><div>' +
-        '<b>' + errs.length + ' ' + bi(plural(errs.length, 'thing') + ' still need fixing', '項需要修正') + '</b>' +
+        '<b>' + errs.length + ' ' + bi(plural(errs.length, 'thing') + (errs.length === 1 ? ' still needs fixing' : ' still need fixing'), '項需要修正') + '</b>' +
         '<em>' + bi('The numbered dashed rings are the exact electrons to fix: amber means nothing is there yet, red means the wrong thing is. A dashed bracket means the brackets are missing. Each card below explains one of them.', '圖上編號的虛線圓圈就是你畫錯或未畫的電子：黃色＝還未放，紅色＝放錯。虛線方括號＝漏了括號。下面每張卡解釋其中一項。') + '</em>' +
         '</div></div>' +
         errs.slice(0, MAXW).map((e, i) => wxCard(e.you, e.why, e.rule, NUMC[i] + ' ' + e.title,
@@ -5464,7 +5464,7 @@ function chemistryDiagram(c, kind) {
     const fullereneLine = fullerene
       ? '<p><strong style="color:#a0d8e8">' + bi('Molecular solid · ', '分子固體 · ') + fullerene.f + '</strong> ' +
         bi('C₆₀ comes as separate cage molecules. The covalent bonds are inside each cage; ' +
-          'the cages touch only by weak forces, so it melts low and dissolves in organic solvents. ' +
+          'the cages touch only by weak forces, so it has a low melting point and dissolves in organic solvents. ' +
           'Do not call it a network — that is diamond and graphite.',
           'C₆₀ 係一個個獨立嘅籠狀分子。共價鍵在籠內；' +
           '籠與籠之間只靠弱作用力，所以熔點低、可溶於有機溶劑。' +
@@ -5583,7 +5583,7 @@ function chemistryDiagram(c, kind) {
       (worst
         ? '<p class="lwWeak">' + bi(worst.c.en, worst.c.zh) + ' — ' + worst.p + '%</p>' +
           '<p>' + (reviewCount()
-            ? bi('That one is queued: ' + reviewCount() + ' ' + plural(reviewCount(), 'item') + ' are waiting in the practise list.',
+            ? bi('That one is queued: ' + reviewCount() + ' ' + plural(reviewCount(), 'item') + (reviewCount() === 1 ? ' is' : ' are') + ' waiting in the practise list.',
                 '呢一項已排入重練清單，現有 ' + reviewCount() + ' 項待練。')
             : bi('Answer it correctly once and it leaves this list.',
                 '再答對一次，呢一項就會移出清單。')) + '</p>'
@@ -5751,7 +5751,7 @@ function chemistryDiagram(c, kind) {
     { sel: '#topbar', title: '⑤ Every correct answer pays',
       text: 'Correct steps give XP and gold, a clean run pays a PERFECT BOND bonus, and the counter at the top shows how many of the 9 quests you have finished. Spend gold in the Chem Supply Shop (B) on hints and gear.' },
     { sel: '#scorePill', title: '⑥ Fighting is optional practice',
-      text: "Left-click chains a 4-hit combo. Hold F and release for a charged slam. Shift dashes. K casts the active hero small skill. R releases the ultimate when its meter reaches 100. Q cycles owned weapons. C swaps character; 1-7 picks one directly. You never have to fight to finish a chemistry quest." },
+      text: "Left-click chains a 4-hit combo. Hold F and release for a charged slam. Shift dashes. K casts the active character's small skill. R releases the ultimate when its meter reaches 100. Q cycles owned weapons. C swaps character; 1–8 picks one directly. You never have to fight to finish a chemistry quest." },
     { sel: null, title: '⑦ Stuck? Press H',
       text: 'H opens the full guide at any time, and it has a button to replay this tour. That is everything — start walking and the first objective will guide you.' }
   ];
@@ -6002,7 +6002,7 @@ function chemistryDiagram(c, kind) {
     const lock = isLockedNode(t);
     if (lock.locked) {
       if (freePass > 0) { freePass--; toast('✓ Guild Pass used — entering directly'); }
-      else { toast('🔒 Unlocks after ' + lock.need + ' correct answers (you have ' + correctCount + ')'); return false; }
+      else { toast('🔒 Unlocks after ' + lock.need + ' correct answers; you have ' + correctCount + '.'); return false; }
     }
     return teleportRide(t.x, t.z - 2.8, t, function () {
       logEvent({ type: 'teleport', to: t.id, zone: WORLD.zoneNow, mode: 'objective' });
@@ -6612,17 +6612,13 @@ function chemistryDiagram(c, kind) {
     syncPaused();
   }
   function refreshGlossary() {
-    /* The drawer listed the English headword and English definition only, so in
-       Chinese mode the glossary — an explicit requirement of the brief — was
-       unreadable. Both languages are shown for the headword, and the definition
-       follows the current language. */
-    $('glossaryHead').textContent = bi('Glossary', '詞彙表');
+    /* English only. The drawer used to print the Chinese headword beside the
+       English one, which left CJK glyphs on screen in the English build. */
+    $('glossaryHead').textContent = 'Glossary';
     $('glossaryList').innerHTML = GLOSSARY.map(g => {
       return '<div class="glItem">' +
-        /* In Chinese mode show the Chinese headword only; printing the English
-       term beside it left six Latin words on screen in the glossary drawer. */
-       '<div><span class="t">' + (isZh() && g.zh ? g.zh : g.en) + '</span>' + (!isZh() && g.zh ? '<span class="z">' + g.zh + '</span>' : '') + (termUnlocked(g.id) ? ' ✓' : '') + '</div>' +
-        '<div class="d">' + (isZh() && g.def.zh ? g.def.zh : g.def.en) + '</div>' +
+        '<div><span class="t">' + g.en + '</span>' + (termUnlocked(g.id) ? ' ✓' : '') + '</div>' +
+        '<div class="d">' + g.def.en + '</div>' +
         '</div>';
     }).join('');
   }
@@ -6760,7 +6756,7 @@ function chemistryDiagram(c, kind) {
       const w = WPN[id]; if (!w) return;
       if (w.quest && !done.has(w.quest)) { toast('Complete the Forge Keeper\'s quest to release this weapon'); return; }
       if (COMBAT.weapons.indexOf(id) < 0) {
-        if (COMBAT.score < w.scoreReq) { toast('Need ' + w.scoreReq + ' unlock XP to buy this'); return; }
+        if (COMBAT.score < w.scoreReq) { toast('Needs ' + w.scoreReq + ' XP — keep earning, then buy it here.'); return; }
         if (COMBAT.gold < w.gold) { toast('Not enough gold'); return; }
         COMBAT.gold -= w.gold; COMBAT.weapons.push(id);
         SFX.unlock(); toast('⚔ Purchased <b>' + w.name + '</b>!');
@@ -6785,7 +6781,7 @@ function chemistryDiagram(c, kind) {
     if (act === 'characters') {
       const c = CHR[id]; if (!c) return;
       if (COMBAT.characters.indexOf(id) < 0) {
-        if (COMBAT.score < c.scoreReq) { toast('Need ' + c.scoreReq + ' unlock XP to unlock ' + c.name); return; }
+        if (COMBAT.score < c.scoreReq) { toast(c.name + ' needs ' + c.scoreReq + ' XP — keep earning to unlock.'); return; }
         COMBAT.characters.push(id);
         SFX.unlock(); toast('☻ Unlocked <b>' + c.name + '</b> — ' + c.role + '! They join your party.');
         syncParty();
@@ -6855,7 +6851,7 @@ function chemistryDiagram(c, kind) {
     const pool = recruitPool();
     if (!pool.length) return bi('Every companion is already bonded to you.', '所有伙伴都已加入你的隊伍。');
     const charges = recruitsAvailable();
-    if (charges > 0) return bi(charges + ' draw ' + plural(charges, 'charge') + ' ready · pity ' + COMBAT.pity + '/' + GACHA_RULES.pityMax,
+    if (charges > 0) return bi('Ready to draw: ' + charges + ' ' + plural(charges, 'charge') + ' · pity ' + COMBAT.pity + '/' + GACHA_RULES.pityMax,
       charges + ' 次抽卡機會 · pity ' + COMBAT.pity + '/' + GACHA_RULES.pityMax);
     return bi('Complete ' + challengeToNextDraw() + ' more chemistry ' + plural(challengeToNextDraw(), 'challenge') + ' for the next draw.', '再完成 ' + challengeToNextDraw() + ' 個化學挑戰即可獲得下次抽卡。');
   }
@@ -8104,7 +8100,7 @@ function chemistryDiagram(c, kind) {
         freePass--;
         toast('✓ Guild Pass used — entering directly');
       } else {
-        toast('🔒 Unlocks after ' + lock.need + ' correct answers (you have ' + correctCount + ')');
+        toast('🔒 Unlocks after ' + lock.need + ' correct answers; you have ' + correctCount + '.');
         return;
       }
     }
@@ -8331,8 +8327,6 @@ function chemistryDiagram(c, kind) {
     $('helpMisBtn').addEventListener('click', function () { closeHelp(); openMis(); });
     $('misCloseBtn').addEventListener('click', closeMis);
     $('misCopyBtn').addEventListener('click', copyMis);
-    $('langBtn').addEventListener('click', toggleLanguage);
-    document.querySelectorAll('[data-lang-toggle]').forEach(b => b.addEventListener('click', toggleLanguage));
     $('labBtn').addEventListener('click', openNextLab);
     $('qpFoldBtn').addEventListener('click', () => {
       setQuestCollapsed(true);

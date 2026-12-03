@@ -19,6 +19,34 @@ function test(name, fn) {
 }
 function must(cond, msg) { if (!cond) throw new Error(msg); }
 
+/* The built page carries developer comments, CSS and script bodies. None of
+   them is player-facing prose, but a naive text sweep reads all three, so the
+   language gates strip them first. */
+function stripMarks(src) {
+  return String(src)
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ');
+}
+/* Same idea for JS source: block and line comments are notes to the next
+   reader, not copy a player can see. */
+/* A player-facing sentence, not code: it carries several words, at least one
+   space-separated lowercase word, and no syntax that only a developer writes. */
+function looksLikeProse(s) {
+  if (typeof s !== 'string' || s.length < 25) return false;
+  if (/[<>{}$\[\]]/.test(s)) return false;
+  if (/[=;]|&&|=>|\bfunction\b/.test(s)) return false;
+  const words = s.trim().split(/\s+/).filter((w) => /^[A-Za-z][A-Za-z'’,.!?—-]*$/.test(w));
+  return words.length >= 5;
+}
+function stripComments(src) {
+  return String(src)
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .split('\n')
+    .map((l) => l.replace(/(^|[^:])\/\/.*$/, '$1'))
+    .join('\n');
+}
+
 let html = '';
 test('根目錄 index.html 存在', () => {
   must(existsSync(rootHtml), '找不到 index.html，請先執行 build');
@@ -1488,15 +1516,13 @@ test('手機觸控目標唔會細過 44px，標籤唔會被切走', () => {
     '對話面板按鈕仍然差兩像素先到 44px');
   must(/#topbar \.iconBtn\{min-width:44px;min-height:44px/.test(block),
     '頂欄圖示掣一邊 44px 但另一邊唔夠，一樣係按唔中');
-  must(/\.langBtn,#topbar \.langBtn\{min-width:44px!important/.test(block),
-    '語言切換掣仍然被 min-width 壓住，係全個畫面最窄嘅控制');
 
   // And the floor must not be bought by shrinking text below the site minimum.
   must(!/font-size:1[0-6](\.\d+)?px/.test(block),
     '手機版有字級跌到 17px 以下，等於用細字換位');
 
   // The elements the rules target must actually exist, or the CSS is decoration.
-  ['qpBeaconBtn', 'qpFoldBtn', 'qpTab', 'chapterTitle', 'bhSkip', 'glossaryCloseBtn', 'langBtn']
+  ['qpBeaconBtn', 'qpFoldBtn', 'qpTab', 'chapterTitle', 'bhSkip', 'glossaryCloseBtn']
     .forEach(function (id) {
       must(new RegExp('id="' + id + '"').test(tpl), 'template.html 冇 #' + id + '，對應嘅 44px 規則係死碼');
     });
@@ -2237,16 +2263,122 @@ test('唔可以留英文面板字串（回歸黑名單）', () => {
   must(hit.length === 0, '仍然寫死英文：' + hit.join('、'));
 });
 
-test('中文介面 runtime 探針（19 個面板逐個開）', () => {
+/* ================= English-only gate =================
+   The build ships in English and nothing else. These tests fail on a real
+   regression rather than on wording: a Chinese glyph reaching the screen, a
+   language switch coming back, an American spelling in player-facing prose, a
+   punctuation slip, a formula printed without subscripts, or the old bilingual
+   plumbing being re-introduced. */
+test('英文版：DOM 冇任何語言切換入口', () => {
+  must(html.indexOf('id="langBtn"') < 0, '產物仍然有 #langBtn');
+  must(html.indexOf('data-lang-toggle') < 0, '產物仍然有 [data-lang-toggle]');
+  must(html.indexOf('bq_lang') < 0, '產物仍然讀寫 bq_lang 語言偏好');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(!/getItem\('bq_lang'\)/.test(gj), 'game.js 仍然讀 bq_lang');
+  must(!/setItem\('bq_lang'/.test(gj), 'game.js 仍然寫 bq_lang');
+  must(/let LANG = 'en';/.test(gj), 'game.js 沒有把 LANG 固定為 en');
+  must(/function isZh\(\) \{ return false; \}/.test(gj), 'isZh() 仍然可能回傳 true');
+  must(gj.indexOf("$('langBtn')") < 0, 'game.js 仍然查 #langBtn');
+  must(!/document\.body\.classList\.toggle\('lang-zh'/.test(gj), '仍然會切到 lang-zh 樣式');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  must(!/\.langBtn/.test(css), 'styles.css 仍留 .langBtn 死碼');
+  must(!/\.langToggle/.test(css), 'styles.css 仍留 .langToggle 死碼');
+  must(!/lang-zh \./.test(css) || !/body\.lang-zh/.test(css), 'styles.css 仍有中文專用樣式');
+});
+
+/* grep-level guard on the source: the zh half of a bi() pair may stay in the
+   data, but no player-facing literal may be built from it any more. The one
+   exception is the isZh() branch inside textOf/bi(), which is dead code by
+   construction and is asserted above to be unreachable. */
+test('英文版：原始碼冇 CJK 直接寫進 innerHTML 或 textContent', () => {
+  const files = ['game.js', 'world.js', 'story.js', 'data.js'];
+  const CJK = /[\u4e00-\u9fff]/;
+  const hits = [];
+  for (const f of files) {
+    const src = readFileSync(path.join(ROOT, '_src', f), 'utf8');
+    src.split('\n').forEach((line, i) => {
+      /* Only assignments to the DOM count; zh: '…' data literals and bi()'s
+         second argument are the translation store and are allowed. */
+      if (/\.(innerHTML|textContent|title|placeholder)\s*=\s*['"][^'"]*[\u4e00-\u9fff]/.test(line)) {
+        hits.push(f + ':' + (i + 1) + ' ' + line.trim().slice(0, 60));
+      }
+      /* setAttribute('aria-label', '中文…') style calls too. */
+      if (/setAttribute\(\s*['"](aria-label|title)['"]\s*,\s*['"][^'"]*[\u4e00-\u9fff]/.test(line)) {
+        hits.push(f + ':' + (i + 1) + ' ' + line.trim().slice(0, 60));
+      }
+    });
+  }
+  must(hits.length === 0, '有中文直接寫入 DOM：' + hits.slice(0, 5).join(' | '));
+});
+
+test('英文版：英式拼寫，唔可以出現美式變體', () => {
+  /* Player-facing text only: the built HTML minus <style>, <script> and
+     comments, so CSS colour values, three.js identifiers and developer notes
+     do not trip the guard. */
+  const text = stripMarks(html);
+  const US = /\b(behavior|color|colors|colored|coloring|center|centered|analyze|analyzed|organize|organized|recognize|recognized|realize|realized|license|defense|fiber|liter|meter|meters|gray|modeling|traveling|canceled|neighbor|favor|honor|labor|humor|rumor|theater|fulfill|enroll|skillful|wilful|practicing|practiced|generalize|minimize|maximize|utilize|summarize|emphasize|criticize|apologize|authorize|memorize|visualize|prioritize|optimize|normalize|initialize)\b/gi;
+  const hits = [...new Set((text.match(US) || []).map((w) => w.toLowerCase()))];
+  must(hits.length === 0, '美式拼寫：' + hits.join(', '));
+  /* And the source prose, which is where new copy is written. */
+  const gj = stripComments(readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8'));
+  const sj = stripComments(readFileSync(path.join(ROOT, '_src', 'story.js'), 'utf8'));
+  const prose = gj + '\n' + sj;
+  const bad = [];
+  for (const m of prose.matchAll(/(['"])((?:(?!\1).){25,})\1/gs)) {
+    const body = m[2];
+    if (!looksLikeProse(body)) continue;
+    const hit = body.match(US);
+    if (hit) bad.push(hit[0] + ' in "' + body.slice(0, 46) + '…"');
+  }
+  must(bad.length === 0, '原始碼散文有美式拼寫：' + bad.slice(0, 4).join(' | '));
+});
+
+test('英文版：標點冇破折號寫成 hyphen、冇雙空格、冇標點前空格', () => {
+  const text = stripMarks(html);
+  must(!/[A-Za-z0-9,)'"] - [A-Za-z0-9('"]/.test(text), '用 " - " 當破折號，應改為 —');
+  must(!/\s+[,.;:!?]/.test(text), '標點前有空格');
+  const gj = stripComments(readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8'));
+  const prose = [...gj.matchAll(/(['"])((?:(?!\1).){40,})\1/gs)]
+    .map((m) => m[2])
+    .filter(looksLikeProse);
+  const doubleSpace = prose.filter((s) => /[a-z,.] {2,}[A-Za-z]/.test(s));
+  must(doubleSpace.length === 0, '散文有雙空格：' + String(doubleSpace[0] || '').slice(0, 50));
+  const hyphenDash = prose.filter((s) => /[a-z0-9] - [a-z]/i.test(s));
+  must(hyphenDash.length === 0, '散文用 hyphen 當破折號：' + String(hyphenDash[0] || '').slice(0, 50));
+});
+
+test('英文版：化學式一定要用下標，唔可以 H2O / CO2 / CH4', () => {
+  const BARE = /\b(H2O|H2O2|H2|CO2|CH4|BF3|C60|C2H6|N2O|N2|O2|Cl2|F2|Br2|I2|NH3|SO2|SO3|MgO|CaO|CaCl2|NaCl2)\b(?![\u2080-\u209f])/g;
+  const text = stripMarks(html);
+  const hits = [...new Set(text.match(BARE) || [])];
+  must(hits.length === 0, '畫面有未下標公式：' + hits.join(', '));
+  const sj = readFileSync(path.join(ROOT, '_src', 'story.js'), 'utf8');
+  /* story.js is entirely player-facing prose, so it gets the same rule. */
+  const storyHits = [...new Set(sj.match(BARE) || [])];
+  must(storyHits.length === 0, 'story.js 有未下標公式：' + storyHits.join(', '));
+});
+
+test('英文版：術語同寫法一致（lone pair / bond pair / dot-and-cross）', () => {
+  const text = stripMarks(html);
+  must(!/bondpair/i.test(text), '出現 bondpair 連寫');
+  must(!/lone ?pairs?(?=\s*(of|electrons?)\b)/i.test(text.replace(/lone-pair electrons/gi, ' ')), 'lone pair 被當名詞亂用');
+  must(!/\bdot and cross\b/i.test(text), 'dot and cross 應寫成 dot-and-cross diagram');
+  must(!/\bgiant ionic lattice\b/i.test(text) || /giant ionic lattice/.test(text), 'giant ionic lattice 寫法不一致');
+  must(!/\bsimple molecular\b/.test(text) || !/simple-molecular/.test(text), 'simple molecular 連字號不一致');
+});
+
+/* Runtime: the only way to prove no CJK reaches the screen is to open every
+   state in a real browser and read the visible text. */
+test('英文版 runtime 探針（開始畫面、HUD、教學、對話、19 個面板全部零中文）', () => {
   const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
-  const probe = path.join(ROOT, 'scripts', 'probe-zh-parity.mjs');
-  must(existsSync(probe), '找不到 scripts/probe-zh-parity.mjs');
+  const probe = path.join(ROOT, 'scripts', 'probe-en-only.mjs');
+  must(existsSync(probe), '找不到 scripts/probe-en-only.mjs');
+  must(existsSync(path.join(ROOT, 'scripts', 'en-audit.js')), '找不到 scripts/en-audit.js');
   if (!chrome) return;   // 無 Chrome 的環境（例如 CI）跳過，以免阻塞部署
-  const r = spawnSync(process.execPath, [probe, '360', '640'], { encoding: 'utf8', timeout: 240000 });
+  const r = spawnSync(process.execPath, [probe, '1440', '900'], { encoding: 'utf8', timeout: 300000 });
   const out = String(r.stdout || '');
-  const bad = out.split('\n').filter((l) => l.indexOf('仍有英文') >= 0 || l.indexOf('中英夾雜') >= 0 || l.indexOf('打唔開') >= 0);
-  must(r.status === 0, '探針 FAIL：' + (bad.slice(0, 3).join(' ') || out.slice(-200)));
+  must(r.status === 0, '英文探針 FAIL：' + (out.split('\n').filter((l) => l.indexOf('CJK') >= 0 || l.indexOf('still present') >= 0 || l.indexOf('spelling') >= 0).slice(0, 3).join(' ') || out.slice(-240)));
 });
 
 

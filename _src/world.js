@@ -2875,7 +2875,7 @@ const WORLD = (function () {
 
     // 觸控裝置不會有 pointer lock，改用可自動消失的操作提示
     if (lh) {
-      lh.textContent = '左搖桿移動 · 右側拖曳轉視角';
+      lh.textContent = 'Left stick to walk · drag the right side to look';
       setTimeout(function () { lh.classList.add('hide'); }, 6000);
     }
 
