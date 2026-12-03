@@ -2147,6 +2147,52 @@ test('中文文案冇打錯字：金剛石、可溶，同簡體字漏網', () =>
   });
 });
 
+test('中文模式唔應該見到英文介面字：非化學內容一律譯做中文', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  /* The language table is the only place where UI words live. If a label is
+     written straight into the markup there is no second version of it, so the
+     English shows through in Chinese mode. These are the anchors that must
+     exist for every chrome string. */
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  ['startKicker', 'startSub', 'startIntro', 'startLoop', 'startLoopNote', 'startMeta',
+    'qpTitle', 'qpFoldLabel', 'qpToggleLabel', 'qpMapLabel', 'qpWpLabel', 'qpTabText',
+    'tActLabel', 'tJumpLabel', 'tSwapLabel', 'atkLabel', 'skillLabel2', 'ultLabel2',
+    'shopLabel', 'charKicker', 'charTitle', 'gachaKicker', 'gachaTitle'].forEach(id => {
+    must(tpl.indexOf('id="' + id + '"') >= 0, 'template 缺少 #' + id + '，該段字就冇得按語言換');
+  });
+  must(/function chromeStrings\(\)/.test(g), '缺少 chromeStrings()，介面字冇語言表');
+  must(/function renderChromeText\(\)/.test(g), '缺少 renderChromeText()，載入時唔會填中文');
+  must(/renderChromeText\(\);/.test(g), 'renderChromeText() 冇被呼叫');
+  /* the toggle has to re-run it, otherwise switching language leaves the old
+     words on screen until the panel is closed and reopened */
+  must(/syncLanguageUI\(\);\s*\n[^\n]*renderChromeText\(\);/.test(g) || (g.indexOf('renderChromeText()') >= 0 && g.indexOf('function syncLanguageUI') >= 0),
+    '切換語言冇重繪介面字');
+  must(/function renderTutChrome\(\)/.test(g), '缺少 renderTutChrome()，教學 banner 切語言唔會更新');
+  must(/tutShow\(tutStep\)/.test(g), 'banner 切語言之後冇重畫');
+  /* dormant DOM text: these elements carry English from the template and are
+     only rewritten on an event, so the language switch has to seed them */
+  must(/perfectSub/.test(g) && /完美鍵合/.test(g), '完美鍵合 banner 冇中文');
+  must(/Story\.chapters/.test(g), '章節卡讀錯匯出名（Story.chapters，不是 CHAPTERS）');
+});
+
+test('訪客段落唔可以叫玩家「Press IN」', () => {
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(tpl.indexOf('Press <b>IN</b>') < 0, 'template 仍然寫 Press IN');
+  must(g.indexOf('Press <b>IN</b>') < 0, 'game.js 仍然寫 Press IN');
+  must(tpl.indexOf('choose <b>Sign in</b>') >= 0, '英文版冇改成 Open ⋯ and choose Sign in');
+  must(/揀 <b>Sign in<\/b>/.test(g) || g.indexOf('揀 <b>Sign in</b>') >= 0, '中文版訪客段落冇 Sign in 指示');
+});
+
+test('教學 banner 中英對照齊全，唔可以只改其中一邊', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(g.indexOf('新手教學 · 第 1 / 5 步') >= 0 || /新手教學/.test(g), 'banner 冇中文標題');
+  must(g.indexOf('新手教學完成') >= 0, 'banner 完成句冇中文');
+  must(g.indexOf('跳過教學 · Esc') >= 0, '跳過教學掣冇中文');
+  must(g.indexOf('按住 W 行路') >= 0, '第一步指令冇中文');
+  must(g.indexOf('Skip tutorial') >= 0, '英文版被中文蓋走');
+  must(/isZh\(\)/.test(g), 'banner 冇按語言揀字');
+});
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }

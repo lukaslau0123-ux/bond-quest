@@ -1,0 +1,32 @@
+
+(async () => {
+  const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+  const out={ok:false,problems:[],checks:{}};
+  for(let i=0;i<300 && !(window.__bq&&window.__bq.tut);i++) await sleep(100);
+  const id=(x)=>{const e=document.getElementById(x);return e?e.textContent.replace(/\s+/g,' ').trim():'(missing)';};
+  out.checks.zh = document.body.classList.contains('lang-zh');
+  out.checks.kicker=id('startKicker');
+  out.checks.startBtn=id('startBtn');
+  out.checks.explore=id('exploreBtn');
+  out.checks.guest=id('startGuestNote').slice(0,120);
+  document.getElementById('startBtn').click();
+  await sleep(5000);
+  out.checks.banner=id('bigHint').slice(0,80);
+  out.checks.missions=id('qpTitle');
+  out.checks.questList=id('qpToggleLabel');
+  out.checks.lab=id('labBtn');
+  out.checks.lockHint=id('lockHint');
+  out.checks.charRole=id('charRole');
+  out.checks.weapon=id('weaponName');
+  if (out.checks.zh) out.problems.push('英文模式卻係中文');
+  if (!/F4E Interdisciplinary Project/.test(out.checks.kicker)) out.problems.push('英文 kicker 唔見了');
+  if (!/Start — learn by playing/.test(out.checks.startBtn)) out.problems.push('英文開始掣唔見了');
+  if (!/MISSIONS/.test(out.checks.missions)) out.problems.push('英文 MISSIONS 唔見了');
+  if (!/Quest list/.test(out.checks.questList)) out.problems.push('英文 Quest list 唔見了');
+  if (!/Chem Lab/.test(out.checks.lab)) out.problems.push('英文 Chem Lab 唔見了');
+  if (!/TRAINING/.test(out.checks.banner)) out.problems.push('英文 banner 唔見了');
+  if (/[\u4e00-\u9fff]/.test(out.checks.charRole)) out.problems.push('角色列變成中文');
+  if (/[\u4e00-\u9fff]/.test(out.checks.weapon)) out.problems.push('武器列變成中文');
+  out.ok = out.problems.length===0;
+  return out;
+})();

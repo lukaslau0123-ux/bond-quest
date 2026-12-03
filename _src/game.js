@@ -1086,6 +1086,14 @@
      Start button nor walking into a spirit later replays step 1 at you.
      Start used to pass force=true unconditionally, which is why "Start -
      learn by playing" re-taught a player who had already finished the game. */
+  /* The banner is painted by tutShow() from bi() strings that already exist, but
+     the chrome around it (skip button, trial dock, HUD pill labels) lives in
+     template.html. Anything that can change language while the banner is up has
+     to repaint both, or a Chinese lesson keeps an English Esc key. */
+  function renderTutChrome() {
+    renderChromeText();
+    if (tutStep >= 1 && tutStep <= 6) tutShow(tutStep);
+  }
   function tutStart(force) {
     if (!force && tutSeen()) return;
     setTimeout(() => {
@@ -1287,7 +1295,7 @@
     const fill = $('skillFill');
     if (fill) fill.style.width = (cooling ? Math.max(0, 1 - COMBAT.skillCd / kit.small.cooldown) : charge / 3) * 100 + '%';
     const label = document.querySelector('.skillLabel');
-    if (label) label.textContent = 'K · ' + kit.small.name + (cooling ? ' · ' + COMBAT.skillCd.toFixed(1) + 's' : charge >= 3 ? ' · EMPOWERED' : ' · ' + charge + '/3');
+    if (label) label.textContent = 'K · ' + skillName(kit.small) + (cooling ? ' · ' + COMBAT.skillCd.toFixed(1) + 's' : charge >= 3 ? ' · ' + bi('EMPOWERED', '強化') : ' · ' + charge + '/3');
     const meter = $('skillMeter');
     if (meter) {
       meter.classList.toggle('ready', !cooling && charge >= 3);
@@ -1297,7 +1305,7 @@
     const ready = (COMBAT.ultCharge || 0) >= ULT_RULES.max;
     if (uf) uf.style.width = Math.min(100, COMBAT.ultCharge || 0) + '%';
     const ul = $('ultLabel');
-    if (ul) ul.textContent = 'R · ' + kit.ult.name + ' · ' + (ready ? 'READY' : Math.floor(COMBAT.ultCharge || 0) + '/100');
+    if (ul) ul.textContent = 'R · ' + skillName(kit.ult) + ' · ' + (ready ? bi('READY', '就緒') : Math.floor(COMBAT.ultCharge || 0) + '/100');
     const um = $('ultMeter');
     if (um) {
       um.classList.toggle('ready', ready);
@@ -1389,7 +1397,7 @@
   }
 
   function updateAttackCombo(res) {
-    if (res.hit) { COMBAT.combo = Math.min(COMBAT_RULES.comboCap, COMBAT.combo + 1); COMBAT.comboTimer = performance.now() / 1000 + COMBAT_RULES.comboWindow; const cb = $('comboBadge'); if (cb) { cb.textContent = COMBAT.combo + ' HIT COMBO'; cb.classList.add('show'); clearTimeout(COMBAT._comboHide); COMBAT._comboHide = setTimeout(() => cb.classList.remove('show'), 1300); } }
+    if (res.hit) { COMBAT.combo = Math.min(COMBAT_RULES.comboCap, COMBAT.combo + 1); COMBAT.comboTimer = performance.now() / 1000 + COMBAT_RULES.comboWindow; const cb = $('comboBadge'); if (cb) { cb.textContent = bi(COMBAT.combo + ' HIT COMBO', COMBAT.combo + ' 連擊'); cb.classList.add('show'); clearTimeout(COMBAT._comboHide); COMBAT._comboHide = setTimeout(() => cb.classList.remove('show'), 1300); } }
   }
   function tickCombat(dt) {
     if (COMBAT.skillCd > 0) COMBAT.skillCd = Math.max(0, COMBAT.skillCd - dt);
@@ -1624,11 +1632,18 @@
     return bi('Vocab shard: ' + TERM[n.term].en, '詞彙碎片：' + TERM[n.term].zh);
   }
   function nodeDesc(n) {
-    if (n.type === 'npc') return 'Talk to "' + n.label.en + '" and answer 3 steps: composition → electron behaviour → bond type.';
-    if (n.type === 'chest') return 'Open "' + n.label.en + '" and draw the dot-and-cross diagram for ' + DC[n.dc].compound + '.';
-    if (n.type === 'guild') return 'Browse every quest and its location, then pick your next objective.';
-    if (n.type === 'shop') return 'Spend shards on hints and unlocks.';
-    return 'Collect this shard to unlock the word "' + TERM[n.term].en + '".';
+    /* These lines were English in both languages; they are the body text of the
+       objective card, so a Chinese player read half a sentence of Chinese and
+       half of English every time the tracker moved. */
+    if (n.type === 'npc') return bi('Talk to "' + n.label.en + '" and answer 3 steps: composition → electron behaviour → bond type.',
+      '同「' + (n.label.zh || n.label.en) + '」傾談，答三步：元素組成 → 電子行為 → 鍵型。');
+    if (n.type === 'chest') return bi('Open "' + n.label.en + '" and draw the dot-and-cross diagram for ' + DC[n.dc].compound + '.',
+      '打開「' + (n.label.zh || n.label.en) + '」，為 ' + DC[n.dc].compound + ' 畫點叉圖。');
+    if (n.type === 'guild') return bi('Browse every quest and its location, then pick your next objective.',
+      '睇齊所有任務同它們的位置，再揀下一個目標。');
+    if (n.type === 'shop') return bi('Spend shards on hints and unlocks.', '用碎片買提示同解鎖。');
+    return bi('Collect this shard to unlock the word "' + TERM[n.term].en + '".',
+      '收集這塊碎片，解鎖「' + TERM[n.term].zh + '」這個詞。');
   }
   function shortLabel(n) {
     if (n.type === 'guild') return 'Guild';
@@ -1651,7 +1666,7 @@
     const lock = isLockedNode(n).locked;
     const cls = 'qpItem' + (isDone ? ' done' : '') + (lock && !isDone ? ' lock' : '') + (current && current.id === n.id ? ' cur' : '');
     const icon = isDone ? '✓' : (lock ? '!' : num);
-    const sub = (n.type === 'crystal' ? 'Vocab shard' : (n.label ? n.label.en : '')) + (isDone ? ' · Done' : '');
+    const sub = (n.type === 'crystal' ? bi('Vocab shard', '詞彙碎片') : (n.label ? bi(n.label.en, n.label.zh || n.label.en) : '')) + (isDone ? ' · ' + bi('Done', '已完成') : '');
     return '<div class="' + cls + '" data-id="' + n.id + '">' +
       '<div class="qiIcon">' + icon + '</div>' +
       '<div class="qiBody"><div class="qiName">' + nodeTitle(n) + '</div>' +
@@ -1659,7 +1674,7 @@
   }
 
   function renderQuestList(current) {
-    const sig = NODES.map(n => (done.has(n.id) ? '1' : '0')).join('') + '|' + (current ? current.id : '-') + '|' + correctCount;
+    const sig = LANG + '|' + NODES.map(n => (done.has(n.id) ? '1' : '0')).join('') + '|' + (current ? current.id : '-') + '|' + correctCount;
     if (sig === lastListSig) return;
     lastListSig = sig;
 
@@ -1667,11 +1682,12 @@
     const sides = NODES.filter(n => !n.main && n.type !== 'crystal');
     const crys = NODES.filter(n => n.type === 'crystal');
 
-    let html = '<div class="qpSect">MAIN</div>';
+    const S = chromeStrings();
+    let html = '<div class="qpSect">' + S.main + '</div>';
     mains.forEach((n, i) => { html += qpItem(n, i + 1, current); });
-    html += '<div class="qpSect">SIDE</div>';
+    html += '<div class="qpSect">' + S.side + '</div>';
     sides.forEach(n => { html += qpItem(n, '·', current); });
-    html += '<div class="qpSect">GLOSSARY</div>';
+    html += '<div class="qpSect">' + S.glossarySect + '</div>';
     crys.forEach(n => { html += qpItem(n, '·', current); });
     $('qpList').innerHTML = html;
 
@@ -1682,7 +1698,7 @@
         trackedId = id;
         lastListSig = '';
         renderQuestPanel();
-        toast('✓ Objective set: ' + nodeTitle(NODES.find(x => x.id === id)));
+        toast(chromeStrings().objectiveSet + nodeTitle(NODES.find(x => x.id === id)));
         if (mapOpen) drawBigMap();
       });
     });
@@ -1697,6 +1713,8 @@
     $('qpTab').classList.toggle('show', questCollapsed);
     $('qpFoldBtn').setAttribute('aria-expanded', String(!questCollapsed));
     $('qpTab').setAttribute('aria-expanded', String(!questCollapsed));
+    const ft = $('qpFoldLabel'); if (ft) ft.textContent = questCollapsed ? chromeStrings().show : chromeStrings().hide;
+    const tt = $('qpTab'); if (tt) tt.setAttribute('aria-label', bi('Expand quest panel', '展開任務面板'));
   }
 
   function renderQuestPanel() {
@@ -1731,8 +1749,8 @@
         ? ((zhStory && isZh() ? zhStory.client : st.client) + ' · ' + nodeTitle(t))
         : nodeTitle(t);
       $('qpDesc').textContent = st
-        ? ((zhStory && isZh() ? zhStory.objective : st.objective).replace(/[.\s。]+$/, '') + bi('. Follow the beam and arrow. Press E when you arrive.', '。跟住光柱同箭嘴，到埔按 E。'))
-        : (nodeDesc(t) + bi(' Press E when you arrive.', ' 到埔按 E。'));
+        ? ((zhStory && isZh() ? zhStory.objective : st.objective).replace(/[.\s。]+$/, '') + bi('. Follow the beam and arrow. Press E when you arrive.', '。跟住光柱同箭嘴，到埗按 E。'))
+        : (nodeDesc(t) + bi(' Press E when you arrive.', ' 到埗按 E。'));
       $('qpDist').textContent = bi(Math.round(dist) + ' m away', '尚有 ' + Math.round(dist) + ' 米');
       $('qpBear').textContent = '· ' + bearingText(dx, dz);
 
@@ -1742,7 +1760,7 @@
       $('qpArrow').style.transform = 'rotate(' + (ang * 180 / Math.PI) + 'deg)';
 
       if (lock.locked && freePass > 0) {
-        $('qpStep').textContent = bi('You hold a Guild Pass — you can enter directly. Walk there and press E.', '你有公會通行證 — 可以直接進入。走到埔按 E。');
+        $('qpStep').textContent = bi('You hold a Guild Pass — you can enter directly. Walk there and press E.', '你有公會通行證 — 可以直接進入。走到埗按 E。');
       } else if (lock.locked) {
         $('qpStep').textContent = bi('Locked: complete ' + lock.need + ' questions to unlock (you have ' + correctCount + ').', '未解鎖：要完成 ' + lock.need + ' 題才開得（你已有 ' + correctCount + '）。');
       } else if (dist <= (t.ir || 3.6)) {
@@ -1752,13 +1770,13 @@
         const dq = t.dc ? DC[t.dc] : null;
         if (dq) {
           $('qpStep').textContent = dq.type === 'ionic'
-            ? bi('You\'ve arrived — press E. Then: 1 fill every pair · 2 wrap each ion in [ ] · 3 give each ion its charge.', '到埔了 — 按 E。然後：1 填滿每一對 · 2 每個離子加 [ ] · 3 給每個離子寫電荷。')
-            : bi('You\'ve arrived — press E. Then fill every electron pair, then press Check.', '到埔了 — 按 E。然後填滿每一對電子，再按檢查。');
+            ? bi('You\'ve arrived — press E. Then: 1 fill every pair · 2 wrap each ion in [ ] · 3 give each ion its charge.', '到埗了 — 按 E。然後：1 填滿每一對 · 2 每個離子加 [ ] · 3 給每個離子寫電荷。')
+            : bi('You\'ve arrived — press E. Then fill every electron pair, then press Check.', '到埗了 — 按 E。然後填滿每一對電子，再按檢查。');
         } else {
           $('qpStep').textContent = bi('You\'ve arrived — press E to ' +
             (t.type === 'npc' ? 'answer questions' : t.type === 'chest' ? 'open the chest'
               : t.type === 'guild' ? 'browse quests' : t.type === 'shop' ? 'open the shop' : 'collect the shard') + '.',
-            '到埔了 — 按 E ' +
+            '到埗了 — 按 E ' +
             (t.type === 'npc' ? '回答問題' : t.type === 'chest' ? '打開寶箱'
               : t.type === 'guild' ? '查看任務' : t.type === 'shop' ? '進入商店' : '收集碎片') + '。');
         }
@@ -1934,13 +1952,12 @@
   function updateCombatHUD() {
     const sn = $('scoreNum'); if (sn) sn.textContent = COMBAT.score;
     const gn = $('goldNum'); if (gn) gn.textContent = COMBAT.gold;
-    const wn = $('weaponName'); if (wn) wn.textContent = (WPN[COMBAT.weapon] || WPN.sword).name;
+    const wn = $('weaponName'); if (wn) wn.textContent = weaponName(WPN[COMBAT.weapon] || WPN.sword);
     const cn = $('charName'); if (cn) cn.textContent = (CHR[COMBAT.character] || CHR.lyra).name;
     const cr = $('charRole');
     if (cr) {
       const me = CHR[COMBAT.character] || CHR.lyra;
-      const roleName = ROLE_LABEL[me.combatRole] || me.combatRole || '';
-      cr.textContent = roleName + ' · ' + squadLabel(COMBAT.squad);
+      cr.textContent = roleLabel(me.combatRole) + ' · ' + squadLabel(COMBAT.squad);
     }
     const st = $('streakNum'); if (st) st.textContent = COMBAT.streak;
     const sm = $('streakMul'); if (sm) sm.textContent = '×' + rewardMultiplier().toFixed(1);
@@ -2027,13 +2044,15 @@
       tel.textContent = tell;
     }
     const stEl = $('bossState');
-    if (stEl) stEl.textContent = casting ? 'CHARGING'
-      : near.state === 'attack' ? 'STRIKING'
-      : near.state === 'recover' ? 'RECOVER'
-      : near.state === 'chase' ? 'HUNTING'
-      : near.state === 'telegraph' ? 'CHARGING' : 'HOLDING';
+    /* the state word under the guardian bar is the only cue that it is about
+       to swing, so it has to be in the player's language too */
+    if (stEl) stEl.textContent = casting ? bi('CHARGING', '蓄力')
+      : near.state === 'attack' ? bi('STRIKING', '出招')
+      : near.state === 'recover' ? bi('RECOVER', '收招')
+      : near.state === 'chase' ? bi('HUNTING', '追擊')
+      : near.state === 'telegraph' ? bi('CHARGING', '預備') : bi('HOLDING', '待機');
     const kick = $('bossKicker');
-    if (kick) kick.textContent = nearD < 12 ? 'BOND GUARDIAN · IN RANGE' : 'BOND GUARDIAN';
+    if (kick) kick.textContent = nearD < 12 ? bi('BOND GUARDIAN · IN RANGE', '鍵結守衛 · 已進入範圍') : bi('BOND GUARDIAN', '鍵結守衛');
   }
 
   /* ---------------- language toggle ---------------- */  function syncLanguageUI() {
@@ -2052,6 +2071,7 @@
       ) + ' · ' + squadView;
     }
     syncBurstMeter();
+    renderChromeText();
   }
   /* The guide is the one screen a stuck beginner opens, so it is fully
      translated rather than half translated. Each paragraph keeps its English
@@ -2097,6 +2117,141 @@
     b('helpRecordBtn', S.record); b('helpMisBtn', S.mis); b('helpCoachBtn', S.coach);
     b('helpCloseBtn', S.close);
   }
+  /* ---------------- the chrome follows the language ----------------
+     Everything in this block exists because a Chinese player was still looking
+     at MISSIONS, Hide, Quest list, Map, Warp, Chem Lab, Click to lock mouse, a
+     banner that said HOLD W TO WALK and a start screen made entirely of English.
+     Those strings live in template.html, which build.py bakes; hard-coding the
+     Chinese there would leave the English build half-Chinese, so each label gets
+     an id and this one table owns its two versions. renderChromeText() runs on
+     boot, on every language switch and after the start screen is dismissed,
+     which is the only way a banner that is already painted can follow a toggle. */
+  function chromeStrings() {
+    const zh = {
+      kicker: 'F4E 跨學科專題習作',
+      sub: '一個關於<b>化學鍵</b>的化學冒險。走到發光精靈旁邊，回答幾條關於它的化合物的短問題，然後判斷它的原子是被離子鍵、共價鍵還是金屬鍵連住。',
+      intro: '一步步引導 · 約 8 分鐘 · <b>66 個化合物</b>、3 種鍵型 · 9 個主線站點',
+      loop: [['1', '讀出化學式', 'NaCl'], ['2', '講出係咩元素', '金屬 + 非金屬'],
+        ['3', '追蹤電子去向', 'Na 給出 · Cl 接收'], ['4', '講出鍵型', '離子鍵']],
+      loopNote: '一個化合物 = 四條短問題，約兩分鐘。做三個就掌握整個概念。',
+      meta: ['🎓 為中四化學而設', '🖱️ 毋須讀字都開得', '⏱️ 一次坐定就做完'],
+      start: '開始 — 邊玩邊學', explore: '自由探索（跳過教學）',
+      guest: '訪客模式 — 你的進度只儲存在<b>這個瀏覽器</b>。換機就不會跟住你。按右上角 <b>⋯</b>，揀 <b>Sign in</b> 就可以保存。',
+      missions: '任務', hide: '收起', show: '展開',
+      questList: '任務清單', map: '地圖', warp: '傳送', questsTab: '任務',
+      chemLab: '化學實驗室', labTitle: '打開下一個化學挑戰',
+      lockClick: '按一下鎖定滑鼠', lockDrag: '拖曳環視',
+      promptInteract: '按 <kbd>E</kbd> 互動',
+      combo: '連擊', skip: '跳過教學 · Esc',
+      trialKicker: '鍵結試煉', trialGoal: '跑過三粒電子光 · 全部收齊',
+      trialEnter: '進入化學實驗室',
+      main: '主線', side: '支線', glossarySect: '詞彙表',
+      objectiveSet: '✓ 已追蹤目標：'
+    };
+    return isZh() ? zh : {
+      kicker: 'F4E Interdisciplinary Project',
+      sub: 'A chemistry adventure about <b>chemical bonding</b>. Walk to a glowing spirit, answer a few short questions about its compound, and work out whether the atoms are held by ionic, covalent or metallic bonds.',
+      intro: 'Guided step by step · about 8 minutes · <b>66 compounds</b>, 3 bond types · 9 main stops',
+      loop: [['1', 'Read the formula', 'NaCl'], ['2', 'Name the elements', 'metal + non-metal'],
+        ['3', 'Follow the electrons', 'Na gives · Cl takes'], ['4', 'Name the bond', 'ionic']],
+      loopNote: 'One compound = four short questions, about two minutes. Three of those and you have the whole idea.',
+      meta: ['🎓 Built for F4 chemistry', '🖱️ No reading required to start', '⏱️ Finish in one sitting'],
+      start: 'Start — learn by playing', explore: 'Free roam (skip tutorial)',
+      guest: 'Guest mode — your progress is saved in <b>this browser only</b>. Switch to another computer and it will not follow you. Open <b>⋯</b> (top right) and choose <b>Sign in</b> to keep it.',
+      missions: 'MISSIONS', hide: 'Hide', show: 'Show',
+      questList: 'Quest list', map: 'Map', warp: 'Warp', questsTab: 'Quests',
+      chemLab: 'Chem Lab', labTitle: 'Open the next chemistry challenge',
+      lockClick: 'Click to lock mouse', lockDrag: 'Drag to look',
+      promptInteract: 'Press <kbd>E</kbd> to interact',
+      combo: 'HIT COMBO', skip: 'Skip tutorial · Esc',
+      trialKicker: 'BOND TRIAL', trialGoal: 'Run through all 3 electron motes',
+      trialEnter: 'Enter Chem Lab',
+      main: 'MAIN', side: 'SIDE', glossarySect: 'GLOSSARY',
+      objectiveSet: '✓ Objective set: '
+    };
+  }
+  function renderChromeText() {
+    const S = chromeStrings();
+    const set = function (id, v) { const el = $(id); if (el) el.innerHTML = v; };
+    set('startKicker', S.kicker); set('startSub', S.sub); set('startIntro', S.intro);
+    set('startLoopNote', S.loopNote);
+    const loop = $('startLoop');
+    if (loop) {
+      const cells = loop.querySelectorAll('div');
+      for (let i = 0; i < cells.length && i < S.loop.length; i++) {
+        cells[i].innerHTML = '<b>' + S.loop[i][0] + '</b><span>' + S.loop[i][1] + '<br><i>' + S.loop[i][2] + '</i></span>';
+      }
+    }
+    const meta = $('startMeta');
+    if (meta) {
+      const spans = meta.querySelectorAll('span');
+      for (let i = 0; i < spans.length && i < S.meta.length; i++) spans[i].textContent = S.meta[i];
+    }
+    const sb = $('startBtn'); if (sb) sb.textContent = S.start;
+    const eb = $('exploreBtn'); if (eb) eb.textContent = S.explore;
+    set('startGuestNote', S.guest);
+    set('qpTitle', S.missions);
+    set('qpFoldLabel', questCollapsed ? S.show : S.hide);
+    set('qpToggleLabel', S.questList); set('qpMapLabel', S.map); set('qpWpLabel', S.warp);
+    set('qpTabText', S.questsTab);
+    const lab = $('labBtn'); if (lab) { lab.textContent = S.chemLab; lab.title = S.labTitle; }
+    const tips = [['dailyBtn', 'Daily 3-question set · double rewards', '每日三題 · 雙倍獎勵'],
+      ['reviewBtn', 'Practise the steps you got wrong', '重練答錯過的步驟'],
+      ['indexBtn', 'Compound index — what you can explain', '化合物圖鑑 — 你講得明幾多'],
+      ['gachaBtn', 'Companion draw · one charge per 2 challenges', '抽伙伴 · 每 2 個挑戰一次機會'],
+      ['langBtn', 'Switch challenge language', '切換題目語言'],
+      ['mapBtn', 'World map (M)', '世界地圖（M）'],
+      ['helpBtn', 'How to play', '怎麼玩'],
+      ['moreBtn', 'More actions', '更多功能'],
+      ['qpBeaconBtn', 'Objective marker settings', '目標標記設定'],
+      ['qpFoldBtn', 'Collapse quest panel', '收起任務面板']];
+    tips.forEach(function (t) { const el = $(t[0]); if (el) el.title = bi(t[1], t[2]); });
+    set('prompt', S.promptInteract);
+    const tk = document.querySelector('.trialKicker'); if (tk) tk.textContent = S.trialKicker;
+    const tg = $('trialGoal'); if (tg && !introTrial) tg.textContent = S.trialGoal;
+    const tc = $('trialContinueBtn'); if (tc) tc.textContent = S.trialEnter;
+    const sk = $('bhSkip'); if (sk) sk.textContent = S.skip;
+    lockHintText();
+    /* Everything above is static chrome, but the combat strip is written by
+       updateCombatHUD()/syncBurstMeter() only when a fight event happens. A
+       language toggle therefore left the old language on screen until the
+       player took damage or landed a hit. Refresh the two strips here. */
+    try { updateCombatHUD(); } catch (e) { }
+    try { syncBurstMeter(); } catch (e) { }
+    /* The combo badge, the perfect banner, the boss kicker and the chapter card
+       sit in the DOM from load holding their template English. They are only
+       rewritten when an event fires, so a player who switched language before
+       triggering one kept reading English. Set the dormant copy as well. */
+    const cbD = $('comboBadge');
+    if (cbD) cbD.textContent = bi('HIT COMBO', '連擊');
+    const pbT = document.querySelector('#perfectBanner b');
+    if (pbT) pbT.textContent = bi('PERFECT BOND', '完美鍵合');
+    const pbS = $('perfectSub');
+    if (pbS) pbS.textContent = bi('All steps clean · bonus secured', '全對 · 獎勵已鎖定');
+    const kickD = $('bossKicker');
+    if (kickD) kickD.textContent = bi('BOND GUARDIAN', '鍵結守衛');
+    if (window.Story && Story.chapters && Story.chapters[0]) {
+      const c1 = Story.chapters[0];
+      const ck = $('chapterKicker'), ct = $('chapterTitle'), cl = $('chapterLine');
+      if (ck) ck.textContent = bi(c1.sub, c1.zhSub || c1.sub);
+      if (ct) ct.textContent = bi(c1.title, c1.zhTitle || c1.title);
+      if (cl) cl.textContent = bi(c1.line, c1.zhLine || c1.line);
+    }
+    [['tActLabel', bi('Interact', '互動')], ['tJumpLabel', bi('Jump', '跳')], ['tSwapLabel', bi('SWAP', '換人')],
+     ['atkLabel', bi('ATK', '攻擊')], ['skillLabel2', bi('SKILL', '技能')], ['ultLabel2', bi('ULT', '大絕')],
+     ['shopLabel', bi('SHOP', '商店')]].forEach(function (p) {
+      const e2 = $(p[0]); if (e2) e2.textContent = p[1];
+    });
+  }
+  /* The lock hint is written by world.js the moment pointer lock is refused, in
+     English, from a module that has no access to the language table. Reading the
+     current lock state and writing the label here keeps one owner per label. */
+  function lockHintText() {
+    const el = $('lockHint'); if (!el) return;
+    const st = (WORLD && WORLD.getLockState) ? WORLD.getLockState() : 'locked';
+    if (st === 'touch') return;
+    el.textContent = st === 'dragging' ? bi('Drag to look', '拖曳環視') : bi('Click to lock mouse', '按一下鎖定滑鼠');
+  }
   function toggleLanguage() {
     LANG = isZh() ? 'en' : 'zh';
     try { localStorage.setItem('bq_lang', LANG); } catch (e) { }
@@ -2115,7 +2270,7 @@
       $('dialogCloseBtn').textContent = bi('Leave', '離開');
     }
     if (state === STATE.DOTCROSS && dcq) {
-      $('dcTitle').textContent = dcq.q.compound + ' — ' + bi('Dot-and-cross diagram', 'Dot-and-cross 圖');
+      $('dcTitle').textContent = dcq.q.compound + ' — ' + bi('Dot-and-cross diagram', '點叉圖');
       $('dcHintBtn').textContent = bi('Hint', '提示');
       $('dcResetBtn').textContent = bi('Reset', '重設');
       $('dcCloseBtn').textContent = bi('Leave', '離開');
@@ -2131,6 +2286,7 @@
       renderDC();
     }
     if (dailyOpen) renderDaily();
+    renderTutChrome();
   }
 
   /* ---------------- interaction prompt ---------------- */
@@ -2142,26 +2298,28 @@
     const pp = WORLD.player.position;
     const dn = n ? Math.hypot(n.x - pp.x, n.z - pp.z) : Infinity;
     if (wpNear && wpNear.d < dn) {
+      const wpName = bi(wpNear.wp.name.en, wpNear.wp.name.zh || wpNear.wp.name.en);
       p.innerHTML = unlockedWp.has(wpNear.wp.id)
-        ? 'Press <kbd>E</kbd> to teleport from ' + wpNear.wp.name.en
-        : 'Press <kbd>E</kbd> to activate waypoint · ' + wpNear.wp.name.en;
+        ? bi('Press <kbd>E</kbd> to teleport from ', '按 <kbd>E</kbd> 由 ' ) + wpName + bi('', ' 傳送')
+        : bi('Press <kbd>E</kbd> to activate waypoint · ', '按 <kbd>E</kbd> 啟用路標 · ') + wpName;
       p.classList.add('show');
       return;
     }
     if (!n) { p.classList.remove('show'); return; }
     const lock = isLockedNode(n);
     if (lock.locked) {
-      p.innerHTML = '🔒 Unlocks after ' + lock.need + ' correct answers (you have ' + correctCount + ')';
+      p.innerHTML = bi('🔒 Unlocks after ' + lock.need + ' correct answers (you have ' + correctCount + ')',
+        '🔒 要答對 ' + lock.need + ' 題才開得（你已有 ' + correctCount + '）');
     } else if (n.type === 'npc') {
-      p.innerHTML = 'Press <kbd>E</kbd> to talk to ' + n.label.en + ' — classify the compound';
+      p.innerHTML = bi('Press <kbd>E</kbd> to talk to ', '按 <kbd>E</kbd> 同 ') + bi(n.label.en, n.label.zh || n.label.en) + bi(' — classify the compound', ' 傾談 — 分類這個化合物');
     } else if (n.type === 'chest') {
-      p.innerHTML = 'Press <kbd>E</kbd> to open ' + n.label.en + ' — draw the diagram';
+      p.innerHTML = bi('Press <kbd>E</kbd> to open ', '按 <kbd>E</kbd> 打開 ') + bi(n.label.en, n.label.zh || n.label.en) + bi(' — draw the diagram', ' — 畫點叉圖');
     } else if (n.type === 'guild') {
-      p.innerHTML = 'Press <kbd>E</kbd> to enter the Guild — browse all quests';
+      p.innerHTML = bi('Press <kbd>E</kbd> to enter the Guild — browse all quests', '按 <kbd>E</kbd> 進入公會 — 睇全部任務');
     } else if (n.type === 'shop') {
-      p.innerHTML = 'Press <kbd>E</kbd> to enter the Shop — spend shards';
+      p.innerHTML = bi('Press <kbd>E</kbd> to enter the Shop — spend shards', '按 <kbd>E</kbd> 進入商店 — 花碎片');
     } else {
-      p.innerHTML = 'Press <kbd>E</kbd> to collect a vocab shard';
+      p.innerHTML = bi('Press <kbd>E</kbd> to collect a vocab shard', '按 <kbd>E</kbd> 收集詞彙碎片');
     }
     p.classList.add('show');
   }
@@ -3726,16 +3884,16 @@ function chemistryDiagram(c, kind) {
       pendingChapter = ch;
       return;
     }
-    $('chapterKicker').textContent = ch.sub;
-    $('chapterTitle').textContent = ch.title;
-    $('chapterLine').textContent = ch.line;
+    $('chapterKicker').textContent = bi(ch.sub, ch.zhSub || ch.sub);
+    $('chapterTitle').textContent = bi(ch.title, ch.zhTitle || ch.title);
+    $('chapterLine').textContent = bi(ch.line, ch.zhLine || ch.line);
     let nextLine = $('chapterNext');
     if (!nextLine) {
       nextLine = document.createElement('div');
       nextLine.id = 'chapterNext'; nextLine.className = 'chapterNext';
       el.appendChild(nextLine);
     }
-    nextLine.textContent = ch.next ? '→ ' + ch.next : '';
+    nextLine.textContent = ch.next ? '→ ' + bi(ch.next, ch.zhNext || ch.next) : '';
     nextLine.style.display = ch.next ? '' : 'none';
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     /* A route instruction needs time to be read, not a five-second lore flash. */
@@ -8101,6 +8259,7 @@ function chemistryDiagram(c, kind) {
       console.warn('account init failed', err);
     });
 
+    renderChromeText();
     $('startBtn').addEventListener('click', () => startSession(false, true));
     $('exploreBtn').addEventListener('click', () => startSession(false, false));
     /* The banner's own exit. Bound here (not in tutShow) so it exists once and
@@ -8110,6 +8269,7 @@ function chemistryDiagram(c, kind) {
       if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); tutSkip(false); });
     })();
     $('trialContinueBtn').addEventListener('click', finishIntroTrial);
+    if (WORLD.onLockState) WORLD.onLockState(function () { lockHintText(); });
     WORLD.setLocked(true);
 
     lastFrame = performance.now();

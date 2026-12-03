@@ -91,11 +91,11 @@
 
   <div id="questPanel">
     <div class="qpHead">
-      <span class="qpTitle">MISSIONS</span>
+      <span class="qpTitle" id="qpTitle">MISSIONS</span>
       <span class="qpProg"><b id="qpDone">0</b>/<b id="qpTotal">9</b></span>
       <button class="qpIcon" id="qpBeaconBtn" title="Objective marker settings">◈</button>
       <button class="qpFold" id="qpFoldBtn" title="Collapse quest panel" aria-label="Collapse quest panel" aria-expanded="true">
-        <span class="qpFoldChev">‹</span><em>Hide</em>
+        <span class="qpFoldChev">‹</span><em id="qpFoldLabel">Hide</em>
       </button>
     </div>
 
@@ -117,18 +117,18 @@
       <div class="qpEta" id="qpEta"></div>
     </div>
 
-    <button class="qpToggle" id="qpToggle">Quest list <span id="qpCaret">▾</span></button>
+    <button class="qpToggle" id="qpToggle"><span id="qpToggleLabel">Quest list</span> <span id="qpCaret">▾</span></button>
     <div class="qpList" id="qpList"></div>
 
     <div class="qpBtnRow">
-      <button class="qpMapBtn" id="qpMapBtn">Map <kbd>M</kbd></button>
-      <button class="qpMapBtn" id="qpWpBtn">Warp <kbd>T</kbd></button>
+      <button class="qpMapBtn" id="qpMapBtn"><span id="qpMapLabel">Map</span> <kbd>M</kbd></button>
+      <button class="qpMapBtn" id="qpWpBtn"><span id="qpWpLabel">Warp</span> <kbd>T</kbd></button>
     </div>
   </div>
 
   <button id="qpTab" class="qpTab" aria-label="Expand quest panel" aria-expanded="false">
     <span class="qpTabIcon">▤</span>
-    <span class="qpTabText">Quests</span>
+    <span class="qpTabText" id="qpTabText">Quests</span>
     <span class="qpTabProg"><b id="qpTabDone">0</b>/<b id="qpTabTotal">9</b></span>
     <span class="qpTabArrow">›</span>
   </button>
@@ -158,13 +158,13 @@
   <div id="touchUI">
     <div id="stickBase"><div id="stickKnob"></div></div>
     <div id="touchRight">
-      <button id="actBtn" class="tBtn" aria-label="Interact">E<small>Interact</small></button>
-      <button id="jumpBtn" class="tBtn" aria-label="Jump">↑<small>Jump</small></button>
-      <button id="atkBtn" class="tBtn tAtk" aria-label="Attack">⚔<small>ATK</small></button>
-      <button id="skillBtn" class="tBtn tSkill" aria-label="Skill">✦<small>SKILL</small></button>
-      <button id="ultBtn" class="tBtn tUlt" aria-label="Ultimate charging">R<small>ULT</small></button>
-      <button id="swapBtn" class="tBtn tSwap" aria-label="Switch character">☻<small>SWAP</small></button>
-      <button id="shopQuickBtn" class="tBtn tShop" aria-label="Shop">＄<small>SHOP</small></button>
+      <button id="actBtn" class="tBtn" aria-label="Interact">E<small id="tActLabel">Interact</small></button>
+      <button id="jumpBtn" class="tBtn" aria-label="Jump">↑<small id="tJumpLabel">Jump</small></button>
+      <button id="atkBtn" class="tBtn tAtk" aria-label="Attack">⚔<small id="atkLabel">ATK</small></button>
+      <button id="skillBtn" class="tBtn tSkill" aria-label="Skill">✦<small id="skillLabel2">SKILL</small></button>
+      <button id="ultBtn" class="tBtn tUlt" aria-label="Ultimate charging">R<small id="ultLabel2">ULT</small></button>
+      <button id="swapBtn" class="tBtn tSwap" aria-label="Switch character">☻<small id="tSwapLabel">SWAP</small></button>
+      <button id="shopQuickBtn" class="tBtn tShop" aria-label="Shop">＄<small id="shopLabel">SHOP</small></button>
     </div>
   </div>
 </div>
@@ -190,26 +190,26 @@
 <div id="startScreen" class="screen show">
   <div class="startCard">
     <div class="startScroll">
-    <div class="kicker">F4E Interdisciplinary Project</div>
+    <div class="kicker" id="startKicker">F4E Interdisciplinary Project</div>
     <h1>Bond Quest</h1>
-    <p class="sub">A chemistry adventure about <b>chemical bonding</b>. Walk to a glowing spirit, answer a few short questions about its compound, and work out whether the atoms are held by ionic, covalent or metallic bonds.</p>
-    <p class="labIntro">Guided step by step · about 8 minutes · <b>66 compounds</b>, 3 bond types · 9 main stops</p>
+    <p class="sub" id="startSub">A chemistry adventure about <b>chemical bonding</b>. Walk to a glowing spirit, answer a few short questions about its compound, and work out whether the atoms are held by ionic, covalent or metallic bonds.</p>
+    <p class="labIntro" id="startIntro">Guided step by step · about 8 minutes · <b>66 compounds</b>, 3 bond types · 9 main stops</p>
     <!-- A beginner's first question is "what am I actually doing here?". The
          loop is four steps long, so it is printed as four numbered steps rather
          than described in a sentence. -->
-    <div class="startLoop">
+    <div class="startLoop" id="startLoop">
       <div><b>1</b><span>Read the formula<br><i>NaCl</i></span></div>
       <div><b>2</b><span>Name the elements<br><i>metal + non-metal</i></span></div>
       <div><b>3</b><span>Follow the electrons<br><i>Na gives · Cl takes</i></span></div>
       <div><b>4</b><span>Name the bond<br><i>ionic</i></span></div>
     </div>
-    <p class="startLoopNote">One compound = four short questions, about two minutes. Three of those and you have the whole idea.</p>
-    <div class="startMeta"><span>🎓 Built for F4 chemistry</span><span>🖱️ No reading required to start</span><span>⏱️ Finish in one sitting</span></div>
+    <p class="startLoopNote" id="startLoopNote">One compound = four short questions, about two minutes. Three of those and you have the whole idea.</p>
+    <div class="startMeta" id="startMeta"><span>🎓 Built for F4 chemistry</span><span>🖱️ No reading required to start</span><span>⏱️ Finish in one sitting</span></div>
     </div>
     <div class="startFoot">
       <button id="startBtn" class="primary">Start — learn by playing</button>
       <button id="exploreBtn" class="ghost">Free roam (skip tutorial)</button>
-      <p class="startGuest" id="startGuestNote">Guest mode — your progress is saved in <b>this browser only</b>. Switch to another computer and it will not follow you. Press <b>IN</b> (top right) to sign in and keep it.</p>
+      <p class="startGuest" id="startGuestNote">Guest mode — your progress is saved in <b>this browser only</b>. Switch to another computer and it will not follow you. Open <b>&#8943;</b> (top right) and choose <b>Sign in</b> to keep it.</p>
     </div>
   </div>
 </div>

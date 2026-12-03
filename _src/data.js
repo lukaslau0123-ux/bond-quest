@@ -469,15 +469,15 @@ const NODES = [
      38 m and 61 m to the first two stops, which is 17-28 s of holding W before
      any chemistry happens - long enough to decide the game is a walking
      simulator. The first stop has to be visible from where the lesson ends. */
-  { id:'n1', type:'npc',     zone:'A', x:0, z:-17, compound:'nacl', main:1, label:{en:'Ion Sage', zh:'離子智者'} },
+  { id:'n1', type:'npc',     zone:'A', x:0, z:-17, compound:'nacl', main:1, label:{en:'Ion Sage', zh:'離子賢者'} },
   { id:'n2', type:'chest',   zone:'A', x:-40, z:-40, dc:'dc-nacl', main:1, label:{en:'Salt Chest', zh:'鹽之寶箱'} },
   { id:'n3', type:'npc',     zone:'B', x: 18, z:-18, compound:'h2',   main:1, label:{en:'Gas Spirit', zh:'氣體精靈'} },
-  { id:'n4', type:'npc',     zone:'C', x:-20, z: 16, compound:'fe',   main:1, label:{en:'Forge Keeper', zh:'鍛造守衛'} },
+  { id:'n4', type:'npc',     zone:'C', x:-20, z: 16, compound:'fe',   main:1, label:{en:'Forge Keeper', zh:'鍛造守護者'} },
   { id:'n5', type:'npc',     zone:'B', x: 45, z:-35, compound:'h2o',  main:1, label:{en:'Water Nymph', zh:'水之精靈'} },
   { id:'n6', type:'chest',   zone:'B', x: 60, z:-55, dc:'dc-hcl',     main:1, label:{en:'Acid Chest', zh:'酸之寶箱'} },
   { id:'n7', type:'npc',     zone:'B', x: 75, z:-30, compound:'co2',  main:1, label:{en:'Air Wanderer', zh:'空氣旅人'} },
   { id:'n8', type:'chest',   zone:'D', x: 55, z: 55, dc:'dc-ch4',     main:1, label:{en:'Methane Chest', zh:'甲烷寶箱'} },
-  { id:'n9', type:'npc',     zone:'D', x: 75, z: 70, compound:'bf3',  main:1, label:{en:'Crystal Scholar', zh:'晶體學者'} },
+  { id:'n9', type:'npc',     zone:'D', x: 75, z: 70, compound:'bf3',  main:1, label:{en:'Crystal Scholar', zh:'水晶學者'} },
 
   { id:'s1', type:'npc',     zone:'A', x:-52, z:-72, compound:'na2o', main:0, label:{en:'Oxide Hermit', zh:'氧化物隱士'} },
   { id:'s2', type:'npc',     zone:'A', x:-84, z:-96, compound:'mgcl2',main:0, label:{en:'Salt Miner', zh:'鹽礦工'} },
