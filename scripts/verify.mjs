@@ -2249,6 +2249,87 @@ test('中文介面 runtime 探針（19 個面板逐個開）', () => {
   must(r.status === 0, '探針 FAIL：' + (bad.slice(0, 3).join(' ') || out.slice(-200)));
 });
 
+
+test('石墨導電理由講「同一層內」而唔係「層與層之間」', () => {
+  const d = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const at = d.indexOf("id:'graphite'");
+  must(at >= 0, '找不到 graphite 條目');
+  const block = d.slice(at, at + 900);
+  must(block.includes('同一層內'), '石墨冇講清楚電子喺同一層內離域');
+  must(!block.includes('層與層之間離域'), '石墨仍然寫「層與層之間離域」，電子實際上喺同一層內離域');
+});
+
+test('NH₄Cl 唔可以話電子轉移喺 NH₄⁺ 同 Cl⁻ 之間', () => {
+  const d = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const block = d.slice(d.indexOf("id:'nh4cl'"), d.indexOf("id:'nh4cl'") + 900);
+  must(!block.includes('電子轉移發生喺'), 'NH₄Cl 仍然話電子轉移發生喺 NH₄⁺ 同 Cl⁻ 之間（實際係靜電吸引）');
+  must(block.includes('靜電吸引'), 'NH₄Cl 冇講清楚 NH₄⁺ 同 Cl⁻ 之間係靜電吸引');
+  must(block.includes('共價鍵'), 'NH₄Cl 冇講清楚內部 N–H 係共價鍵');
+});
+
+test('HCl 陷阱解釋中英都唔可以自相矛盾', () => {
+  const d = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const block = d.slice(d.indexOf("id:'hcl'"), d.indexOf("id:'hcl'") + 1400);
+  must(block.includes('not evidence'), 'HCl 英文解釋冇講明「溶水導電唔係離子鍵嘅證據」');
+  must(block.includes('不能證明'), 'HCl 中文解釋冇講明「溶水導電唔能證明離子鍵」');
+  must(block.includes('H₃O⁺'), 'HCl 解釋冇提 H₃O⁺，仍然講唔清水係反應物而唔止係溶劑');
+  must(!/\bso it should conduct\b/i.test(block), 'HCl 解釋仍然自相矛盾（話應該導電）');
+});
+
+test('中文模式唔可以再顯示 electron from another atom', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const re = /bi\('electron from another atom',\s*'[^']*[\u4e00-\u9fff]/g;
+  const n = (g.match(re) || []).length;
+  const raw = (g.match(/'electron from another atom'/g) || []).length;
+  must(raw > 0, 'chemKey 唔見咗 electron from another atom，測試可能失效');
+  must(n === raw, 'chemKey 仍然有英文直出，冇走 bi() 中文對照');
+});
+
+test('每個化合物公式只有元素符號（唔可以整句英文字）', () => {
+  const d = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const forms = [...d.matchAll(/\bf:\s*'([^']*)'/g)].map((m) => m[1]);
+  must(forms.length >= 60, '化合物數量唔對：' + forms.length);
+  /* Two display names carry a structure word in brackets so diamond, graphite
+     and C60 cannot be mistaken for the same allotrope. Those words are listed
+     here explicitly; anything else must be element symbols only. */
+  const STRUCTURE_WORD = /^\((diamond|graphite)\)$/;
+  const bad = forms.filter((f) => {
+    const rest = f.replace(/[A-Z][a-z]?/g, '').replace(/[0-9\u2080-\u2089]/g, '').replace(/[\s\u00b7]/g, '');
+    return /[A-Za-z]/.test(rest.replace(STRUCTURE_WORD, ''));
+  });
+  must(bad.length === 0, '公式含英文字詞：' + bad.join(' / '));
+});
+
+test('決鬥血條講明係守衛嘅鍵結完整度', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const c = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  must(g.includes('duelHpTag'), '決鬥血條冇加「守衛」標籤');
+  must(g.includes('鍵結完整度'), '決鬥血條冇解釋數字係對手嘅鍵結完整度');
+  must(c.includes('.duelHpTag'), '缺少 .duelHpTag 樣式');
+});
+
+test('所有 modal 有 Esc 關閉同 Tab 焦點陷阱', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function trapTab\(/.test(g), '缺少 trapTab()，Tab 可以走出 modal');
+  must(/function tabbables\(/.test(g), '缺少 tabbables()');
+  must(/if \(e\.key === 'Tab' && trapTab\(e\)\)/.test(g), 'trapTab 冇掛入全域 keydown，等於冇生效');
+  const esc = g.slice(g.indexOf("if (k === 'escape')"), g.indexOf("if (k === 'escape')") + 2200);
+  ['closeHelp', 'closeDaily', 'closeGacha', 'closeShop', 'closeGuild', 'closeBigMap', 'closeBeacon', 'closeWpList']
+    .forEach((fn) => must(esc.includes(fn), 'Esc 鏈缺 ' + fn));
+});
+
+test('66 個化合物逐個作答探針', () => {
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  const probe = path.join(ROOT, 'scripts', 'probe-chem-all.mjs');
+  must(existsSync(probe), '找不到 scripts/probe-chem-all.mjs');
+  if (!chrome) return;   // CI 無 Chrome，跳過
+  const r = spawnSync(process.execPath, [probe], { encoding: 'utf8', timeout: 300000 });
+  const out = String(r.stdout || '');
+  must(r.status === 0, '化合物探針 FAIL：' + (out.split('\n').filter((l) => l.includes('FAIL') || l.includes('failur')).slice(0, 3).join(' ') || out.slice(-260)));
+  must(out.includes('"ok":true') || out.includes('"ok": true'), '化合物探針冇報 ok:true');
+});
+
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }

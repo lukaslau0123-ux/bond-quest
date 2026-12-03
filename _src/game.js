@@ -1749,8 +1749,8 @@
         ? ((zhStory && isZh() ? zhStory.client : st.client) + ' · ' + nodeTitle(t))
         : nodeTitle(t);
       $('qpDesc').textContent = st
-        ? ((zhStory && isZh() ? zhStory.objective : st.objective).replace(/[.\s。]+$/, '') + bi('. Follow the beam and arrow. Press E when you arrive.', '。跟住光柱同箭嘴，到埗按 E。'))
-        : (nodeDesc(t) + bi(' Press E when you arrive.', ' 到埗按 E。'));
+        ? ((zhStory && isZh() ? zhStory.objective : st.objective).replace(/[.\s。]+$/, '') + '.')
+        : nodeDesc(t);
       $('qpDist').textContent = bi(Math.round(dist) + ' m away', '尚有 ' + Math.round(dist) + ' 米');
       $('qpBear').textContent = '· ' + bearingText(dx, dz);
 
@@ -1781,7 +1781,9 @@
               : t.type === 'guild' ? '查看任務' : t.type === 'shop' ? '進入商店' : '收集碎片') + '。');
         }
       } else {
-        $('qpStep').textContent = bi('Follow the white arrow ' + bearingText(dx, dz) + ' for ' + Math.round(dist) + ' m, or press M for the big map.', '跟白色箭嘴往' + bearingText(dx, dz) + '走 ' + Math.round(dist) + ' 米，或按 M 看大地圖。');
+        /* Distance and bearing are already the line above, so repeating them
+           here only cost a third line: 458 px of panel for one instruction. */
+        $('qpStep').textContent = bi('Too far to see it? Press M for the big map.', '睇唔到光柱？按 M 開大地圖。');
       }
     }
     syncQuestGo(t);
@@ -2509,6 +2511,46 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       panelObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
     });
   }
+  /* ---------------- Tab stays inside the open panel ----------------
+     Focusing the first control fixed the "Tab from the world canvas" half of the
+     problem but not the other half: Tab kept walking past the last button into
+     the page behind the modal, and since that background is a canvas and a HUD,
+     the visible focus ring simply disappeared. Wrap Tab and Shift+Tab at the ends
+     of whatever panel is open, in document order, skipping anything hidden or
+     disabled so the ring never lands on a control the player cannot use. */
+  function livePanel() {
+    const list = document.querySelectorAll(PANEL_SEL);
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].classList.contains('show') && list[i].getClientRects().length) return list[i];
+    }
+    return null;
+  }
+  function tabbables(root) {
+    const sel = 'a[href], button, input, select, textarea, [tabindex]';
+    return Array.prototype.filter.call(root.querySelectorAll(sel), function (el) {
+      if (el.tabIndex < 0) return false;
+      if (el.hasAttribute('disabled')) return false;
+      if (el.closest('[hidden], [aria-hidden="true"]')) return false;
+      if (el.getClientRects().length === 0) return false;
+      const cs = getComputedStyle(el);
+      return cs.visibility !== 'hidden' && cs.display !== 'none';
+    });
+  }
+  function trapTab(ev) {
+    const panel = livePanel();
+    if (!panel) return false;
+    const list = tabbables(panel);
+    if (!list.length) return false;
+    const first = list[0], last = list[list.length - 1];
+    const active = document.activeElement;
+    const inside = panel.contains(active);
+    if (ev.shiftKey) {
+      if (!inside || active === first) { ev.preventDefault(); try { last.focus({ preventScroll: true }); } catch (e) { } return true; }
+    } else if (!inside || active === last) {
+      ev.preventDefault(); try { first.focus({ preventScroll: true }); } catch (e) { } return true;
+    }
+    return false;
+  }
 
   /* ---------------- keyboard Enter = press the on-screen main button ----------------
      Everything in this game is clickable, but a keyboard-only player should never be
@@ -2643,9 +2685,9 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       { v: 3, en: 'Delocalised electrons', zh: '離域電子 (delocalised electrons)' }
     ];
     const s3 = [
-      { v: 1, en: 'Ionic bond', zh: 'Ionic bond（離子鍵）' },
-      { v: 2, en: 'Covalent bond', zh: 'Covalent bond（共價鍵）' },
-      { v: 3, en: 'Metallic bond', zh: 'Metallic bond（金屬鍵）' }
+      { v: 1, en: 'Ionic bond', zh: '離子鍵（Ionic bond）' },
+      { v: 2, en: 'Covalent bond', zh: '共價鍵（Covalent bond）' },
+      { v: 3, en: 'Metallic bond', zh: '金屬鍵（Metallic bond）' }
     ];
     return [s1, s2, s3];
   }
@@ -2654,35 +2696,35 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     if (c.id === 'nh4cl') {
       return [
         { en: 'N, H and Cl are all non-metals. This compound is an exception to the usual element-type shortcut.',
-          zh: 'N、H、Cl 全部都是 non-metal。這題是元素分類捷徑嘅例外。' },
+          zh: 'N、H、Cl 全部都是非金屬（non-metal）。這題是元素分類捷徑嘅例外。' },
         { en: 'N and H share electrons within NH₄⁺. The salt itself is made of NH₄⁺ and Cl⁻ ions.',
-          zh: 'NH₄⁺ 內部由 N 與 H 共用電子 (electron sharing)。整種鹽則由 NH₄⁺ 與 Cl⁻ 離子組成。' },
+          zh: 'NH₄⁺ 內部由 N 與 H 共用電子。整種鹽則由 NH₄⁺ 與 Cl⁻ 離子組成。' },
         { en: 'NH₄⁺ and Cl⁻ attract electrostatically in a giant ionic lattice. The N–H bonds within NH₄⁺ are covalent.',
-          zh: 'NH₄⁺ 與 Cl⁻ 在 giant ionic lattice 中以靜電吸引。NH₄⁺ 內部嘅 N–H bonds 是 covalent。' }
+          zh: 'NH₄⁺ 與 Cl⁻ 在巨型離子晶格中以靜電吸引。NH₄⁺ 內部嘅 N–H 鍵是共價鍵。' }
       ][step - 1];
     }
     if (step === 1) {
       if (c.comp === 1) return { en: 'One metal + one non-metal: the metal will lose electrons and the non-metal will gain them.',
-        zh: '一種金屬 + 一種非金屬：金屬會失去電子，非金屬會得到電子 (electron transfer)。' };
+        zh: '一種金屬 + 一種非金屬：金屬會失去電子，非金屬會得到電子。' };
       if (c.comp === 2) return { en: 'All the atoms are non-metals, so no atom easily loses electrons — they share electrons instead.',
-        zh: '所有原子都是 non-metal，沒有原子容易失去電子，所以改為共用電子 (electron sharing)。' };
+        zh: '所有原子都是非金屬，沒有原子容易失去電子，所以改為共用電子。' };
       return { en: 'Only metal atoms are present: their valence electrons are free to move through the whole structure.',
-        zh: '只有金屬原子：valence electrons 可以在整個結構中自由移動 (delocalised)。' };
+        zh: '只有金屬原子：最外層電子可以在整個結構中自由移動（離域）。' };
     }
     if (step === 2) {
       if (c.ebeh === 1) return { en: 'Electrons are transferred from the metal to the non-metal, forming positive and negative ions.',
-        zh: '電子由金屬轉移 (electron transfer) 到非金屬，形成正、負離子。' };
+        zh: '電子由金屬轉移到非金屬，形成正、負離子。' };
       if (c.ebeh === 2) return { en: 'Atoms share electron pairs. Hydrogen can fill its shell with two electrons. Some atoms, such as B in BF₃, bond with fewer than eight.',
-        zh: '原子共用電子對 (shared electron pairs)。H 只需 2 粒電子填滿 shell；B in BF₃ 等原子亦可以少於八隅體。' };
+        zh: '原子共用電子對。H 只需 2 粒電子填滿殼層；BF₃ 中的 B 等原子亦可以少於八隅體。' };
       return { en: 'Valence electrons are delocalised into a "sea of electrons" shared by all the metal ions.',
-        zh: 'Valence electrons 離域成 electron sea，由所有金屬離子共同吸引。' };
+        zh: '最外層電子離域成電子海，由所有金屬離子共同吸引。' };
     }
     if (c.bond === 1) return { en: 'Oppositely charged ions attract each other electrostatically — that is the ionic bond.',
-      zh: '相反電荷的離子互相靜電吸引，這就是 ionic bond。' };
+      zh: '相反電荷的離子互相靜電吸引，這就是離子鍵。' };
     if (c.bond === 2) return { en: 'The shared electron pairs are attracted to both nuclei — that is the covalent bond.',
-      zh: '共用電子對 (shared electron pair) 同時受兩個原子核吸引，這就是 covalent bond。' };
+      zh: '共用電子對同時受兩個原子核吸引，這就是共價鍵。' };
     return { en: 'The positive metal ions are held by the delocalised electrons around them — that is the metallic bond.',
-      zh: '正金屬離子被周圍的 delocalised electrons 吸引，這就是 metallic bond。' };
+      zh: '正金屬離子被周圍的離域電子吸引，這就是金屬鍵。' };
   }
 
   /* ---------------- three-part error feedback ---------------- */
@@ -2714,30 +2756,30 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       if (c.comp === 1) {
         if (chosen === 2) return {
           en: f + ' contains a metal as well as a non-metal, so "non-metals only" cannot be right.',
-          zh: f + ' 同時含金屬與非金屬，所以「只有 non-metal atoms」不正確。'
+          zh: f + ' 同時含金屬與非金屬，所以「只有非金屬原子」不正確。'
         };
         return {
           en: f + ' contains a non-metal as well as a metal, so it is not "metal atoms only".',
-          zh: f + ' 同時含非金屬與金屬，所以不是「只有 metal atoms」。'
+          zh: f + ' 同時含非金屬與金屬，所以不是「只有金屬原子」。'
         };
       }
       if (c.comp === 2) {
         if (chosen === 1) return {
           en: 'There is no metal in ' + f + ' — every atom is a non-metal, so it cannot be metal + non-metal.',
-          zh: f + ' 沒有金屬；每粒原子都是 non-metal，所以不是 metal + non-metal。'
+          zh: f + ' 沒有金屬；每粒原子都是非金屬，所以不是「金屬 + 非金屬」。'
         };
         return {
           en: 'There is no metal atom in ' + f + '; all the atoms are non-metals.',
-          zh: f + ' 沒有金屬原子；全部都是 non-metal atoms。'
+          zh: f + ' 沒有金屬原子；全部都是非金屬原子。'
         };
       }
       if (chosen === 1) return {
         en: f + ' is a single metal — there is no non-metal in the formula.',
-        zh: f + ' 是單一金屬，formula 中沒有 non-metal。'
+        zh: f + ' 是單一金屬，化學式中沒有非金屬。'
       };
       return {
         en: 'The atom in ' + f + ' is a metal, not a non-metal.',
-        zh: f + ' 中的原子是 metal，不是 non-metal。'
+        zh: f + ' 中的原子是金屬，不是非金屬。'
       };
     }
 
@@ -2764,32 +2806,32 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       }
       if (chosen === 1) return {
         en: 'The outer electrons in ' + f + ' do not move to a particular atom — they leave their atoms and move through the whole structure.',
-        zh: f + ' 的外層電子不是轉移給某一粒原子，而是離開原子並在整個結構中移動 (delocalised)。'
+        zh: f + ' 的外層電子不是轉移給某一粒原子，而是離開原子並在整個結構中移動（離域）。'
       };
       return {
         en: 'Metals do not form fixed shared pairs; their valence electrons are delocalised.',
-        zh: '金屬不會形成固定的 shared pairs；其 valence electrons 是 delocalised。'
+        zh: '金屬不會形成固定的共用電子對；其最外層電子是離域電子。'
       };
     }
 
     if (c.bond === 1) {
       if (chosen === 2) return {
         en: 'A covalent bond comes from a shared pair. In ' + f + ' the electrons were transferred to make ions, so the attraction is between ions — not a shared pair.',
-        zh: 'Covalent bond 來自 shared pair。在 ' + f + ' 中，電子已轉移而形成 ions，所以吸引力在 ions 之間，不是 shared pair。'
+        zh: '共價鍵來自共用電子對。在 ' + f + ' 中，電子已轉移而形成離子，所以吸引力在離子之間，不是共用電子對。'
       };
       return {
         en: 'A metallic bond needs a metal lattice with delocalised electrons. ' + f + ' is an ionic lattice.',
-        zh: 'Metallic bond 需要 metal lattice 和 delocalised electrons；' + f + ' 是 ionic lattice。'
+        zh: '金屬鍵需要金屬晶格和離域電子；' + f + ' 是離子晶格。'
       };
     }
     if (c.bond === 2) {
       if (chosen === 1) return {
         en: 'An ionic bond needs positive and negative ions. ' + f + ' has no ions — only shared electron pairs.',
-        zh: 'Ionic bond 需要正、負 ions；' + f + ' 沒有 ions，只有 shared electron pairs。'
+        zh: '離子鍵需要正、負離子；' + f + ' 沒有離子，只有共用電子對。'
       };
       return {
         en: f + ' is not a metal, so there is no electron sea and no metallic bond.',
-        zh: f + ' 不是 metal，所以沒有 electron sea，也沒有 metallic bond。'
+        zh: f + ' 不是金屬，所以沒有電子海，也沒有金屬鍵。'
       };
     }
     if (chosen === 1) return {
@@ -2832,7 +2874,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     $('dialogCloseBtn').textContent = bi('Leave', '離開');
     $('dialogHintBtn').textContent = bi('Hint', '提示');
     if (tutStep === 4) tutAdvance(5);   // training: the player actually pressed E!
-    $('npcName').textContent = node.label.en + ' · ' + c.f;
+    $('npcName').textContent = textOf(node.label) + ' · ' + c.f;
     $('npcAvatar').textContent = c.f.replace(/[₀-₉]/g, '').slice(0, 2);
     /* The narrative layer was already written in story.js but never reached the
        screen: this call site overwrote npcLine with a generic goal line and left
@@ -3088,7 +3130,7 @@ function chemistryDiagram(c, kind) {
       art = '<svg class="bondSvg" viewBox="0 0 420 150"><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="128" cy="73" r="45" fill="#244d5a" stroke="#7bdddc" stroke-width="3"/><circle cx="292" cy="73" r="45" fill="#244d5a" stroke="#7bdddc" stroke-width="3"/><text x="128" y="81" text-anchor="middle" fill="white" font-size="24">A</text><text x="292" y="81" text-anchor="middle" fill="white" font-size="24">B</text><ellipse cx="210" cy="73" rx="55" ry="27" fill="#5fd0a833" stroke="#8ff0c8" stroke-width="2"/><circle cx="198" cy="73" r="7" fill="#ffd86a"/><circle cx="222" cy="73" r="7" fill="#76cfff"/><text x="210" y="130" text-anchor="middle" fill="#c0d5d0" font-size="14">' + bi('one shared pair · one electron from each atom', '一對共用電子 · 每粒原子各出一個') + '</text></svg>';
       caption = bi('Atoms share pairs; shared electrons are attracted to both nuclei.', '原子共用電子對；共用電子同時受兩個原子核吸引。');
     }
-    return '<aside class="chemVisual ' + (kind === 'comp' ? 'isElements' : '') + '">' + formula + '<div class="chemArt">' + art + '</div><div class="chemCaption">' + caption + '</div><div class="chemKey"><span><i class="dotGold"></i> electron</span><span><i class="dotBlue"></i> electron from another atom</span></div></aside>';
+    return '<aside class="chemVisual ' + (kind === 'comp' ? 'isElements' : '') + '">' + formula + '<div class="chemArt">' + art + '</div><div class="chemCaption">' + caption + '</div><div class="chemKey"><span><i class="dotGold"></i> ' + bi('electron', '電子') + '</span><span><i class="dotBlue"></i> ' + bi('electron from another atom', '另一粒原子帶來的電子') + '</span></div></aside>';
   }
 
   function questionShell(c, kind, content) {
@@ -3250,7 +3292,7 @@ function chemistryDiagram(c, kind) {
       (fin ? '<span class="duelFin">' + bi('FINISH IT', '一擊而定') + '</span>' : '') +
       '<span class="duelState">' + state + '</span></div>' +
       '<div class="duelTrack"><i class="duelFill" id="duelFill" style="width:' + pct.toFixed(1) + '%"></i></div>' +
-      '<div class="duelFoot"><span class="duelHp" id="duelHp">' + d.hp + ' / ' + d.maxHp + '</span>' +
+      '<div class="duelFoot"><span class="duelHp" id="duelHp" title="' + bi('Guardian bond integrity — not your health', '守衛鍵結完整度 — 唔係你嘅血量') + '"><b class="duelHpTag">' + bi('GUARDIAN', '守衛') + '</b>' + d.hp + ' / ' + d.maxHp + '</span>' +
       '<span class="duelLine">' + line + '</span></div>' +
       '</div>';
   }
@@ -3265,12 +3307,12 @@ function chemistryDiagram(c, kind) {
     if (res.kind === 'miss') {
       bits.push('<span class="duelMiss">' + bi('no strike', '未能擊中') + '</span>');
       if (res.heal > 0) bits.push('<span class="duelHeal">' + bi('guardian recovers +', '守衛回復 +') + res.heal + '</span>');
-      bits.push('<span class="duelLeft">' + res.after + ' / ' + d.maxHp + '</span>');
+      bits.push('<span class="duelLeft">' + bi('guardian ', '守衛 ') + res.after + ' / ' + d.maxHp + '</span>');
       return '<div class="duelStrike miss">' + bits.join('') + '</div>';
     }
-    bits.push('<span class="duelDmg">−' + res.dmg + '</span>');
+    bits.push('<span class="duelDmg">' + bi('guardian −', '守衛 −') + res.dmg + '</span>');
     if (res.defeated) bits.push('<span class="duelBreak">' + bi('BOND BROKEN', '鍵結崩解') + '</span>');
-    else bits.push('<span class="duelLeft">' + res.after + ' / ' + d.maxHp + '</span>');
+    else bits.push('<span class="duelLeft">' + bi('guardian ', '守衛 ') + res.after + ' / ' + d.maxHp + '</span>');
     /* Announcing the finisher is the point of the pacing work: the last question
        of a chain should not look like the third. */
     let cls = res.clean ? 'clean' : 'sloppy';
@@ -3527,7 +3569,7 @@ function chemistryDiagram(c, kind) {
       correct: { en: 'It forms small separate molecules, held to each other only by weak forces — so it melts easily.',
                  zh: '它形成細小的獨立分子，分子之間只有微弱作用力 — 所以容易熔化。' },
       why: { en: 'A simple molecular substance such as H₂O, CO₂ or BF₃ is made of small molecules. Inside each molecule the atoms share electrons in strong covalent bonds, but the molecules themselves are only weakly attracted to each other, so the melting point is low. Diamond is the opposite: one giant covalent network with no separate molecules.',
-             zh: 'H₂O、CO₂、BF₃ 這類簡單分子物質由小分子組成。分子內部原子以強共價鍵共用電子，但分子之間只有微弱引力，所以熔點低。Diamond 相反：整個是一體巨型共價網絡，沒有獨立分子。' }
+             zh: 'H₂O、CO₂、BF₃ 這類簡單分子物質由小分子組成。分子內部原子以強共價鍵共用電子，但分子之間只有微弱引力，所以熔點低。金剛石相反：整個是一體巨型共價網絡，沒有獨立分子。' }
     },
     lattice: {
       q: { en: ' is ionic. Which statement describes its structure?',
@@ -3874,7 +3916,7 @@ function chemistryDiagram(c, kind) {
     const d = dlg && dlg.duel; if (!d) return;
     const fill = $('duelFill'), hpEl = $('duelHp'), bar = $('duelBar');
     if (fill) fill.style.width = Math.max(0, Math.min(100, (d.hp / d.maxHp) * 100)).toFixed(1) + '%';
-    if (hpEl) hpEl.textContent = d.hp + ' / ' + d.maxHp;
+    if (hpEl) hpEl.innerHTML = '<b class="duelHpTag">' + bi('GUARDIAN', '守衛') + '</b>' + d.hp + ' / ' + d.maxHp;
     if (bar) {
       bar.classList.toggle('defeated', !!d.defeated);
       /* The stance class is what repaints the bar; the label is derived from the
@@ -8076,6 +8118,9 @@ function chemistryDiagram(c, kind) {
 
   window.addEventListener('keydown', e => {
     if (e.defaultPrevented) return;
+    /* Runs before every other shortcut so a Tab can never also be read as a
+       world key while a panel owns the screen. */
+    if (e.key === 'Tab' && trapTab(e)) { e.preventDefault(); return; }
     const k = e.key.toLowerCase();
     if (k === 'escape') {
       if (CLOUD.isOpen()) { CLOUD.close(); return; }
@@ -8357,6 +8402,40 @@ function chemistryDiagram(c, kind) {
         add: (id, kind) => reviewAdd(COMP[id], kind), clear: (id, kind) => reviewClear(COMP[id], kind),
         reset: () => { REVIEW.items = {}; saveReview(); updateCombatHUD(); } },
       getState: () => ({ state, helpOpen, mapOpen, wpOpen, paused }),
+      /* Chemistry QA hooks. The 66-compound probe has to answer every step of
+         every dialog, and driving that through real clicks depends on which
+         button happens to be enabled - so it could never tell "the answer was
+         marked right" from "the click landed somewhere else". These expose the
+         expected value and a way to answer it directly, so the probe asserts
+         the marking logic itself and reports the step texts it walked. */
+      chem: {
+        ids: () => Object.keys(COMP),
+        expected: () => (dlg ? ({ comp: dlg.c.comp, ebeh: dlg.c.ebeh, bond: dlg.c.bond }[dlg.kinds[dlg.step]]) : null),
+        pairAnswer: () => { const p = dlg ? pairsFor(dlg.c) : null; return p ? { lone: p.lone, bond: p.bond, sym: p.sym } : null; },
+        kinds: () => (dlg ? dlg.kinds.slice() : []),
+        step: () => (dlg ? dlg.step : -1),
+        open: (id) => {
+          const c = COMP[id];
+          if (!c) return null;
+          const n = { id: '__probe_' + id, compound: id, x: 0, z: 0, type: 'npc', ir: 3.6, main: false };
+          openDialog(n);
+          return { kinds: dlg.kinds.slice(), pairs: pairsFor(c) };
+        },
+        answerOption: (v) => { const b = document.querySelector('#dlgOpts .opt[data-v="' + v + '"]'); if (!b) return false; b.click(); return true; },
+        answerPairs: (lone, bond) => {
+          const a = $('pairLone'), c = $('pairBond'), go = $('pairGo');
+          if (!a || !c || !go) return false;
+          a.value = String(lone); c.value = String(bond);
+          a.dispatchEvent(new Event('input', { bubbles: true }));
+          c.dispatchEvent(new Event('input', { bubbles: true }));
+          go.click();
+          return true;
+        },
+        lastAnswer: () => (dlg && dlg.lastAnswer ? { ok: dlg.lastAnswer.ok, why: String(dlg.lastAnswer.why && (isZh() ? dlg.lastAnswer.why.zh : dlg.lastAnswer.why.en) || '') } : null),
+        next: () => { const b = $('dialogGoBtn'); if (!b) return false; b.click(); return true; },
+        close: () => { const b = $('dialogCloseBtn'); if (b) b.click(); },
+        bodyText: () => { const b = $('dialogBody'); return b ? b.innerText : ''; }
+      },
       /* Compound index, for QA: which compounds have evidence, what a single
          entry looks like, and a reset so a probe can start from zero. */
       index: { state: (id) => indexState(COMP[id]), seen: indexSeenCount, mastered: indexMasteredCount,

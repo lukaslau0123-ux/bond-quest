@@ -23,7 +23,7 @@ const ZONES = {
        accent:'#8ff0c8', accentSoft:'rgba(143,240,200,.16)', tone:[392, 523.3],
        course:{ en:'Non-metals sharing pairs', zh:'非金屬共用電子對' },
        hint:{ en:'Count every pair. A missed lone pair is a missed octet.',
-              zh:'每一對都要數。漏咗一對 lone pair 就等於漏咗八隅體。' } },
+              zh:'每一對都要數。漏咗一對孤對電子就等於漏咗八隅體。' } },
   C: { key:'C', en:'Metallic Mountains', zh:'金屬山脈', cx:-60, cz: 60,
        fog:0x8f9aa8, sky:0xaeb7c3, skyTop:0x49525f, skyBot:0xb2bac5, ground:[0.26,0.25,0.24],
        accent:'#ffd86a', accentSoft:'rgba(255,216,106,.16)', tone:[392, 587.3],
@@ -124,8 +124,8 @@ const COMPOUNDS = [
        bond ionic — the same trap as NaCl, one node earlier. */
     trap:{ step:3, name:{ en:'The element on the left of the formula is the metal', zh:'寫在左邊的元素就係金屬' },
       en:'HCl is ionic because H is written on the left like a metal, so it transfers its electron to Cl.', zh:'離子鍵 — H 寫在左邊好似金屬，所以把電子轉移給 Cl。',
-      why:{ en:'The order in the formula is only a convention, not a claim about ions. Cl pulls the shared pair harder, so the bond is polar, but the pair is still SHARED and no ion forms. If HCl were ionic it would conduct when molten or dissolved — its molecules stay intact as HCl(g) and only ionise in water.',
-            zh:'化學式的書寫次序只是慣例，不代表離子。Cl 對共用電子對的吸引力較強，所以這條鍵有極性，但電子對仍然係共用，冇形成離子。如果 HCl 是離子化合物，熔化或溶於水時應能導電 — 而 HCl(g) 仍然是完整分子，只在水中才電離。' } } },
+      why:{ en:'The order in the formula is only a convention, not a claim about ions. Cl pulls the shared pair harder, so the bond is polar, but the pair is still SHARED and no ion forms. Pure HCl is a molecular gas: low melting and boiling points, and it does NOT conduct when pure. It only conducts once dissolved in water, because it reacts with water to give H₃O⁺ and Cl⁻ — that is a chemical reaction with the solvent, not evidence that the original bond was ionic.',
+            zh:'化學式的書寫次序只是慣例，不代表離子。Cl 對共用電子對的吸引力較強，所以這條鍵有極性，但電子對仍然係共用，冇形成離子。純 HCl 是分子氣體：熔點沸點低，純淨時不導電。只有溶於水之後才導電，因為它與水反應生成 H₃O⁺ 和 Cl⁻ — 那是一次與溶劑的化學反應，不能證明原本的鍵是離子鍵。' } } },
 
   { id:'cu', f:'Cu', zh:'銅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2,
     trap:{ step:2, name:{ en:'Metal electrons are transferred to another atom', zh:'金屬電子轉移去另一粒原子' },
@@ -163,17 +163,17 @@ const COMPOUNDS = [
 
   { id:'nh4cl', f:'NH₄Cl', zh:'氯化銨', comp:2, ebeh:1, bond:1, tier:3,
     note:{ en:'NH₄Cl is ionic even though all its elements are non-metals. The NH₄⁺ ion contains covalent N–H bonds. Attraction between NH₄⁺ and Cl⁻ holds the lattice together.',
-           zh:'陷阱題：全部元素都係非金屬，但 NH₄Cl 係離子化合物。NH₄⁺ 係多原子陽離子，電子轉移發生喺 NH₄⁺ 同 Cl⁻ 之間。' },
+           zh:'陷阱題：全部元素都係非金屬，但 NH₄Cl 係離子化合物。NH₄⁺ 係多原子陽離子，內部 N–H 係共價鍵；NH₄⁺ 同 Cl⁻ 之間靠靜電吸引組成離子晶格。' },
     ions:[['NH4',1],['Cl',-1]]
   },
 
-  { id:'diamond', f:'diamond', zh:'鑽石', comp:2, ebeh:2, bond:2, struct:'giantcov', pairs:{sym:'C', lone:0, bond:4}, tier:3,
+  { id:'diamond', f:'C (diamond)', zh:'金剛石', comp:2, ebeh:2, bond:2, struct:'giantcov', pairs:{sym:'C', lone:0, bond:4}, tier:3,
     note:{ en:'Giant covalent structure: each C atom shares 4 pairs with 4 neighbours — very high melting point, does not conduct.',
            zh:'巨型共價結構：每粒 C 同 4 個鄰居共用 4 對電子 — 熔點極高、唔導電。' } },
 
-  { id:'graphite', f:'graphite', zh:'石墨', comp:2, ebeh:2, bond:2, struct:'giantcov', tier:3,
+  { id:'graphite', f:'C (graphite)', zh:'石墨', comp:2, ebeh:2, bond:2, struct:'giantcov', tier:3,
     note:{ en:'Graphite has layers. Each carbon bonds to three neighbours. Delocalised electrons can move along the layers and carry charge.',
-           zh:'巨型共價但分層：每粒 C 同 3 個鄰居成鍵；第 4 粒電子喺層與層之間離域 — 所以石墨導電。' } },
+           zh:'巨型共價但分層：每粒 C 同 3 個鄰居成鍵；第 4 粒電子喺同一層內離域 — 所以石墨導電。' } },
 
   /* C₆₀ is a MOLECULAR solid, not a giant covalent network: the covalent
      bonds are all inside each C₆₀ molecule, and the molecules are held to each
@@ -183,7 +183,7 @@ const COMPOUNDS = [
      networks. */
   { id:'c60', f:'C₆₀', zh:'富勒烯', comp:2, ebeh:2, bond:2, struct:'fullerene', tier:3,
     note:{ en:'Simple molecular: each C₆₀ is a separate cage molecule, held to its neighbours only by weak forces — so it melts at a low temperature and dissolves in organic solvents. Nothing like diamond or graphite, where the covalent bonds run right through the whole solid.',
-           zh:'簡單分子：每個 C₆₀ 是一個獨立的籠狀分子，分子之間只靠微弱作用力 — 所以熔點低、可溶於有機溶劑。和 diamond、graphite 完全不同：它們的共價鍵貫穿整塊固體。' } },
+           zh:'簡單分子：每個 C₆₀ 是一個獨立的籠狀分子，分子之間只靠微弱作用力 — 所以熔點低、可溶於有機溶劑。和金剛石、石墨完全不同：它們的共價鍵貫穿整塊固體。' } },
 
   { id:'au', f:'Au', zh:'金', comp:3, ebeh:3, bond:3, struct:'metallic', tier:3 },
 
@@ -246,8 +246,8 @@ const COMPOUNDS = [
     note:{ en:'Each O has 2 bond pairs (one to H, one to the other O) and 2 lone pairs. The O–O single bond is what makes H₂O₂ different from water.',
            zh:'每個 O 有 2 對鍵對（一對連 H、一對連另一個 O）同 2 對孤對。正是這條 O–O 單鍵令 H₂O₂ 不同於水。' } },
   { id:'bh3', f:'BH₃', zh:'硼烷', comp:2, ebeh:2, bond:2, tier:3, pairs:{sym:'B', lone:0, bond:3},
-    note:{ en:'Boron has only 3 outer electrons, so BH₃ has 3 bond pairs and a vacant orbital — like BF₃ it breaks the octet rule.',
-           zh:'硼只有 3 粒最外層電子，所以 BH₃ 只有 3 對鍵對同一個空軌道 — 同 BF₃ 一樣不守八隅體規則。' } },
+    note:{ en:'Boron has only 3 outer electrons, so BH₃ has 3 bond pairs and a vacant orbital — like BF₃ it breaks the octet rule. Note: BH₃ does not exist as a monomer at room temperature; it dimerises to B₂H₆, and the monomer is used here only to show an electron-deficient molecule.',
+           zh:'硼只有 3 粒最外層電子，所以 BH₃ 只有 3 對鍵對同一個空軌道 — 同 BF₃ 一樣不守八隅體規則。注意：BH₃ 常溫下只以二聚體 B₂H₆ 存在，這裡用單體示範缺電子分子。' } },
 
   /* --- metallic group: the rest of the brief's metal list. --- */
   { id:'k',  f:'K',  zh:'鉀', comp:3, ebeh:3, bond:3, tier:1 },

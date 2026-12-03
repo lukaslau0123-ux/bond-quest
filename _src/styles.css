@@ -52,7 +52,7 @@ body{-webkit-user-select:none;user-select:none}
 .iconBtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);color:#cfe6de;font-size:18.52px;cursor:pointer;backdrop-filter:blur(10px);transition:.15s}
 .iconBtn:hover{background:rgba(60,110,95,.55);border-color:rgba(140,240,200,.4)}
 
-#questPanel{position:absolute;top:62px;left:14px;width:270px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
+#questPanel{position:absolute;top:62px;left:14px;width:240px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
   background:rgba(10,18,22,.76);border:1px solid rgba(140,240,200,.22);border-radius:16px;backdrop-filter:blur(12px);
   box-shadow:0 12px 34px rgba(0,0,0,.38);overflow:hidden;pointer-events:auto}
 .qpHead{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -62,7 +62,8 @@ body{-webkit-user-select:none;user-select:none}
 .qpCur{padding:12px 14px 11px}
 .qpTag{font-size:17.56px;letter-spacing:1px;color:#6f9e8d;margin-bottom:5px}
 .qpName{font-size:18.64px;font-weight:500;color:#eafaf4;line-height:1.35}
-.qpDesc{font-size:17.86px;color:#9fbcb1;line-height:1.55;margin-top:5px}
+.qpDesc{font-size:17.86px;color:#9fbcb1;line-height:1.42;margin-top:5px;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .qpMeta{display:flex;align-items:center;gap:8px;margin-top:9px}
 .qpArrow{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:rgba(140,240,200,.15);color:#8ff0c8;
   display:flex;align-items:center;justify-content:center;font-size:17.72px;transition:transform .15s}
@@ -103,9 +104,9 @@ body{-webkit-user-select:none;user-select:none}
 /* ---------- kid-friendly big step banner ---------- */
 @keyframes bhPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}
 @keyframes bhFloat{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
-#bigHint.bh{position:fixed;left:50%;bottom:150px;transform:translateX(-50%) translateY(24px);z-index:57;
-  display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;opacity:0;
-  transition:opacity .3s,transform .3s;padding:16px 34px;border-radius:18px;
+#bigHint.bh{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(24px);z-index:57;
+  display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;opacity:0;
+  transition:opacity .3s,transform .3s;padding:9px 26px;border-radius:18px;
   background:linear-gradient(180deg,rgba(10,26,24,.94),rgba(8,18,20,.94));
   border:2px solid rgba(143,240,200,.75);box-shadow:0 14px 44px rgba(0,0,0,.55),0 0 30px rgba(143,240,200,.22)}
 #bigHint.bh.show{opacity:1;transform:translateX(-50%) translateY(0);animation:bhFloat 2.2s ease-in-out infinite}
@@ -324,6 +325,7 @@ body{-webkit-user-select:none;user-select:none}
 }
 .duelFoot{display:flex;align-items:baseline;gap:12px;margin-top:8px}
 .duelHp{font-size:18px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
+.duelHpTag{font-size:17px;letter-spacing:1.1px;font-weight:900;color:#8ff0c8;opacity:.85;margin-right:7px;padding:2px 6px;border-radius:6px;background:rgba(143,240,200,.13);border:1px solid rgba(143,240,200,.3)}
 .duelLine{font-size:17px;line-height:1.35;color:#8fb3a9;flex:1}
 /* The strike report. It prints the arithmetic because the difference between
    "clean" and "needed a retry" is the whole mechanic, and a vague sparkle effect
