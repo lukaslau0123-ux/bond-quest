@@ -451,7 +451,7 @@
 
 <div id="vocabModal" class="modal">
   <div class="modalCard">
-    <div class="kicker">📖 LEARNING · New science word</div>
+    <div class="kicker" id="vocabKicker">📖 LEARNING · New science word</div>
     <div class="modalBody">
       <div id="vocabTerm" class="vocabTerm"></div>
       <div id="vocabZh" class="vocabZh"></div>
@@ -465,7 +465,7 @@
 
 <div id="summaryModal" class="modal">
   <div class="modalCard">
-    <div class="kicker">Session complete</div>
+    <div class="kicker" id="sumKicker">Session complete</div>
     <h2 id="sumTitle">Chemical bonding review</h2>
     <div class="modalBody">
       <div id="sumObjectives" class="sumObjectives"></div>
@@ -497,16 +497,16 @@
       <div id="lwNext" class="lwBlock"></div>
     </div>
     <div class="modalFoot">
-      <button class="ghost" id="lwMoreBtn">Keep reading</button>
-      <button class="primary" id="lwGoBtn">Next stop</button>
+      <button class="ghost" id="lwMoreBtn">繼續閱讀</button>
+      <button class="primary" id="lwGoBtn">下一站</button>
     </div>
   </div>
 </div>
 
 <div id="guildModal" class="modal">
   <div class="modalCard">
-    <div class="kicker">Adventurers' Guild</div>
-    <h2 class="helpTitle">Adventurers' Guild · Quest board</h2>
+    <div class="kicker" id="guildKicker">Adventurers' Guild</div>
+    <h2 class="helpTitle" id="guildTitle">Adventurers' Guild · Quest board</h2>
     <div class="modalBody">
       <div id="guildBody" class="guildBody"></div>
     </div>
@@ -595,7 +595,7 @@
     <div class="modalHead">
       <div class="chestIcon dailySun">☀</div>
       <div>
-        <div class="kicker">DAILY DRILL · 2× REWARDS</div>
+        <div class="kicker" id="dailyKicker">DAILY DRILL · 2× REWARDS</div>
         <h2 class="helpTitle" id="dailyTitle">Daily 3-question set</h2>
         <div class="npcLine" id="dailySub"></div>
       </div>
@@ -613,23 +613,23 @@
 
 <div id="beaconModal" class="modal">
   <div class="modalCard">
-    <div class="kicker">Objective marker</div>
-    <h2 class="helpTitle">Objective marker settings</h2>
+    <div class="kicker" id="beaconKicker">Objective marker</div>
+    <h2 class="helpTitle" id="beaconTitle">Objective marker settings</h2>
     <div class="modalBody">
-      <div class="bcRow"><label>Marker size</label><input type="range" id="bcSize" min="0.4" max="2.5" step="0.1"><span class="bcVal" id="bcSizeV"></span></div>
-      <div class="bcRow"><label>Beam height</label><input type="range" id="bcHeight" min="14" max="80" step="2"><span class="bcVal" id="bcHeightV"></span></div>
-      <div class="bcRow"><label>Beam width</label><input type="range" id="bcRadius" min="0.8" max="6" step="0.2"><span class="bcVal" id="bcRadiusV"></span></div>
-      <div class="bcRow"><label>View distance</label><input type="range" id="bcDist" min="50" max="300" step="10"><span class="bcVal" id="bcDistV"></span></div>
-      <div class="bcRow"><label>Duration</label>
-        <select id="bcDur"><option value="0">Always</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
+      <div class="bcRow"><label id="bcSizeLabel">Marker size</label><input type="range" id="bcSize" min="0.4" max="2.5" step="0.1"><span class="bcVal" id="bcSizeV"></span></div>
+      <div class="bcRow"><label id="bcHeightLabel">Beam height</label><input type="range" id="bcHeight" min="14" max="80" step="2"><span class="bcVal" id="bcHeightV"></span></div>
+      <div class="bcRow"><label id="bcRadiusLabel">Beam width</label><input type="range" id="bcRadius" min="0.8" max="6" step="0.2"><span class="bcVal" id="bcRadiusV"></span></div>
+      <div class="bcRow"><label id="bcDistLabel">View distance</label><input type="range" id="bcDist" min="50" max="300" step="10"><span class="bcVal" id="bcDistV"></span></div>
+      <div class="bcRow"><label id="bcDurLabel">Duration</label>
+        <select id="bcDur"><option value="0" id="bcDurAlways">Always</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">60 s</option></select>
         <span class="bcVal"></span></div>
-      <div class="bcRow"><label>Show for</label>
-        <select id="bcCond"><option value="all">All objectives</option><option value="main">Main quests only</option></select>
+      <div class="bcRow"><label id="bcCondLabel">Show for</label>
+        <select id="bcCond"><option value="all" id="bcCondAll">All objectives</option><option value="main" id="bcCondMain">Main quests only</option></select>
         <span class="bcVal"></span></div>
-      <div class="bcRow"><label>Show through terrain</label>
-        <div class="bcCheck"><input type="checkbox" id="bcThrough"><span>Stay semi-transparent when hidden by terrain</span></div>
+      <div class="bcRow"><label id="bcThroughLabel">Show through terrain</label>
+        <div class="bcCheck"><input type="checkbox" id="bcThrough"><span id="bcThroughText">Stay semi-transparent when hidden by terrain</span></div>
         <span class="bcVal"></span></div>
-      <div class="bcNote">Tip: the marker follows your current objective automatically.</div>
+      <div class="bcNote" id="bcNote">Tip: the marker follows your current objective automatically.</div>
     </div>
     <div class="modalFoot">
       <button class="ghost" id="bcReset">Reset</button>
@@ -641,8 +641,8 @@
 
 <div id="wpModal" class="modal">
   <div class="modalCard">
-    <div class="kicker">Teleport waypoints</div>
-    <h2 class="helpTitle">Waypoints</h2>
+    <div class="kicker" id="wpKicker">Teleport waypoints</div>
+    <h2 class="helpTitle" id="wpTitle">Waypoints</h2>
     <div class="modalBody">
       <div class="wpHead">
         <div class="wpHint">Walk up to a waypoint and press <kbd>E</kbd> to activate it.</div>
@@ -662,7 +662,7 @@
     <div class="modalHead">
       <div class="chestIcon reviewIcon">↻</div>
       <div>
-        <div class="kicker">REPEAT PRACTICE · YOUR MISSES</div>
+        <div class="kicker" id="reviewKicker">REPEAT PRACTICE · YOUR MISSES</div>
         <h2 class="helpTitle" id="reviewTitle">Practise my misses</h2>
         <div class="npcLine" id="reviewSub"></div>
       </div>
@@ -684,7 +684,7 @@
     <div class="modalHead">
       <div class="chestIcon indexIcon">▦</div>
       <div>
-        <div class="kicker">COMPOUND INDEX · WHAT YOU CAN EXPLAIN</div>
+        <div class="kicker" id="indexKicker">COMPOUND INDEX · WHAT YOU CAN EXPLAIN</div>
         <h2 class="helpTitle" id="indexTitle">Compound index</h2>
         <div class="npcLine" id="indexSub"></div>
       </div>
@@ -706,7 +706,7 @@
     <div class="modalHead">
       <div class="chestIcon recordIcon">✓</div>
       <div>
-        <div class="kicker">PLAYTEST RECORD · EVIDENCE FOR YOUR REPORT</div>
+        <div class="kicker" id="recordKicker">PLAYTEST RECORD · EVIDENCE FOR YOUR REPORT</div>
         <h2 class="helpTitle" id="recordTitle">Trial record</h2>
         <div class="npcLine" id="recordSub"></div>
       </div>
@@ -728,7 +728,7 @@
 
 <div id="glossaryDrawer">
   <div class="drawerHead">
-    <div>Glossary</div>
+    <div id="glossaryHead">Glossary</div>
     <button class="iconBtn" id="glossaryCloseBtn">×</button>
   </div>
   <div id="glossaryList" class="glossaryList"></div>

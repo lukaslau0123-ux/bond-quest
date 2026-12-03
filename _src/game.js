@@ -745,7 +745,7 @@
             COMBAT.trialDraws = Math.max(0, COMBAT.trialDraws || 0) + 1;
             addScore(15); addGold(10);
             try { localStorage.setItem('bq_trial_first_kill_v1', '1'); } catch (e) { }
-            toast(bi('✦ First bond kill: +15 XP · +10 gold · +1 companion draw charge', '✦ 首個 bond 擊破：+15 XP · +10 gold · +1 伙伴抽卡次數'), 2600);
+            toast(bi('✦ First bond kill: +15 XP · +10 gold · +1 companion draw charge', '✦ 首個鍵結擊破：+15 XP · +10 金幣 · +1 次抽卡機會'), 2600);
             logEvent({ type: 'bond_trial_first_kill', family: enemy.trialFamily || 'unknown' });
           }
         }
@@ -1149,7 +1149,7 @@
     if (!silent) {
       SFX.coin();
       toast(bi('Tutorial closed. Press <b>Esc</b> to look around; Help &rsaquo; Replay the tutorial brings it back.',
-        '已關閉新手教學。按 <b>Esc</b> 自由行動；想再看就到 Help &rsaquo; Replay the tutorial。'), 4200);
+        '已關閉新手教學。按 <b>Esc</b> 自由行動；想再看就到「說明 → 重播教學」。'), 4200);
     }
     logEvent({ type: 'tutorial-skip' });
     refreshQuestGo();
@@ -1167,7 +1167,7 @@
     document.body.classList.add('intro-trial'); setQuestCollapsed(true);
     const hud = $('trialHud'); hud.classList.add('show'); hud.classList.remove('complete');
     $('trialTimer').textContent = '0:00';
-    $('trialGoal').textContent = bi('Defeat the ionic, covalent and metallic bond enemies', '擊敗 Ionic、Covalent、Metallic 三隻 bond 敵人');
+    $('trialGoal').textContent = bi('Defeat the ionic, covalent and metallic bond enemies', '擊敗離子鍵、共價鍵、金屬鍵三隻敵人');
     document.querySelectorAll('.trialPip').forEach(p => p.classList.remove('got'));
     const pipNames = { ionic: isZh() ? 'Ionic 離子' : 'Ionic', covalent: isZh() ? 'Covalent 共價' : 'Covalent', metallic: isZh() ? 'Metallic 金屬' : 'Metallic' };
     document.querySelectorAll('.trialPip').forEach(p => { const b = p.querySelector('b'); if (b) b.textContent = pipNames[p.dataset.trial] || p.dataset.trial; });
@@ -1184,8 +1184,8 @@
     const elapsed = info && info.elapsed ? info.elapsed : (performance.now() - introTrial.started) / 1000;
     saveCombat(); updateCombatHUD();
     const hud = $('trialHud'); hud.classList.add('complete'); $('trialTimer').textContent = formatTrialTime(elapsed);
-    $('trialGoal').textContent = bi('ALL 3 BONDS BROKEN · ' + elapsed.toFixed(1) + 's · Chem Lab unlocked', '3 個 BOND 全破 · ' + elapsed.toFixed(1) + 's · Chem Lab 已解鎖');
-    showBanner('FIRST BOND', bi('Ionic chain · Covalent bind · Metallic shockwave · Chem Lab unlocked', 'Ionic chain · Covalent bind · Metallic shockwave · Chem Lab 已解鎖'));
+    $('trialGoal').textContent = bi('ALL 3 BONDS BROKEN · ' + elapsed.toFixed(1) + 's · Chem Lab unlocked', '3 種鍵全破 · ' + elapsed.toFixed(1) + 's · 化學實驗室已解鎖');
+    showBanner('FIRST BOND', bi('Ionic chain · Covalent bind · Metallic shockwave · Chem Lab unlocked', '離子鏈 · 共價束 · 金屬震波 · 化學實驗室已解鎖'));
     SFX.perfect(); burstAt(innerWidth / 2, innerHeight * 0.46, '#ffd86a', 54); setCombatMode(true); hud.classList.add('celebrating'); setTimeout(function () { if (introTrial) hud.classList.remove('celebrating'); }, 2300);
     logEvent({ type: 'bond_trial_complete', elapsed: +elapsed.toFixed(2), kills: introTrial.kills });
   }
@@ -1970,8 +1970,9 @@
     const reviewBtn = $('reviewBtn'); if (reviewBtn) {
       reviewBtn.classList.toggle('ready', queued > 0);
       reviewBtn.title = queued > 0
-        ? 'Practise the ' + queued + ' ' + plural(queued, 'compound') + ' you got wrong'
-        : 'Practise the steps you got wrong · nothing queued yet';
+        ? bi('Practise the ' + queued + ' ' + plural(queued, 'compound') + ' you got wrong', '重練你答錯過的 ' + queued + ' 個化合物')
+        : bi('Practise the steps you got wrong · nothing queued yet', '重練答錯過的步驟 · 暫時尚未有待重練的題');
+      reviewBtn.setAttribute('aria-label', reviewBtn.title);
     }
     const seenIdx = indexSeenCount();
     const ib = $('indexBadge');
@@ -1979,17 +1980,21 @@
     const indexBtn = $('indexBtn'); if (indexBtn) {
       indexBtn.classList.toggle('ready', seenIdx > 0);
       indexBtn.title = seenIdx > 0
-        ? 'Compound index · ' + seenIdx + ' / ' + COMPOUNDS.length + ' studied · ' + indexMasteredCount() + ' mastered'
-        : 'Compound index · answer a step correctly to open an entry';
+        ? bi('Compound index · ' + seenIdx + ' / ' + COMPOUNDS.length + ' studied · ' + indexMasteredCount() + ' mastered',
+          '化合物圖鑑 · 已認識 ' + seenIdx + ' / ' + COMPOUNDS.length + ' · 已掌握 ' + indexMasteredCount())
+        : bi('Compound index · answer a step correctly to open an entry', '化合物圖鑑 · 答對一步就會開啟');
+      indexBtn.setAttribute('aria-label', indexBtn.title);
     }
     const charges = drawCharges();
     const gb = $('gachaBadge'); if (gb) gb.textContent = charges > 0 ? String(charges) : '';
     const gachaBtn = $('gachaBtn'); if (gachaBtn) {
       gachaBtn.classList.toggle('ready', charges > 0);
-      gachaBtn.title = 'Companion draw · ' + charges + ' draw ' + plural(charges, 'charge') + ' · pity ' + COMBAT.pity + '/' + GACHA_RULES.pityMax;
+      gachaBtn.title = bi('Companion draw · ' + charges + ' draw ' + plural(charges, 'charge') + ' · pity ' + COMBAT.pity + '/' + GACHA_RULES.pityMax,
+        '抽伙伴 · ' + charges + ' 次抽卡 · 保底 ' + COMBAT.pity + '/' + GACHA_RULES.pityMax);
+      gachaBtn.setAttribute('aria-label', gachaBtn.title);
     }
-    const wp = $('weaponPill'); if (wp) wp.title = 'Equipped weapon · press 1–5 to swap';
-    const cp = $('charPill'); if (cp) cp.title = 'Active character · press C to switch';
+    const wp = $('weaponPill'); if (wp) wp.title = bi('Equipped weapon · press 1–5 to swap', '裝備武器 · 按 1–5 轉換');
+    const cp = $('charPill'); if (cp) cp.title = bi('Active character · press C to switch', '當前角色 · 按 C 切換');
   }
 
   /* ---------------- boss health readout ---------------- */
@@ -2172,6 +2177,46 @@
   }
   function renderChromeText() {
     const S = chromeStrings();
+    /* The eight panel kickers were baked into the template as English headings and
+       no renderer ever rewrote them, so a Chinese player opened a panel whose title
+       bar was still English. One owner per label: seed them here. */
+    const K = {
+sumMisBtn: bi('Misconception clinic', '迷思診所'),
+      vocabKicker: bi('📖 LEARNING · New science word', '📖 學習 · 新的科學詞彙'),
+      sumKicker: bi('Session complete', '遊戲完成'),
+      guildKicker: bi("Adventurers' Guild", '冒險者公會'),
+      guildTitle: bi("Adventurers' Guild · Quest board", '冒險者公會 · 任務看板'),
+      dailyKicker: bi('DAILY DRILL · 2× REWARDS', '每日挑戰 · 雙倍獎勵'),
+      beaconKicker: bi('Objective marker', '目標標記'),
+      beaconTitle: bi('Objective marker settings', '目標標記設定'),
+      wpKicker: bi('Teleport waypoints', '傳送路標'),
+      wpTitle: bi('Waypoints', '路標'),
+      reviewKicker: bi('REPEAT PRACTICE · YOUR MISSES', '重複練習 · 你答錯過的題'),
+      indexKicker: bi('COMPOUND INDEX · WHAT YOU CAN EXPLAIN', '化合物圖鑑 · 你能解釋什麼'),
+      recordKicker: bi('PLAYTEST RECORD · EVIDENCE FOR YOUR REPORT', '試玩紀錄 · 報告用的證據'),
+      glossaryHead: bi('Glossary', '詞彙表'),
+      bcSizeLabel: bi('Marker size', '標記大小'),
+      bcHeightLabel: bi('Beam height', '光柱高度'),
+      bcRadiusLabel: bi('Beam width', '光柱闊度'),
+      bcDistLabel: bi('View distance', '可見距離'),
+      bcDurLabel: bi('Duration', '持續時間'),
+      bcDurAlways: bi('Always', '永遠顯示'),
+      bcCondLabel: bi('Show for', '顯示對象'),
+      bcCondAll: bi('All objectives', '所有目標'),
+      bcCondMain: bi('Main quests only', '只顯示主線任務'),
+      bcThroughLabel: bi('Show through terrain', '穿透地形顯示'),
+      bcThroughText: bi('Stay semi-transparent when hidden by terrain', '被地形遮擋時保持半透明'),
+      bcNote: bi('Tip: the marker follows your current objective automatically.', '提示：標記會自動跟隨你目前的目標。'),
+      bcReset: bi('Reset', '重設'),
+      bcClose: bi('Done', '完成'),
+    guildTitle: bi("Adventurers' Guild · Quest board", '冒險者公會 · 任務板'),
+    guildMapBtn: bi('Show on map', '在地圖上顯示'),
+    guildCloseBtn: bi('Leave', '離開')
+    };
+    Object.keys(K).forEach(function (id) { const el = $(id); if (el) el.textContent = K[id]; });
+/* Buttons carry their label in the template too; textContent is enough here
+   because the button has no inner markup. */
+var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     const set = function (id, v) { const el = $(id); if (el) el.innerHTML = v; };
     set('startKicker', S.kicker); set('startSub', S.sub); set('startIntro', S.intro);
     set('startLoopNote', S.loopNote);
@@ -2205,7 +2250,15 @@
       ['moreBtn', 'More actions', '更多功能'],
       ['qpBeaconBtn', 'Objective marker settings', '目標標記設定'],
       ['qpFoldBtn', 'Collapse quest panel', '收起任務面板']];
-    tips.forEach(function (t) { const el = $(t[0]); if (el) el.title = bi(t[1], t[2]); });
+    tips.forEach(function (t) { const el = $(t[0]); if (el) { el.title = bi(t[1], t[2]); el.setAttribute('aria-label', bi(t[1], t[2])); } });
+    /* Fold control and the companion-draw close button carry their label in the
+       template, not in this list, so they need their own line. */
+    const fold = $('qpFoldBtn');
+    if (fold) { fold.title = bi('Collapse quest panel', '收起任務面板'); fold.setAttribute('aria-label', bi('Collapse quest panel', '收起任務面板')); }
+    const gClose = $('gachaCloseBtn');
+    if (gClose) gClose.setAttribute('aria-label', bi('Close companion draw', '關閉抽卡'));
+    const gCard = $('gachaCard');
+    if (gCard) gCard.setAttribute('aria-label', bi('Reveal companion card', '揭開伙伴卡'));
     set('prompt', S.promptInteract);
     const tk = document.querySelector('.trialKicker'); if (tk) tk.textContent = S.trialKicker;
     const tg = $('trialGoal'); if (tg && !introTrial) tg.textContent = S.trialGoal;
@@ -2262,7 +2315,7 @@
     if (charModalOpen) renderCharList();
     if (gachaOpen) gachaChrome();
     if (state === STATE.DIALOG && dlg) {
-      $('npcLine').textContent = (dlg.story && dlg.story.intro) ? dlg.story.intro
+      $('npcLine').textContent = (dlg.story && dlg.story.intro) ? (isZh() && dlg.story.zh && dlg.story.zh.intro ? dlg.story.zh.intro : dlg.story.intro)
         : guided ? bi('Challenge · Classify ' + dlg.c.f, '挑戰 · 分類 ' + dlg.c.f)
         : bi('Classify ' + dlg.c.f + ' in three steps.', '用三個步驟分類 ' + dlg.c.f + '。');
       if (dlg.lastAnswer) renderDialogFeedback(); else renderDialogStep();
@@ -2278,7 +2331,7 @@
       const dht = $('dcHowTitle');
       if (dht) dht.textContent = bi('How to do it — follow these steps', '做法 — 按步驟完成');
       const dl = $('dcLegend');
-      if (dl) dl.textContent = bi('One click fills a complete electron pair. Use Erase to clear a pair, or Auto-fill shell for 1 crystal. Keyboard: arrows move · Enter places.', '一下點擊會填入完整 electron pair。用 Erase 清除整對，或用 Auto-fill shell（1 crystal）自動填滿。鍵盤：方向鍵移動 · Enter 放置。');
+      if (dl) dl.textContent = bi('One click fills a complete electron pair. Use Erase to clear a pair, or Auto-fill shell for 1 crystal. Keyboard: arrows move · Enter places.', '一下點擊會填入完整電子對。用「擦除」清除整對，或用「自動填滿殼層」（1 水晶）自動填滿。鍵盤：方向鍵移動 · Enter 放置。');
       const tb = $('dcToolbar').querySelector('[data-tool="pair"]');
       const eb = $('dcToolbar').querySelector('[data-tool="erase"]');
       if (tb) tb.textContent = '✚ ' + bi('Pair', '電子對');
@@ -2774,6 +2827,10 @@
        a re-opening is a fresh guardian, which is what "the lattice re-forms"
        means in the fiction and what keeps the mechanic from grinding. */
     duelBegin(c, node);
+    /* The chrome pass only runs on a language toggle, so a panel opened for
+       the first time kept the template's English footer button. Label it here. */
+    $('dialogCloseBtn').textContent = bi('Leave', '離開');
+    $('dialogHintBtn').textContent = bi('Hint', '提示');
     if (tutStep === 4) tutAdvance(5);   // training: the player actually pressed E!
     $('npcName').textContent = node.label.en + ' · ' + c.f;
     $('npcAvatar').textContent = c.f.replace(/[₀-₉]/g, '').slice(0, 2);
@@ -2784,12 +2841,12 @@
     const story = (window.Story && node.main) ? window.Story.forNode(node.id) : null;
     dlg.story = story;
     $('npcChapter').textContent = story
-      ? window.Story.chapterLabel(node.id) + '  ·  ' + story.role
+      ? (isZh() ? (window.Story.chapterLabelZh(node.id) || window.Story.chapterLabel(node.id)) : window.Story.chapterLabel(node.id)) + '  ·  ' + (isZh() && story.zh && story.zh.role ? story.zh.role : story.role)
       : '';
     $('npcChapter').style.display = story ? '' : 'none';
     $('npcLine').className = story ? 'npcLine hasStory' : 'npcLine';
     $('npcLine').textContent = story
-      ? story.intro
+      ? (isZh() && story.zh && story.zh.intro ? story.zh.intro : story.intro)
       : bi('Goal: explain why ' + c.f + ' has this bond type — not just guess its name.',
            '目標：解釋 ' + c.f + ' 點解屬於呢種鍵，而唔只係估名。');
     setState(STATE.DIALOG);
@@ -3001,7 +3058,7 @@ function chemistryDiagram(c, kind) {
       const n = links.length;
       const around = [];
       for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n - Math.PI / 2; around.push([50 + Math.cos(a) * (n === 2 ? 33 : 31), 51 + Math.sin(a) * (n === 2 ? 33 : 29)]); }
-      art = '<svg class="moleculeSvg" viewBox="0 0 420 180" role="img" aria-label="Electron pair scaffold"><rect width="420" height="180" rx="16" fill="#0c2026"/>';
+      art = '<svg class="moleculeSvg" viewBox="0 0 420 180" role="img" aria-label="' + bi('Electron pair scaffold', '電子對支架') + '"><rect width="420" height="180" rx="16" fill="#0c2026"/>';
       around.forEach((q, i) => {
         const L = links[i];
         const x = 130 + q[0] * 1.1, y = 28 + q[1] * 1.05;
@@ -3017,10 +3074,10 @@ function chemistryDiagram(c, kind) {
         }
       });
       art += '<circle cx="185" cy="82" r="29" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="185" y="89" text-anchor="middle" fill="white" font-weight="700" font-size="24">' + centre + '</text>';
-      art += '<text x="276" y="48" fill="#ffd86a" font-size="17">● lone pair = 2</text><text x="276" y="82" fill="#a9d9ff" font-size="17">● ● bond pair</text><text x="276" y="119" fill="#a9c9bf" font-size="14">shared between atoms</text><text x="276" y="144" fill="#a9c9bf" font-size="14">double bond = 2 pairs</text></svg>';
+      art += '<text x="276" y="48" fill="#ffd86a" font-size="17">' + bi('● lone pair = 2', '● 孤對 = 2') + '</text><text x="276" y="82" fill="#a9d9ff" font-size="17">' + bi('● ● bond pair', '● ● 鍵對') + '</text><text x="276" y="119" fill="#a9c9bf" font-size="14">' + bi('shared between atoms', '由兩粒原子共用') + '</text><text x="276" y="144" fill="#a9c9bf" font-size="14">' + bi('double bond = 2 pairs', '雙鍵 = 2 對') + '</text></svg>';
       caption = bi('Scaffold only: count every shared region once. A double bond contains TWO bond pairs.', '計數支架：每個共用區域要數；雙鍵含兩對鍵對。');
     } else if (c.bond === 1) {
-      art = '<svg class="bondSvg" viewBox="0 0 420 150"><defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ffd86a"/></marker></defs><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="102" cy="70" r="42" fill="#285276" stroke="#82c8ff" stroke-width="3"/><circle cx="318" cy="70" r="48" fill="#285a47" stroke="#91e9c4" stroke-width="3"/><text x="102" y="78" text-anchor="middle" fill="white" font-size="27">M⁺</text><text x="318" y="78" text-anchor="middle" fill="white" font-size="27">X⁻</text><line x1="157" y1="68" x2="250" y2="68" stroke="#ffd86a" stroke-width="4" marker-end="url(#arrI)"/><text x="204" y="48" text-anchor="middle" fill="#ffd86a" font-size="15">e⁻ transfer</text><text x="210" y="127" text-anchor="middle" fill="#c0d5d0" font-size="14">opposite charges attract in a giant lattice</text></svg>';
+      art = '<svg class="bondSvg" viewBox="0 0 420 150"><defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ffd86a"/></marker></defs><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="102" cy="70" r="42" fill="#285276" stroke="#82c8ff" stroke-width="3"/><circle cx="318" cy="70" r="48" fill="#285a47" stroke="#91e9c4" stroke-width="3"/><text x="102" y="78" text-anchor="middle" fill="white" font-size="27">M⁺</text><text x="318" y="78" text-anchor="middle" fill="white" font-size="27">X⁻</text><line x1="157" y1="68" x2="250" y2="68" stroke="#ffd86a" stroke-width="4" marker-end="url(#arrI)"/><text x="204" y="48" text-anchor="middle" fill="#ffd86a" font-size="15">' + bi('e⁻ transfer', 'e⁻ 轉移') + '</text><text x="210" y="127" text-anchor="middle" fill="#c0d5d0" font-size="14">' + bi('opposite charges attract in a giant lattice', '相反電荷在巨型晶格中互相吸引') + '</text></svg>';
       caption = bi('Electrons transfer; the bond is electrostatic attraction between ions.', '電子轉移；離子鍵是正負離子之間的靜電吸引。');
     } else if (c.bond === 3) {
       art = '<svg class="bondSvg" viewBox="0 0 420 150"><rect width="420" height="150" rx="16" fill="#0c2026"/>';
@@ -3028,7 +3085,7 @@ function chemistryDiagram(c, kind) {
       [[158,48],[263,48],[158,105],[263,105],[60,76],[365,76]].forEach(q => { art += '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="6" fill="#76d9ff"/><text x="'+(q[0]+11)+'" y="'+(q[1]+5)+'" fill="#76d9ff" font-size="13">e⁻</text>'; });
       art += '</svg>'; caption = bi('Positive metal ions sit in a sea of delocalised electrons.', '正金屬離子處於離域電子海中。');
     } else {
-      art = '<svg class="bondSvg" viewBox="0 0 420 150"><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="128" cy="73" r="45" fill="#244d5a" stroke="#7bdddc" stroke-width="3"/><circle cx="292" cy="73" r="45" fill="#244d5a" stroke="#7bdddc" stroke-width="3"/><text x="128" y="81" text-anchor="middle" fill="white" font-size="24">A</text><text x="292" y="81" text-anchor="middle" fill="white" font-size="24">B</text><ellipse cx="210" cy="73" rx="55" ry="27" fill="#5fd0a833" stroke="#8ff0c8" stroke-width="2"/><circle cx="198" cy="73" r="7" fill="#ffd86a"/><circle cx="222" cy="73" r="7" fill="#76cfff"/><text x="210" y="130" text-anchor="middle" fill="#c0d5d0" font-size="14">one shared pair · one electron from each atom</text></svg>';
+      art = '<svg class="bondSvg" viewBox="0 0 420 150"><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="128" cy="73" r="45" fill="#244d5a" stroke="#7bdddc" stroke-width="3"/><circle cx="292" cy="73" r="45" fill="#244d5a" stroke="#7bdddc" stroke-width="3"/><text x="128" y="81" text-anchor="middle" fill="white" font-size="24">A</text><text x="292" y="81" text-anchor="middle" fill="white" font-size="24">B</text><ellipse cx="210" cy="73" rx="55" ry="27" fill="#5fd0a833" stroke="#8ff0c8" stroke-width="2"/><circle cx="198" cy="73" r="7" fill="#ffd86a"/><circle cx="222" cy="73" r="7" fill="#76cfff"/><text x="210" y="130" text-anchor="middle" fill="#c0d5d0" font-size="14">' + bi('one shared pair · one electron from each atom', '一對共用電子 · 每粒原子各出一個') + '</text></svg>';
       caption = bi('Atoms share pairs; shared electrons are attracted to both nuclei.', '原子共用電子對；共用電子同時受兩個原子核吸引。');
     }
     return '<aside class="chemVisual ' + (kind === 'comp' ? 'isElements' : '') + '">' + formula + '<div class="chemArt">' + art + '</div><div class="chemCaption">' + caption + '</div><div class="chemKey"><span><i class="dotGold"></i> electron</span><span><i class="dotBlue"></i> electron from another atom</span></div></aside>';
@@ -3040,7 +3097,7 @@ function chemistryDiagram(c, kind) {
        lie, so the label says which round the player is in. */
     const core = dlg.coreLen || dlg.kinds.length;
     const bonus = kind && dlg.step >= core;
-    const objective = { comp: 'LOOK · Identify the elements', ebeh: 'TRACE · Follow the outer electrons', bond: 'CONCLUDE · Name the attraction', pairs: 'COUNT · Account for electron pairs', structure: 'COMPARE · Molecule or giant structure?' }[kind];
+    const objective = { comp: 'LOOK · Identify the elements', ebeh: 'TRACE · Follow the outer electrons', bond: 'CONCLUDE · Name the attraction', pairs: bi('COUNT · Account for electron pairs', '數一數 · 計算電子對'), structure: bi('COMPARE · Molecule or giant structure?', '比較 · 分子定係巨型結構？') }[kind];
     const label = bonus
       ? bi('BONUS ' + (dlg.step - core + 1) + ' / ' + Math.max(1, dlg.kinds.length - core), '加分題 ' + (dlg.step - core + 1) + ' / ' + Math.max(1, dlg.kinds.length - core))
       : bi('STEP ' + (dlg.step + 1) + ' / ' + Math.min(core, 2), '第 ' + (dlg.step + 1) + ' / ' + Math.min(core, 2) + ' 步');
@@ -3301,7 +3358,7 @@ function chemistryDiagram(c, kind) {
     const stepLabel = isZh() ? ({
       comp: c.f + ' 含有哪類元素？',
       ebeh: c.id === 'nh4cl' ? '固體 NH₄Cl 中的 ions 靠什麼互相吸引？' : c.f + ' 的外層電子 (outer electrons) 會怎樣？',
-      bond: '什麼 bond 把 ' + c.f + ' 結合在一起？',
+      bond: '什麼鍵把 ' + c.f + ' 結合在一起？',
       pairs: '數一數 ' + c.f + ' 一個分子中，' + sym + ' 原子外圍有多少對孤對電子、多少對鍵對電子？',
       structure: sq ? sq.zhLabel : c.f + ' 是哪種結構？'
     })[kind] : ({
@@ -3337,10 +3394,10 @@ function chemistryDiagram(c, kind) {
       const pairContent = '<div class="qBlock">' + stepLabel + '</div>' +
         '<div class="qZh">' + bi('Use − / + or type. Then check both counts together.', '用 − / + 或直接輸入，再一次過檢查兩個數目。') + '</div>' +
         '<div class="pairsAsk">' +
-        '<label><span>' + bi('LONE PAIRS on ' + sym, sym + ' 的孤對電子') + '<small>not shared</small></span><div class="numberStepper"><button type="button" data-step="pairLone:-1" aria-label="Decrease lone pairs">−</button>' +
-        '<input type="number" id="pairLone" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0"><button type="button" data-step="pairLone:1" aria-label="Increase lone pairs">+</button></div></label>' +
-        '<label><span>' + bi('BOND PAIRS around ' + sym, sym + ' 周圍的鍵對') + '<small>shared between atoms</small></span><div class="numberStepper"><button type="button" data-step="pairBond:-1" aria-label="Decrease bond pairs">−</button>' +
-        '<input type="number" id="pairBond" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0"><button type="button" data-step="pairBond:1" aria-label="Increase bond pairs">+</button></div></label>' +
+        '<label><span>' + bi('LONE PAIRS on ' + sym, sym + ' 的孤對電子') + '<small>' + bi('not shared', '不與其他原子共用') + '</small></span><div class="numberStepper"><button type="button" data-step="pairLone:-1" aria-label="' + bi('Decrease lone pairs', '減少孤對') + '">−</button>' +
+        '<input type="number" id="pairLone" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0"><button type="button" data-step="pairLone:1" aria-label="' + bi('Increase lone pairs', '增加孤對') + '">+</button></div></label>' +
+        '<label><span>' + bi('BOND PAIRS around ' + sym, sym + ' 周圍的鍵對') + '<small>' + bi('shared between atoms', '由兩粒原子共用') + '</small></span><div class="numberStepper"><button type="button" data-step="pairBond:-1" aria-label="' + bi('Decrease bond pairs', '減少鍵對') + '">−</button>' +
+        '<input type="number" id="pairBond" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0"><button type="button" data-step="pairBond:1" aria-label="' + bi('Increase bond pairs', '增加鍵對') + '">+</button></div></label>' +
         '</div><div class="electronTotal" id="electronTotal">0 electrons counted around ' + sym + '</div>' +
         '<div class="fb" id="dlgFb" role="status" aria-live="polite"></div>';
       $('dialogBody').innerHTML = questionShell(c, kind, pairContent);
@@ -3592,7 +3649,7 @@ function chemistryDiagram(c, kind) {
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     burstAt(x, y, perfect ? '#ffd86a' : '#8ff0c8', perfect ? 34 : 20);
     floatScreenText('+' + reward.xp + ' XP  +' + reward.gold + 'g', x, y - 12, perfect ? 'perfect' : '');
-    if (reward.streak >= REWARD_RULES.streakAt) floatScreenText('STREAK ×' + reward.mult.toFixed(1), x, y + 24, 'streak');
+    if (reward.streak >= REWARD_RULES.streakAt) floatScreenText(bi('STREAK ×', '連擊 ×') + reward.mult.toFixed(1), x, y + 24, 'streak');
     feedbackShake(btn);
   }
 
@@ -3792,7 +3849,7 @@ function chemistryDiagram(c, kind) {
     const exText = textOf(a.ex);
     const detail = whyText === exText ? '' : '<p>' + whyText + '</p>';
     const rewardHtml = a.reward
-      ? '<div class="rewardChip">+' + a.reward.xp + ' XP · +' + a.reward.gold + ' gold' + (a.reward.streak >= REWARD_RULES.streakAt ? ' · STREAK ×' + a.reward.mult.toFixed(1) : '') + '</div>'
+      ? '<div class="rewardChip">+' + a.reward.xp + ' XP · +' + a.reward.gold + bi(' gold', ' 金') + (a.reward.streak >= REWARD_RULES.streakAt ? bi(' · STREAK ×', ' · 連擊 ×') + a.reward.mult.toFixed(1) : '') + '</div>'
       : '';
     /* The strike report leads, before the reasoning. The reasoning is what the
        player reads next; the strike is what tells them, at a glance, whether
@@ -4206,12 +4263,12 @@ function chemistryDiagram(c, kind) {
       spot: null
     };
     const q = dcq.q;
-    $('dcTitle').textContent = q.compound + ' — ' + bi('Dot-and-cross diagram', 'Dot-and-cross 圖');
+    $('dcTitle').textContent = q.compound + ' — ' + bi('Dot-and-cross diagram', '點叉圖');
     $('dcSub').textContent = q.type === 'ionic'
       ? bi('One click fills a complete pair. Use crosses for the non-metal’s original electrons and dots for electrons transferred from the metal. Include brackets and charges.',
-           '一下點擊即可填入完整電子對。用 crosses 表示非金屬原有電子，用 dots 表示由金屬轉移 (transferred) 的電子，並加上 brackets 與 charges。')
+           '一下點擊即可填入完整電子對。非金屬原有的電子用「×」，由金屬轉移過來的電子用「•」，並加上方括號和離子電荷。')
       : bi('One click fills a complete pair. Use dots for the first atom (' + q.atoms[0].sym + ') and crosses for its bonding partners.',
-           '一下點擊即可填入完整電子對。第一粒原子 (' + q.atoms[0].sym + ') 用 dots，成鍵伙伴用 crosses。');
+           '一下點擊即可填入完整電子對。第一粒原子 (' + q.atoms[0].sym + ') 用「•」，成鍵伙伴用「×」。');
     $('dcFeedback').className = 'dcFeedback';
     $('dcFeedback').innerHTML = '';
     $('dcCheckBtn').textContent = bi('Check', '檢查');
@@ -4224,7 +4281,7 @@ function chemistryDiagram(c, kind) {
     if (dht) dht.textContent = bi('How to do it — follow these steps', '做法 — 按步驟完成');
     const dl = $('dcLegend');
     if (dl) dl.textContent = bi('One click fills a complete electron pair. Use Erase to clear a pair, or Auto-fill shell for 1 crystal. Keyboard: arrows move · Enter places.',
-      '一下點擊會填入完整 electron pair。用 Erase 清除整對，或用 Auto-fill shell（1 crystal）自動填滿。鍵盤：方向鍵移動 · Enter 放置。');
+      '一下點擊會填入完整電子對。用「擦除」清除整對，或用「自動填滿殼層」（1 水晶）自動填滿。鍵盤：方向鍵移動 · Enter 放置。');
     $('dcToolbar').className = 'dcToolbar' + (q.type === 'ionic' ? ' ionic' : '');
     $('dcToolbar').innerHTML =
       '<button class="toolBtn active" data-tool="pair">✚ ' + bi('Pair', '電子對') + '</button>' +
@@ -4367,11 +4424,11 @@ function chemistryDiagram(c, kind) {
   function renderDCHelp() {
     if (!dcq) return;
     const st = dcState();
-    const steps = [{ txt: bi('Fill every electron slot on the diagram', '填滿圖中每個 electron slot'),
+    const steps = [{ txt: bi('Fill every electron slot on the diagram', '填滿圖中每個電子位置'),
       note: st.filled + ' / ' + st.total + ' ' + bi(plural(st.total, 'pair'), '對'), done: st.total > 0 && st.filled === st.total }];
     if (st.ionic) {
-      steps.push({ txt: bi('Put square brackets [ ] around each ion', '用 [ ] square brackets 包住每個 ion'), done: st.bracket });
-      steps.push({ txt: bi('Set the charge of each ion', '設定每個 ion 的 charge'), done: st.chargesOk });
+      steps.push({ txt: bi('Put square brackets [ ] around each ion', '用 [ ] 方括號包住每個離子'), done: st.bracket });
+      steps.push({ txt: bi('Set the charge of each ion', '設定每個離子的電荷'), done: st.chargesOk });
     }
     steps.push({ txt: bi('Press "Check" to see your result', '按 "Check" 查看結果'), done: false, act: true });
 
@@ -4396,9 +4453,9 @@ function chemistryDiagram(c, kind) {
       msg = bi('<b>Tap a dashed slot</b> to place a complete electron pair. <b>' + left + '</b> ' + plural(left, 'pair') + ' still to place.',
         '<b>點擊虛線 slot</b> 會直接填入完整 electron pair。還差 <b>' + left + '</b> 對。');
     } else if (!st.bracket) {
-      msg = bi('Click the <b>[ ] Brackets</b> button to enclose every ion.', '按 <b>[ ] Brackets</b> 包住每個 ion。');
+      msg = bi('Click the <b>[ ] Brackets</b> button to enclose every ion.', '按 <b>[ ] 方括號</b>包住每個離子。');
     } else if (!st.chargesOk) {
-      msg = bi('Choose the charges below: metal ions are positive, non-metal ions are negative.', '在下方選擇 charges：metal ions 為正，non-metal ions 為負。');
+      msg = bi('Choose the charges below: metal ions are positive, non-metal ions are negative.', '在下方選擇電荷：金屬離子為正，非金屬離子為負。');
     } else {
       msg = bi('Press <b>"Check"</b> at the bottom right to see if you got it right.', '按右下角 <b>"Check"</b> 查看結果。');
     }
@@ -4621,20 +4678,20 @@ function chemistryDiagram(c, kind) {
           '<span class="dcIonNum">' + (allPairs ? '✓' : '1') + '</span>' +
           '<div class="dcIonBody"><b>' + bi('Fill every electron pair slot', '填滿每個電子對') + '</b>' +
           '<p>' + bi('Press a dashed circle once to place a whole pair. One dot + one cross in every bond.',
-                     '點一下虛線圓圈就會放入整對電子；每個鍵都是一 dot 加一 cross。') + '</p></div>' +
+                     '點一下虛線圓圈就會放入整對電子；每個鍵都是一粒「•」加一粒「×」。') + '</p></div>' +
           '<span class="dcIonCount">' + st.filled + ' / ' + st.total + '</span>' +
         '</div>' +
         '<div class="dcIonStep' + (st.bracket ? ' done' : (allPairs ? ' doing' : ' todo')) + '">' +
           '<span class="dcIonNum">' + (st.bracket ? '✓' : '2') + '</span>' +
-          '<div class="dcIonBody"><b>' + bi('Wrap each ion in square brackets', '用 [ ] 包住每個 ion') + '</b>' +
+          '<div class="dcIonBody"><b>' + bi('Wrap each ion in square brackets', '用 [ ] 包住每個離子') + '</b>' +
           '<p>' + bi('Press the big [ ] button under the diagram. One press covers every ion; press again to remove.',
-                     '按圖下面個大 [ ] 掣。按一次包完所有 ion，再按一次取消。') + '</p></div>' +
+                     '按圖下面個大 [ ] 掣。按一次包完所有離子，再按一次取消。') + '</p></div>' +
         '</div>' +
         '<div class="dcIonStep dcIonCharge' + (st.chargesOk ? ' done' : (allPairs && st.bracket ? ' doing' : ' todo')) + '">' +
           '<span class="dcIonNum">' + (st.chargesOk ? '✓' : '3') + '</span>' +
-          '<div class="dcIonBody"><b>' + bi('Give every ion its charge', '每個 ion 都要寫電荷') + '</b>' +
+          '<div class="dcIonBody"><b>' + bi('Give every ion its charge', '每個離子都要寫電荷') + '</b>' +
           '<p>' + bi('A metal loses electrons, so it becomes positive. A non-metal gains them, so it becomes negative. Press one button per ion.',
-                     '金屬失電子，所以帶正電；非金屬得電子，所以帶負電。每個 ion 按一個。') + '</p></div>' +
+                     '金屬失電子，所以帶正電；非金屬得電子，所以帶負電。每個離子按一個。') + '</p></div>' +
         '<div class="dcCharges' + (((allPairs && st.bracket) || st.chargesOk) ? '' : ' dcLocked') + '">' +
         atoms.map((a, i) =>
           '<div class="dcChRow' + ((dcq.charges[i] || 0) === a.charge ? ' ok' : '') + '">' +
@@ -4655,9 +4712,9 @@ function chemistryDiagram(c, kind) {
             '<span class="dcBracketGlyph">[ ]</span>' +
             '<span class="dcBracketText"><b>' +
               bi(st.bracket ? 'Brackets on — every ion is wrapped' : 'Add square brackets around every ion',
-                 st.bracket ? '已加括號 —— 每個 ion 都包住咗' : '為每個 ion 加上方括號') + '</b>' +
+                 st.bracket ? '已加括號 —— 每個離子都包住咗' : '為每個離子加上方括號') + '</b>' +
               '<i>' + bi('Step 2 · one press covers both ions; press again to remove',
-                         '第 2 步 · 按一次兩個 ion 都包，再按一次取消') + '</i></span>' +
+                         '第 2 步 · 按一次兩個離子都包，再按一次取消') + '</i></span>' +
           '</button>';
       }
 
@@ -4950,7 +5007,7 @@ function chemistryDiagram(c, kind) {
       fb.innerHTML = '<div class="fbBanner ok' + (perfect ? ' perfectResult' : '') + '"><span class="fbIcon">✓</span><div>' +
         '<b>' + (perfect ? bi('★ PERFECT BOND · clean on the first check', '★ 完美連結 · 第一次即全對') : bi('Bond diagram complete!', '點叉圖完成！')) + '</b>' +
         '<em>' + textOf(q.hint) + '</em>' +
-        '<div class="rewardChip">+' + stepReward.xp + ' XP · +' + stepReward.gold + ' gold' + (stepReward.streak >= REWARD_RULES.streakAt ? ' · STREAK ×' + stepReward.mult.toFixed(1) : '') + '</div>' +
+        '<div class="rewardChip">+' + stepReward.xp + ' XP · +' + stepReward.gold + bi(' gold', ' 金') + (stepReward.streak >= REWARD_RULES.streakAt ? bi(' · STREAK ×', ' · 連擊 ×') + stepReward.mult.toFixed(1) : '') + '</div>' +
         (bonus ? '<div class="rewardChip perfect">+' + bonus.xp + ' XP · +' + bonus.gold + ' gold · +' + bonus.crystals + ' crystal</div>' : '') +
         '</div></div>';
       if (!nodeCorrect.get(dcq.node.id)) {
@@ -5046,7 +5103,7 @@ function chemistryDiagram(c, kind) {
     updateCombatHUD();
     renderDC();
     SFX.unlock();
-    toast(bi('Shell auto-filled — now add brackets and charges if needed.', '殼層已自動填滿 — 如需要，請加上 brackets 與 charges。'));
+    toast(bi('Shell auto-filled — now add brackets and charges if needed.', '殼層已自動填滿 — 如需要，請加上方括號與電荷。'));
   });
   $('dcResetBtn').addEventListener('click', () => {
     if (!dcq) return;
@@ -5075,13 +5132,13 @@ function chemistryDiagram(c, kind) {
         ? q.atoms[s.atom].sym + ' lone pair'
         : q.atoms[s.a].sym + ' — ' + q.atoms[s.b].sym + ' bond pair';
       fb.innerHTML =
-        '<div class="hintBox"><b>①</b> ' + bi('Find the <b>glowing slot</b> on the diagram', '在圖中找出 <b>發光的 slot</b>') + ' (' + owner + ')<br>' +
-        '<b>②</b> ' + bi('Click that slot <b>once</b> to place the full pair<br>', '點擊該 slot <b>一次</b>，會填入完整電子對<br>') +
-        '<b>③</b> ' + (q.type === 'ionic' ? bi('Use dots for transferred electrons and crosses for the original electrons.', 'transferred electrons 用 dots，原有電子用 crosses。') :
-          s.kind === 'lone' ? bi('Use ' + (s.atom === 0 ? 'two dots (••)' : 'two crosses (××)') + ' for this lone pair.', '這對 lone pair 用 ' + (s.atom === 0 ? '兩個 dots (••)' : '兩個 crosses (××)') + '。') : bi('A bond pair needs <b>one • and one ×</b>', 'Bond pair 需要 <b>一個 • 和一個 ×</b>')) + '</div>' +
+        '<div class="hintBox"><b>①</b> ' + bi('Find the <b>glowing slot</b> on the diagram', '在圖中找出 <b>發光的位置</b>') + ' (' + owner + ')<br>' +
+        '<b>②</b> ' + bi('Click that slot <b>once</b> to place the full pair<br>', '點擊該位置 <b>一次</b>，會填入完整電子對<br>') +
+        '<b>③</b> ' + (q.type === 'ionic' ? bi('Use dots for transferred electrons and crosses for the original electrons.', '由金屬轉移過來的電子用「•」，原有電子用「×」。') :
+          s.kind === 'lone' ? bi('Use ' + (s.atom === 0 ? 'two dots (••)' : 'two crosses (××)') + ' for this lone pair.', '這對孤對電子用 ' + (s.atom === 0 ? '兩粒「•」(••)' : '兩粒「×」(××)') + '。') : bi('A bond pair needs <b>one • and one ×</b>', '鍵對需要 <b>一粒 • 和一粒 ×</b>')) + '</div>' +
         '<div class="fbSub">' + textOf(q.hint) + '</div>';
     } else if (q.type === 'ionic' && !dcq.bracket) {
-      fb.innerHTML = '<div class="hintBox">' + bi('All electrons are placed — now click <b>[ ] Brackets</b> above to enclose each ion.', '電子已全部放好 — 按上方 <b>[ ] Brackets</b> 包住每個 ion。') + '</div>';
+      fb.innerHTML = '<div class="hintBox">' + bi('All electrons are placed — now click <b>[ ] Brackets</b> above to enclose each ion.', '電子已全部放好 — 按上方 <b>[ ] 方括號</b>包住每個離子。') + '</div>';
     } else if (q.type === 'ionic' && q.atoms.some((a, i) => (dcq.charges[i] || 0) !== a.charge)) {
       fb.innerHTML = '<div class="hintBox">Last step: choose the charges below.<br>' +
         '<b>Metals</b> lose electrons → become <b>positive</b>; <b>non-metals</b> gain electrons → become <b>negative</b>.<br>' +
@@ -5500,6 +5557,11 @@ function chemistryDiagram(c, kind) {
       '<p class="lwNote">' + bi('The remaining main stops are extra practice, not more lesson — stop whenever you like.',
         '其餘主線站係加深練習，唔算課程未完 —— 想停就停。') + '</p>';
 
+    /* The two footer buttons were baked into the template in English; the
+       clock swaps language, so they have to follow it too. */
+    var lm = $('lwMoreBtn'), lg = $('lwGoBtn');
+    if (lm) lm.textContent = bi('Keep reading', '繼續閱讀');
+    if (lg) lg.textContent = bi('Next stop', '下一站');
     lwLeft = 60;
     $('lwClock').textContent = bi('60 s wrap-up — read at your own pace', '60 秒總結 —— 按自己節奏睇');
     lwStopClock();
@@ -6512,9 +6574,12 @@ function chemistryDiagram(c, kind) {
        Chinese mode the glossary — an explicit requirement of the brief — was
        unreadable. Both languages are shown for the headword, and the definition
        follows the current language. */
+    $('glossaryHead').textContent = bi('Glossary', '詞彙表');
     $('glossaryList').innerHTML = GLOSSARY.map(g => {
       return '<div class="glItem">' +
-        '<div><span class="t">' + g.en + '</span>' + (g.zh ? '<span class="z">' + g.zh + '</span>' : '') + (termUnlocked(g.id) ? ' ✓' : '') + '</div>' +
+        /* In Chinese mode show the Chinese headword only; printing the English
+       term beside it left six Latin words on screen in the glossary drawer. */
+       '<div><span class="t">' + (isZh() && g.zh ? g.zh : g.en) + '</span>' + (!isZh() && g.zh ? '<span class="z">' + g.zh + '</span>' : '') + (termUnlocked(g.id) ? ' ✓' : '') + '</div>' +
         '<div class="d">' + (isZh() && g.def.zh ? g.def.zh : g.def.en) + '</div>' +
         '</div>';
     }).join('');
@@ -7104,7 +7169,7 @@ function chemistryDiagram(c, kind) {
   function dailyRewardText() {
     const nextStreak = Math.max(0, COMBAT.streak) + 1;
     const mult = nextStreak >= REWARD_RULES.streakAt ? REWARD_RULES.streakMultiplier : 1;
-    return '+' + Math.round(REWARD_RULES.stepXp * REWARD_RULES.dailyMultiplier * mult) + ' XP · +' + Math.round(REWARD_RULES.stepGold * REWARD_RULES.dailyMultiplier * mult) + ' gold';
+    return '+' + Math.round(REWARD_RULES.stepXp * REWARD_RULES.dailyMultiplier * mult) + ' XP · +' + Math.round(REWARD_RULES.stepGold * REWARD_RULES.dailyMultiplier * mult) + bi(' gold', ' 金');
   }
   function openDaily() {
     if (!started || CLOUD.isOpen()) return;
@@ -7132,18 +7197,18 @@ function chemistryDiagram(c, kind) {
       return '<span class="dailyDot ' + (a ? (a.correct ? 'ok' : 'bad') : i === idx ? 'now' : '') + '">' + (a ? (a.correct ? '✓' : '×') : (i + 1)) + '</span>';
     }).join('') + '<span class="dailyBonusTag">' + bi('2× REWARDS', '雙倍獎勵') + '</span>';
     $('dailyTitle').textContent = bi('Daily 3-question set', '每日三題挑戰');
-    $('dailySub').textContent = bi('One set per day · each correct answer pays double XP and gold.', '每日一組 · 每題答對可獲雙倍 XP 與 gold。');
+    $('dailySub').textContent = bi('One set per day · each correct answer pays double XP and gold.', '每日一組 · 每題答對可獲雙倍 XP 與金幣。');
     $('dailyCloseBtn').textContent = bi('Close', '關閉');
 
     if (dailyPending) {
       const a = dailyPending;
       const c = qs[a.index].c;
       const explainText = textOf(explain(c, 3));
-      $('dailyBody').innerHTML = '<div class="qBlock">' + bi('What type of bond holds ' + c.f + ' together?', '什麼 bond 把 ' + c.f + ' 結合在一起？') + '</div>' +
+      $('dailyBody').innerHTML = '<div class="qBlock">' + bi('What type of bond holds ' + c.f + ' together?', '什麼鍵把 ' + c.f + ' 結合在一起？') + '</div>' +
         '<div class="fb show answerFeedback ' + (a.ok ? 'isCorrect' : 'isWrong') + '"><div class="answerKey"><span>' + (a.ok ? bi('✓ Correct · double reward', '✓ 正確 · 雙倍獎勵') : bi('✓ Correct answer', '✓ 正確答案')) + '</span>' +
-        '<strong>' + textOf({ v: c.bond, en: ['', 'Ionic bond', 'Covalent bond', 'Metallic bond'][c.bond], zh: ['', 'Ionic bond（離子鍵）', 'Covalent bond（共價鍵）', 'Metallic bond（金屬鍵）'][c.bond] }) + '</strong><p>' + explainText + '</p></div>' +
+        '<strong>' + textOf({ v: c.bond, en: ['', 'Ionic bond', 'Covalent bond', 'Metallic bond'][c.bond], zh: ['', '離子鍵', '共價鍵', '金屬鍵'][c.bond] }) + '</strong><p>' + explainText + '</p></div>' +
         '<div class="answerMiss"><span>' + bi('× Your answer', '× 你的答案') + '</span><strong>' + textOf(a.chosen) + '</strong></div>' +
-        (a.reward ? '<div class="rewardChip">+' + a.reward.xp + ' XP · +' + a.reward.gold + ' gold' + (a.reward.streak >= REWARD_RULES.streakAt ? ' · STREAK ×' + a.reward.mult.toFixed(1) : '') + '</div>' : '') + '</div>' +
+        (a.reward ? '<div class="rewardChip">' + bi('+' + a.reward.xp + ' XP · +' + a.reward.gold + ' gold', '+' + a.reward.xp + ' XP · +' + a.reward.gold + ' 金') + (a.reward.streak >= REWARD_RULES.streakAt ? bi(' · STREAK ×', ' · 連擊 ×') + a.reward.mult.toFixed(1) : '') + '</div>' : '') + '</div>' +
         '<button class="primary dailyNextBtn" id="dailyNextBtn">' + (answered >= 3 ? bi('Finish daily set', '完成每日挑戰') : bi('Next question', '下一題')) + '</button>';
       $('dailyNextBtn').addEventListener('click', () => {
         dailyPending = null;
@@ -7164,11 +7229,11 @@ function chemistryDiagram(c, kind) {
 
     const c = qs[idx].c;
     const opts = [
-      { v: 1, en: 'Ionic bond', zh: 'Ionic bond（離子鍵）' },
-      { v: 2, en: 'Covalent bond', zh: 'Covalent bond（共價鍵）' },
-      { v: 3, en: 'Metallic bond', zh: 'Metallic bond（金屬鍵）' }
+      { v: 1, en: 'Ionic bond', zh: '離子鍵' },
+      { v: 2, en: 'Covalent bond', zh: '共價鍵' },
+      { v: 3, en: 'Metallic bond', zh: '金屬鍵' }
     ];
-    $('dailyBody').innerHTML = '<div class="qBlock">' + bi('What type of bond holds ' + c.f + ' together?', '什麼 bond 把 ' + c.f + ' 結合在一起？') + '</div>' +
+    $('dailyBody').innerHTML = '<div class="qBlock">' + bi('What type of bond holds ' + c.f + ' together?', '什麼鍵把 ' + c.f + ' 結合在一起？') + '</div>' +
       '<div class="qZh">' + bi('Daily question ' + (idx + 1) + ' of 3 · double rewards', '每日第 ' + (idx + 1) + ' / 3 題 · 雙倍獎勵') + '</div>' +
       '<div class="options dailyOptions">' + opts.map(o => '<button class="opt" data-v="' + o.v + '">' + textOf(o) + '</button>').join('') + '</div>' +
       '<div class="dailyRewardHint">' + dailyRewardText() + '</div>';
@@ -7252,7 +7317,7 @@ function chemistryDiagram(c, kind) {
     if (isZh()) return ({
       comp: c.f + ' 含有哪類元素？',
       ebeh: c.id === 'nh4cl' ? '固體 NH₄Cl 中的 ions 靠什麼互相吸引？' : c.f + ' 的外層電子 (outer electrons) 會怎樣？',
-      bond: '什麼 bond 把 ' + c.f + ' 結合在一起？'
+      bond: '什麼鍵把 ' + c.f + ' 結合在一起？'
     })[kind];
     return ({
       comp: 'What types of elements are in ' + c.f + '?',
@@ -7590,7 +7655,7 @@ function chemistryDiagram(c, kind) {
       .concat(all.filter(function (m) { return m.hits === 0; }));
 
     $('misKicker').textContent = bi('MISCONCEPTION CLINIC · WHY THE WRONG IDEA FAILS',
-      '迷思診所 · 錯嘅想法為何行不通');
+      '錯誤觀念診所 · 為什麼錯的想法會失敗');
     $('misTitle').textContent = bi('Misconception clinic', '迷思診所');
     $('misSub').textContent = bi(
       'Every wrong idea this game uses as an answer option, named. The ones you picked are marked. Read the second line of each card: it says why the idea fails, not just what the right answer is.',
@@ -7697,7 +7762,7 @@ function chemistryDiagram(c, kind) {
       $('reviewBody').innerHTML =
         '<div class="reviewEmpty"><b>' + bi('Nothing to practise', '暫時冇嘢要練') + '</b>' +
         '<p>' + bi('Answer a challenge in the Chem Lab. Any step you miss lands here with its own reason, so you can re-ask just that question instead of replaying the whole compound.',
-                   '去 Chem Lab 做一個挑戰。答錯邊一步，嗰一步連解釋會排到呢度，你可以只重問嗰一條，唔用成個化合物由頭做。') + '</p>' +
+                   '去化學實驗室做一個挑戰。答錯邊一步，嗰一步連解釋會排到呢度，你可以只重問嗰一條，唔用成個化合物由頭做。') + '</p>' +
         '<span>' + bi('Tasks you already finished never come back — the list only holds misses.', '已經完成嘅任務唔會返轉頭 —— 清單只裝答錯嘅步驟。') + '</span></div>';
       return;
     }
@@ -7804,13 +7869,13 @@ function chemistryDiagram(c, kind) {
         '<div class="qZh">' + bi('Set both counts, then check them together.', '先設好兩個數目，再一次過檢查。') + '</div>' +
         '<div class="pairsAsk">' +
         '<label><span>' + bi('LONE PAIRS on ' + sym, sym + ' 的孤對電子') +
-        '<div class="numberStepper"><button type="button" data-rstep="reviewLone:-1" aria-label="Decrease lone pairs">−</button>' +
+        '<div class="numberStepper"><button type="button" data-rstep="reviewLone:-1" aria-label="' + bi('Decrease lone pairs', '減少孤對') + '">−</button>' +
         '<input type="number" id="reviewLone" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0">' +
-        '<button type="button" data-rstep="reviewLone:1" aria-label="Increase lone pairs">+</button></div></label>' +
+        '<button type="button" data-rstep="reviewLone:1" aria-label="' + bi('Increase lone pairs', '增加孤對') + '">+</button></div></label>' +
         '<label><span>' + bi('BOND PAIRS around ' + sym, sym + ' 周圍的鍵對') +
-        '<div class="numberStepper"><button type="button" data-rstep="reviewBond:-1" aria-label="Decrease bond pairs">−</button>' +
+        '<div class="numberStepper"><button type="button" data-rstep="reviewBond:-1" aria-label="' + bi('Decrease bond pairs', '減少鍵對') + '">−</button>' +
         '<input type="number" id="reviewBond" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0">' +
-        '<button type="button" data-rstep="reviewBond:1" aria-label="Increase bond pairs">+</button></div></label></div>' +
+        '<button type="button" data-rstep="reviewBond:1" aria-label="' + bi('Increase bond pairs', '增加鍵對') + '">+</button></div></label></div>' +
         '<button class="primary reviewCheckBtn" id="reviewCheckBtn">' + bi('Check electron count', '檢查電子數目') + '</button>';
       $('reviewBody').querySelectorAll('[data-rstep]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -7899,7 +7964,7 @@ function chemistryDiagram(c, kind) {
       const Z = ZONES[k];
       const list = NODES.filter(n => n.zone === k && n.type !== 'crystal');
       if (!list.length) return;
-      html += '<div class="guildZone">' + Z.en + '</div>';
+      html += '<div class="guildZone">' + bi(Z.en, Z.zh) + '</div>';
       list.forEach(n => {
         const isDone = done.has(n.id);
         const lock = isLockedNode(n);
@@ -7908,8 +7973,8 @@ function chemistryDiagram(c, kind) {
         html += '<div class="' + cls + '" data-id="' + n.id + '">' +
           '<div class="grIcon">' + (isDone ? '✓' : lock.locked ? '!' : '›') + '</div>' +
           '<div class="grBody"><div class="grName">' + nodeTitle(n) + '</div>' +
-          '<div class="grSub">' + (n.label ? n.label.en : '') +
-          (isDone ? ' · Done' : lock.locked ? ' · Complete ' + lock.need + ' questions to unlock' : '') + '</div></div>' +
+          '<div class="grSub">' + (n.label ? textOf(n.label) : '') +
+          (isDone ? bi(' · Done', ' · 已完成') : lock.locked ? bi(' · Complete ' + lock.need + ' questions to unlock', ' · 再答 ' + lock.need + ' 題解鎖') : '') + '</div></div>' +
           '<div class="grDist">' + d + ' m</div></div>';
       });
     });
@@ -7917,12 +7982,12 @@ function chemistryDiagram(c, kind) {
     $('guildBody').querySelectorAll('.guildRow').forEach(el => {
       el.addEventListener('click', () => {
         const id = el.dataset.id;
-        if (done.has(id)) { toast('This quest is already complete'); return; }
+        if (done.has(id)) { toast(bi('This quest is already complete', '這個任務已完成')); return; }
         trackedId = id;
         lastListSig = '';
         renderQuestPanel();
         closeGuild();
-        toast('✓ Quest accepted: ' + nodeTitle(NODES.find(x => x.id === id)));
+        toast(bi('✓ Quest accepted: ', '✓ 已接任務：') + nodeTitle(NODES.find(x => x.id === id)));
       });
     });
   }
@@ -8274,7 +8339,7 @@ function chemistryDiagram(c, kind) {
 
     lastFrame = performance.now();
     window.__world = WORLD;
-    window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
+    window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, openGuild, openCharModal, openGlossary, openWpList, openBeacon, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
       syncParty, applyProgress, snapshotProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,

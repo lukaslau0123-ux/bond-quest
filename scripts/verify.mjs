@@ -2193,6 +2193,62 @@ test('教學 banner 中英對照齊全，唔可以只改其中一邊', () => {
   must(g.indexOf('Skip tutorial') >= 0, '英文版被中文蓋走');
   must(/isZh\(\)/.test(g), 'banner 冇按語言揀字');
 });
+﻿/* ===== 第七節：中文介面守門（每條都綁住一個真的英文殘留，改回去就 FAIL） ===== */
+const AUDIT = path.join(ROOT, 'scripts', 'zh-audit.js');
+const PANEL_IDS = ['helpModal', 'shopModal', 'bigMapModal', 'charModal', 'gachaModal', 'dailyModal',
+  'reviewModal', 'indexModal', 'recordModal', 'misModal', 'guildModal', 'wpModal', 'beaconModal',
+  'dotcrossModal', 'dialogModal', 'vocabModal', 'summaryModal', 'lessonWrapModal', 'glossaryDrawer'];
+
+test('中文面板守門覆蓋全部 19 個面板', () => {
+  must(existsSync(AUDIT), '找不到 scripts/zh-audit.js，面板探針冇了');
+  const a = readFileSync(AUDIT, 'utf8');
+  const miss = PANEL_IDS.filter((id) => a.indexOf("'" + id + "'") < 0);
+  must(miss.length === 0, '探針冇打開：' + miss.join(', '));
+});
+
+test('探針唔可以靠 body.textContent 掃描', () => {
+  const a = readFileSync(AUDIT, 'utf8');
+  /* 只看執行程式碼：註解裡提過 body.textContent 是解釋為何唔用，唔算違規。 */
+  const code = a.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  must(code.indexOf('body.textContent') < 0, '探針用 body.textContent，會被內嵌 <script> 原始碼誤報');
+  must(/getClientRects\(\)/.test(a), '探針冇過濾可見性，會掃到隱藏文字');
+});
+
+test('產物含已中文化的面板文案', () => {
+  const need = ['孤對 = 2', '由兩粒原子共用', '電子對支架', '冒險者公會 · 任務板',
+    '再答 ', '減少孤對', '相反電荷在巨型晶格中互相吸引', '已完成'];
+  const miss = need.filter((s) => html.indexOf(s) < 0);
+  must(miss.length === 0, '產物缺少：' + miss.join(' / '));
+});
+
+test('唔可以留英文面板字串（回歸黑名單）', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const bad = [
+    ["? n.label.en : ''", '公會列表寫死節點英文名'],
+    ["lock.locked ? ' · Complete '", '公會未解鎖句寫死英文'],
+    ['<small>not shared</small>', '孤對說明寫死英文'],
+    ['<small>shared between atoms</small>', '鍵對說明寫死英文'],
+    ['aria-label="Decrease lone pairs"', '孤對 aria-label 寫死英文'],
+    ['aria-label="Increase bond pairs"', '鍵對 aria-label 寫死英文'],
+    ['>e⁻ transfer<', '點叉圖離子標籤寫死英文'],
+    ['>one shared pair · one electron from each atom<', '點叉圖共價標籤寫死英文']
+  ];
+  const hit = bad.filter(([needle]) => g.indexOf(needle) >= 0).map(([, why]) => why);
+  must(hit.length === 0, '仍然寫死英文：' + hit.join('、'));
+});
+
+test('中文介面 runtime 探針（19 個面板逐個開）', () => {
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  const probe = path.join(ROOT, 'scripts', 'probe-zh-parity.mjs');
+  must(existsSync(probe), '找不到 scripts/probe-zh-parity.mjs');
+  if (!chrome) return;   // 無 Chrome 的環境（例如 CI）跳過，以免阻塞部署
+  const r = spawnSync(process.execPath, [probe, '360', '640'], { encoding: 'utf8', timeout: 240000 });
+  const out = String(r.stdout || '');
+  const bad = out.split('\n').filter((l) => l.indexOf('仍有英文') >= 0 || l.indexOf('中英夾雜') >= 0 || l.indexOf('打唔開') >= 0);
+  must(r.status === 0, '探針 FAIL：' + (bad.slice(0, 3).join(' ') || out.slice(-200)));
+});
+
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }
