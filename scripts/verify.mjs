@@ -270,7 +270,7 @@ test('教學期間手機 banner 唔會壓住血量計同按鈕', () => {
   const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
   const js = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
   must(
-    /body\.tut-active #hpMeter,body\.tut-active #skillMeter,body\.tut-active #ultMeter\{display:none\}/.test(css),
+    /body\.tut-active #hpMeter,body\.tut-active #skillMeter,body\.tut-active #ultMeter(?:,body\.tut-active #dodgeMeter)?\{display:none\}/.test(css),
     '教學期間仍然顯示血量／技能／怒氣計，會壓住手機 banner',
   );
   const lift = css.match(/body\.tut-active #bigHint\.bh\{bottom:([0-9.]+)px/);
@@ -866,7 +866,16 @@ test('四個區域各有課程身份、強調色同到場音色', () => {
   must(/--zone-accent/.test(css) && /var\(--zone-accent/.test(css), 'CSS 冇用區域強調色');
   /* A card that needs dismissing is another thing between the player and the
      world; this one has to retire on its own. */
-  must(/zoneCardTimer = setTimeout\(function \(\) \{[\s\S]{0,160}?\}, 6200\);/.test(gj), '區域卡唔會自己收走');
+  /* The zone card is the "you have arrived" banner. It used to hold the screen
+     for 6.2 s, which is long enough to read every line twice and start waiting
+     for it to leave; 3 s is the measured read-through time for the kicker, the
+     name and the two-line hint. The assertion is a ceiling (<= 3500 ms) rather
+     than an equality so a later polish pass can shorten it again. */
+  const zc = gj.match(/zoneCardTimer = setTimeout\(function \(\) \{[\s\S]{0,200}?\}, (\d+)\);/);
+  must(zc !== null, '區域卡唔會自己收走');
+  must(Number(zc[1]) <= 3500, '區域卡顯示 ' + zc[1] + 'ms，太耐，玩家會呆等（要 <= 3500ms）');
+  must(/zone-yield/.test(gj.slice(gj.indexOf('function showZoneCard'), gj.indexOf('function showZoneCard') + 4200)),
+    '區域卡收走時冇清 body 嘅 zone-yield')
 });
 
 test('圖鑑只由答對解鎖，唔會因為行過就亮，亦唔會造假進度', () => {
@@ -2206,8 +2215,8 @@ test('訪客段落唔可以叫玩家「Press IN」', () => {
   const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
   must(tpl.indexOf('Press <b>IN</b>') < 0, 'template 仍然寫 Press IN');
   must(g.indexOf('Press <b>IN</b>') < 0, 'game.js 仍然寫 Press IN');
-  must(tpl.indexOf('choose <b>Sign in</b>') >= 0, '英文版冇改成 Open ⋯ and choose Sign in');
-  must(/揀 <b>Sign in<\/b>/.test(g) || g.indexOf('揀 <b>Sign in</b>') >= 0, '中文版訪客段落冇 Sign in 指示');
+  must(/choose <b>Sign in<\/b>/i.test(tpl), '英文版冇改成 Choose Sign in（右上角 ◎）');
+  must(/<b>Sign in<\/b>/.test(g) && /top-right corner|right-hand corner|右上角/.test(g), '訪客段落冇講明 Sign in 喺右上角');
 });
 
 test('教學 banner 中英對照齊全，唔可以只改其中一邊', () => {
@@ -2448,6 +2457,115 @@ test('所有 modal 有 Esc 關閉同 Tab 焦點陷阱', () => {
   const esc = g.slice(g.indexOf("if (k === 'escape')"), g.indexOf("if (k === 'escape')") + 2200);
   ['closeHelp', 'closeDaily', 'closeGacha', 'closeShop', 'closeGuild', 'closeBigMap', 'closeBeacon', 'closeWpList']
     .forEach((fn) => must(esc.includes(fn), 'Esc 鏈缺 ' + fn));
+});
+
+/* ===== Account entry, dialogue script, dodge and zone-card timing =====
+   Four requests that all failed for the same reason: a feature that existed in
+   one hidden place, or existed without ever saying what it does. Each test below
+   is bound to the exact defect, so putting the old behaviour back fails it. */
+
+test('開始畫面一眼睇到兩條路：登入／訪客，而且訪客講明進度存喺邊', () => {
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const foot = tpl.slice(tpl.indexOf('id="startFoot"') >= 0 ? tpl.indexOf('id="startFoot"') : tpl.indexOf('class="startFoot"'));
+  must(/id="startSignInBtn"/.test(foot), '開始畫面冇「Sign in / create account」按鈕');
+  must(/id="startGuestBtn"/.test(foot), '開始畫面冇「Play as guest」按鈕');
+  must(/Sign in \/ create account/.test(foot), '登入按鈕冇寫清楚係登入／開帳號');
+  must(/Play as guest/.test(foot), '訪客按鈕冇寫「Play as guest」');
+  must(/this browser only/.test(foot), '訪客段落冇講明進度只存呢個瀏覽器');
+  must(!/id="startContinue"[^>]*hidden/.test(foot) || /updateStartScreen/.test(readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8')),
+    '有進度時冇「Continue」入口');
+  // Both doors sit in one grid, so neither is hidden behind the other.
+  must(/\.startAuth\{display:grid;grid-template-columns:1fr 1fr/.test(css), '兩條路唔係並排，細螢幕會睇唔到其中一條');
+  must(/@media \(max-width:560px\)\{\.startAuth\{grid-template-columns:1fr\}/.test(css), '窄螢幕冇改成單欄');
+});
+
+test('右上角有常駐帳號入口，唔可以收埋喺 ⋯ 選單', () => {
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/id="acctBtn"/.test(tpl), '冇常駐帳號掣');
+  const more = tpl.indexOf('id="moreMenu"');
+  const acct = tpl.indexOf('id="acctBtn"');
+  must(acct > 0 && acct < more, '帳號掣喺 ⋯ 選單入面，玩家搵唔到');
+  must(/\$\('acctBtn'\)\.addEventListener\('click'/.test(g), '帳號掣冇綁 click');
+  must(/function renderAcctBtn|renderAcctBtn =/.test(g), '帳號掣冇依登入狀態更新');
+  must(/document\.addEventListener\('bq:auth'/.test(g), '登入狀態改變時帳號掣唔會更新');
+  const fn = g.slice(g.indexOf('function renderAcctBtn'), g.indexOf('function renderAcctBtn') + 1400);
+  must(/signedIn/.test(fn), '登入後帳號掣冇視覺分別');
+  must(/CLOUD\.open\(\)/.test(g), '帳號入口冇開帳號視窗');
+});
+
+test('每個劇情節點有角色名、對白、目標同下一步，而且真係畫上畫面', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const s = readFileSync(path.join(ROOT, '_src', 'story.js'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  must(/id="npcScript"/.test(tpl), '對話框冇劇本容器');
+  must(/renderNpcScript\(node, c, story\)/.test(g), 'openDialog 冇叫 renderNpcScript');
+  ['client', 'role', 'intro', 'objective', 'handoff'].forEach((k) => {
+    const n = (s.match(new RegExp('\\b' + k + ':', 'g')) || []).length;
+    must(n >= 9, 'story.js 只有 ' + n + ' 個節點有 ' + k + '，九個主線都要有');
+  });
+  const fn = g.slice(g.indexOf('function renderNpcScript'), g.indexOf('function renderNpcScript') + 2000);
+  ['story.client', 'story.role', 'story.intro', 'story.objective', 'story.handoff'].forEach((k) => {
+    must(fn.includes(k), '劇本冇顯示 ' + k);
+  });
+  must(/npcSay/.test(fn) && /npcGoal/.test(fn) && /npcNext/.test(fn), '劇本冇分隔對白／目標／下一步');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  must(/\.npcScript\{/.test(css) && /\.npcSay\{/.test(css), '劇本冇樣式，會疊成一坨字');
+});
+
+test('可以由頭重玩劇情同新手教程', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  must(/id="helpStoryBtn"/.test(tpl), '指引冇「由頭重玩劇情」入口');
+  must(/id="startNewBtn"/.test(tpl), '開始畫面冇「由頭開始」入口');
+  must(/function replayStoryFromStart/.test(g), '冇 replayStoryFromStart');
+  must(/hsBtn\.addEventListener\('click'/.test(g), 'helpStoryBtn 冇綁 click');
+  must(/\$\('startNewBtn'\)\.addEventListener\('click'/.test(g), 'startNewBtn 冇綁 click');
+  const fn = g.slice(g.indexOf('function replayStoryFromStart'), g.indexOf('function replayStoryFromStart') + 1600);
+  must(/removeItem\(TUT_KEY\)/.test(fn), '重玩時冇清教學旗標，老玩家會直接跳過教程');
+  must(/tutStart\(true\)/.test(fn), '重玩時冇強制開教學');
+  must(!/done\.clear\(\)/.test(fn), '重玩劇情唔應該清掉化學進度');
+});
+
+test('閃避：Shift 觸發、短暫無敵、真正有冷卻、有畫面提示', () => {
+  const w = readFileSync(path.join(ROOT, '_src', 'world.js'), 'utf8');
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  must(/const DASH_CD = ([0-9.]+);/.test(w), '冇 DASH_CD 常數');
+  const cd = Number(w.match(/const DASH_CD = ([0-9.]+);/)[1]);
+  must(cd >= 1 && cd <= 3, '閃避冷卻 ' + cd + 's 唔合理（要 1–3 秒）');
+  must(/if \(!combatEnabled \|\| dashT > 0 \|\| dashCd > 0\) return false;/.test(w), 'dashPlayer 冇冷卻守衛，可以連按');
+  must(/dashCd = DASH_CD;/.test(w), '閃避成功時冇設冷卻');
+  must(/function dashState\(/.test(w), '冇 dashState，測試同 HUD 都讀唔到狀態');
+  const st = w.slice(w.indexOf('function dashState'), w.indexOf('function dashState') + 400);
+  must(/ready:/.test(st) && /iframes:/.test(st), 'dashState 冇報 ready／iframes');
+  must(/dashPlayer, dashState,/.test(w), 'dashState 冇匯出');
+  // The key path, not just the function.
+  must(/if \(k === 'shift'\)/.test(g), 'Shift 冇綁閃避');
+  must(/WORLD\.dashPlayer\(\)/.test(g), 'Shift 冇叫 dashPlayer');
+  // Damage is refused while invulnerable, and no single hit may take half the bar.
+  const dp = g.slice(g.indexOf('function damagePlayer'), g.indexOf('function damagePlayer') + 1800);
+  must(/iframes/.test(dp) && /return 0;/.test(dp), 'damagePlayer 冇檢查無敵');
+  must(/const MAX_HIT_FRACTION = ([0-9.]+);/.test(g), '冇單次傷害上限');
+  const frac = Number(g.match(/const MAX_HIT_FRACTION = ([0-9.]+);/)[1]);
+  must(frac > 0 && frac <= 0.25, '單次傷害上限 ' + frac + ' 仍然太高（要 <= 0.25）');
+  must(/Math\.min\(cap,/.test(dp), 'damagePlayer 冇用上限封頂');
+  // And the player has to be able to SEE all this.
+  must(/id="dodgeMeter"/.test(readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8')), 'HUD 冇閃避冷卻計');
+  must(/#dodgeMeter\{/.test(css) && /#dodgeFill\{/.test(css), '閃避計冇樣式');
+  must(/function syncDodgeMeter/.test(g) && /syncDodgeMeter\(\);/.test(g), '閃避計冇每幀更新');
+  must(/DODGE READY/.test(g), '閃避計冇「可以用」提示字');
+  must(/Shift/.test(g) && /dodge/i.test(g), '指引冇講點閃避');
+});
+
+test('區域卡 3 秒就走，唔會令玩家呆等', () => {
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const fn = g.slice(g.indexOf('function showZoneCard'), g.indexOf('function showZoneCard') + 4200);
+  const m = fn.match(/zoneCardTimer = setTimeout\(function \(\) \{[\s\S]{0,200}?\}, (\d+)\);/);
+  must(m !== null, '區域卡冇自動收走');
+  must(Number(m[1]) <= 3500, '區域卡顯示 ' + m[1] + 'ms 太耐（要 <= 3500ms）');
+  must(/classList\.remove\('zone-yield'\)/.test(fn), '收走時冇清 zone-yield，HUD 會卡住');
 });
 
 test('66 個化合物逐個作答探針', () => {

@@ -1412,6 +1412,32 @@
       syncHpMeter();
     }
     syncBurstMeter();
+    syncDodgeMeter();
+  }
+
+  /* The dodge readout. Drawn every frame from the world's own state, because a
+     bar that only repaints when something happens is exactly how a cooldown
+     goes unnoticed. */
+  function syncDodgeMeter() {
+    const f = $('dodgeFill'), lbl = $('dodgeLabel'), m = $('dodgeMeter');
+    let st = null;
+    try { st = WORLD.dashState ? WORLD.dashState() : null; } catch (e) { st = null; }
+    if (!st) return;
+    const ready = !!st.ready;
+    const shown = ready ? 1 : (1 - Math.max(0, Math.min(1, st.left / Math.max(0.01, st.max))));
+    if (f) f.style.width = (shown * 100).toFixed(0) + '%';
+    if (m) {
+      m.classList.toggle('ready', ready);
+      m.classList.toggle('cooling', !ready);
+      m.title = ready
+        ? 'Shift dodges a short distance and makes you briefly untouchable. Use it on the red shapes on the ground.'
+        : 'Dodge recharging — ' + st.left.toFixed(1) + ' s.';
+    }
+    if (lbl) {
+      lbl.textContent = ready
+        ? 'SHIFT · DODGE READY'
+        : 'SHIFT · DODGE ' + st.left.toFixed(1) + 's';
+    }
   }
 
   /* ---------------- helpers ---------------- */
@@ -1879,6 +1905,9 @@
   const REGEN_DELAY = 6.5;       /* quiet seconds before the bar climbs */
   const REGEN_RATE = 2.4;        /* hp per second once it does */
   const WARD_SOAK = 0.5;         /* damage multiplier while warded */
+  /* No single hit may remove more than this share of a full bar, so even the
+     heaviest tier-3 attack leaves the player standing with time to react. */
+  const MAX_HIT_FRACTION = 0.18;
   let quietT = 0;                /* seconds since the last damage taken */
 
   function syncHpMeter(flash) {
@@ -1906,11 +1935,25 @@
        on, which silently ate every hit after the first. */
     const nowT = performance.now() / 1000;
     if (COMBAT.hurtUntil && nowT < COMBAT.hurtUntil) return 0;
+    /* The dodge is only worth learning if it is the difference between taking
+       a hit and not taking one. The world already refuses to report the hit
+       while the i-frames run, so nothing extra is needed here - but the state
+       is honoured on this side too, because the boss path calls damagePlayer
+       directly. */
+    let dodging = 0;
+    try { dodging = Number(WORLD.dashState && WORLD.dashState().iframes) || 0; } catch (e) { dodging = 0; }
+    if (dodging > 0) return 0;
     /* wardTime is a getter on the world export, not a method. */
     let wardLeft = 0;
     try { wardLeft = Number(WORLD.wardTime) || 0; } catch (e) { wardLeft = 0; }
     const warded = wardLeft > 0;
-    const dmg = Math.max(1, Math.round(raw * (warded ? WARD_SOAK : 1)));
+    /* One hit may never take half the bar. Tier-3 sentinels hit for 34 and the
+       contact slam multiplies by 1.3, which came to 44 of 100 on a full bar -
+       a single mistake removing half the health reads as unfair rather than
+       difficult, and the player has no way to learn from it. The cap keeps
+       every hit a warning and leaves the challenge in the number of hits. */
+    const cap = Math.max(1, Math.round(COMBAT.maxHp * MAX_HIT_FRACTION));
+    const dmg = Math.max(1, Math.min(cap, Math.round(raw * (warded ? WARD_SOAK : 1))));
     COMBAT.hurtUntil = nowT + HURT_IFRAME;
     quietT = 0;
     COMBAT.hp = Math.max(0, COMBAT.hp - dmg);
@@ -2106,7 +2149,7 @@
       p3: 'Use <b>Daily</b> for a 3-question set with double rewards. Earn a companion draw charge after every 2 completed challenges, then open it from the HUD <b>✦</b> button or the party menu.',
       p4: 'In the world, use WASD to move, the mouse to look and E to interact. On touchscreens, use the left stick, drag to look and tap Interact.',
       combat: 'Enable combat while exploring',
-      p5: 'With combat enabled, left-click or press J for a 4-hit combo (the last hit is a finisher), hold <b>F</b> and release for a charged slam, and press <b>K</b> for your element skill. <b>B</b> opens the gear shop, and <b>1</b>–<b>8</b> switches character instantly.',
+      p5: 'With combat enabled, left-click or press J for a 4-hit combo (the last hit is a finisher), hold <b>F</b> and release for a charged slam, and press <b>K</b> for your element skill. Press <b>Shift</b> to dodge: a short sidestep with a moment of invulnerability, which is the answer to every red shape on the ground and every straight charge. It has a 1.5-second cooldown, shown by the dodge bar in the bottom-right corner. <b>B</b> opens the gear shop, and <b>1</b>–<b>8</b> switches character instantly.',
       p6: 'Your party: only the character you have switched to is on the field — nobody else is drawn in the world until you take control of them. Press <b>1</b>–<b>8</b> to take control of a character (or <b>C</b> to cycle), and the character you control changes instantly. <b>Q</b> swaps weapons, and the <b>☻</b> button opens the party list.',
       tut: 'Replay the tutorial', review: 'Practise my misses', index: 'Compound index',
       record: 'Trial record', mis: 'Misconception clinic', coach: 'Replay text guide', close: 'Got it, let\'s play'
@@ -2140,7 +2183,7 @@
       intro: '一步步引導 · 約 8 分鐘 · <b>66 個化合物</b>、3 種鍵型 · 9 個主線站點',
       loop: [['1', '讀出化學式', 'NaCl'], ['2', '講出係咩元素', '金屬 + 非金屬'],
         ['3', '追蹤電子去向', 'Na 給出 · Cl 接收'], ['4', '講出鍵型', '離子鍵']],
-      loopNote: '一個化合物 = 四條短問題，約兩分鐘。做三個就掌握整個概念。',
+      loopNote: '一個化合物 = 四條短問題，約兩分鐘。',
       meta: ['🎓 為中四化學而設', '🖱️ 毋須讀字都開得', '⏱️ 一次坐定就做完'],
       start: '開始 — 邊玩邊學', explore: '自由探索（跳過教學）',
       guest: '訪客模式 — 你的進度只儲存在<b>這個瀏覽器</b>。換機就不會跟住你。按右上角 <b>⋯</b>，揀 <b>Sign in</b> 就可以保存。',
@@ -2161,10 +2204,10 @@
       intro: 'Guided step by step · about 8 minutes · <b>66 compounds</b>, 3 bond types · 9 main stops',
       loop: [['1', 'Read the formula', 'NaCl'], ['2', 'Name the elements', 'metal + non-metal'],
         ['3', 'Follow the electrons', 'Na gives · Cl takes'], ['4', 'Name the bond', 'ionic']],
-      loopNote: 'One compound = four short questions, about two minutes. Three compounds in and you have the whole idea.',
+      loopNote: 'One compound = four short questions, about two minutes.',
       meta: ['🎓 Built for F4 chemistry', '🖱️ No reading required to start', '⏱️ Finish in one sitting'],
       start: 'Start — learn by playing', explore: 'Free roam (skip tutorial)',
-      guest: 'Guest mode — your progress is saved in <b>this browser only</b>. Switch to another computer and it will not follow you. Open <b>⋯</b> (top right) and choose <b>Sign in</b> to keep it.',
+      guest: 'Guest mode — your progress is saved in <b>this browser only</b>, not on another computer. Choose <b>Sign in</b> in the top-right corner to keep it.',
       missions: 'MISSIONS', hide: 'Hide', show: 'Show',
       questList: 'Quest list', map: 'Map', warp: 'Warp', questsTab: 'Quests',
       chemLab: 'Chem Lab', labTitle: 'Open the next chemistry challenge',
@@ -2617,6 +2660,71 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     else openDotCross(node);
   }
 
+  /* ---------------- account entry points ----------------
+     The account control used to exist only inside the "..." menu, behind the
+     world HUD, which meant a player who walked past the start screen could not
+     get back to it and a player with no account never saw the choice at all.
+     Two surfaces now: a named pair of buttons on the start screen, and a
+     permanent chip in the top bar that always shows who you are. */
+  function acctLabel(user) {
+    if (!user) return 'Sign in';
+    const name = String(user.name || user.email || '').trim();
+    if (!name) return 'Signed in';
+    const first = name.split(/\s+/)[0];
+    return first.length > 14 ? first.slice(0, 13) + '…' : first;
+  }
+  function renderAcctBtn() {
+    const btn = $('acctBtn');
+    if (!btn) return;
+    let user = null;
+    try { user = (window.CLOUD && CLOUD.user) ? CLOUD.user() : null; } catch (e) { user = null; }
+    const nameEl = $('acctName'), glyphEl = $('acctGlyph');
+    const label = acctLabel(user);
+    if (nameEl) nameEl.textContent = label;
+    if (glyphEl) glyphEl.textContent = user ? '✓' : '◎';
+    btn.classList.toggle('signedIn', !!user);
+    btn.title = user
+      ? 'Signed in as ' + (user.name || user.email || 'this account') + ' — click to switch account or sign out'
+      : 'Account — sign in, create an account, or switch account';
+    btn.setAttribute('aria-label', btn.title);
+  }
+  /* A returning player needs a third door: "continue", not "start again". The
+     two entry buttons stay visible either way, so the account choice is never
+     hidden behind the question of whether you have progress. */
+  function updateStartScreen() {
+    const has = done.size > 0 || correctCount > 0 || tutSeen();
+    const cont = $('startContinue'), fresh = $('startNewBtn');
+    if (cont) cont.hidden = !has;
+    if (fresh) fresh.hidden = !has;
+    const btn = $('startSignInBtn');
+    if (btn && $('startSignInSub')) {
+      $('startSignInSub').textContent = has
+        ? 'Sign in to load the progress saved to your account'
+        : 'Save to the cloud — play on any computer';
+    }
+  }
+  /* Replaying the story is not the same as wiping the account: chemistry
+     progress, gold and companions stay exactly where they are. What restarts is
+     the lesson and the opening chapter, because "I have already finished it"
+     must not be a locked door for anyone who wants to see it again. */
+  function replayStoryFromStart() {
+    tutFlagFromSave = false;
+    tutStep = 0;
+    tutCelebrate = 0;
+    tutHide();
+    try { localStorage.removeItem(TUT_KEY); } catch (e) { }
+    if (!started) {
+      startSession(false, true);
+      return;
+    }
+    setState(STATE.WORLD);
+    const first = NODES.find(n => n.main && !done.has(n.id)) || NODES.find(n => n.main);
+    if (first) WORLD.teleportTo(first.x, first.z);
+    toast(bi('Story restarted. The tutorial is back on — press <b>W</b> and follow the green beam.',
+      '由頭重玩：新手教學已經重開。按 <b>W</b> 行，跟住綠色光柱。'), 4200);
+    setTimeout(function () { if (state === STATE.WORLD) tutStart(true); }, 120);
+  }
+
   function labCompletionActions(container, close) {
     const actions = document.createElement('div');
     actions.className = 'labChoices';
@@ -2891,9 +2999,53 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       ? (isZh() && story.zh && story.zh.intro ? story.zh.intro : story.intro)
       : bi('Goal: explain why ' + c.f + ' has this bond type — not just guess its name.',
            '目標：解釋 ' + c.f + ' 點解屬於呢種鍵，而唔只係估名。');
+    /* The script box below repeats the same paragraph with the speaker
+       attached, so the plain line above would print every opening twice. */
+    $('npcLine').style.display = story ? 'none' : '';
+    renderNpcScript(node, c, story);
     setState(STATE.DIALOG);
     openModal('dialogModal');
     renderDialogStep();
+  }
+
+  /* The conversation itself. Before this the panel showed one italic paragraph
+     and no instruction, so a player finishing the read still did not know that
+     the next move was to answer the questions underneath. Every stop now names
+     the speaker, says the line in their voice, states the job, and names the
+     place to walk to afterwards. */
+  function renderNpcScript(node, c, story) {
+    const box = $('npcScript');
+    if (!box) return;
+    box.innerHTML = '';
+    const who = story ? story.client : textOf(node.label);
+    const role = story ? story.role : '';
+    const say = story ? story.intro : bi('This is ' + c.f + '. Work out how its atoms are held together.',
+      '這是 ' + c.f + '。判斷它的原子是靠什麼連住。');
+    const goal = story ? story.objective
+      : bi('Answer the questions below to explain the bonding in ' + c.f + '.',
+        '回答下面的問題，解釋 ' + c.f + ' 的鍵結。');
+    const next = story ? story.handoff
+      : bi('Pick an answer below; every step earns XP.',
+        '在下面揀答案，每一步都有 XP。');
+    const sayEl = document.createElement('div');
+    sayEl.className = 'npcSay';
+    const nameEl = document.createElement('b');
+    nameEl.textContent = who + (role ? ' — ' + role : '') + ': ';
+    sayEl.appendChild(nameEl);
+    sayEl.appendChild(document.createTextNode(say));
+    box.appendChild(sayEl);
+    [['GOAL', goal, 'npcGoal'], ['NEXT', String(next).replace(/^Where next:\s*/i, ''), 'npcNext']].forEach(function (row) {
+      const wrap = document.createElement('div');
+      wrap.className = row[2];
+      const tag = document.createElement('span');
+      tag.className = 'npcTag';
+      tag.textContent = isZh() ? (row[2] === 'npcGoal' ? '目標' : '下一步') : row[0];
+      const txt = document.createElement('span');
+      txt.textContent = row[1];
+      wrap.appendChild(tag);
+      wrap.appendChild(txt);
+      box.appendChild(wrap);
+    });
   }
 
   /* The question sequence. The F4E brief asks for three questions and then, for a
@@ -4082,16 +4234,19 @@ function chemistryDiagram(c, kind) {
        card's height changes after the first read. */
     requestAnimationFrame(zoneFit);
     setTimeout(zoneFit, 420);
-    /* Long enough to read two lines, short enough that a player crossing a
-       border mid-fight is not left looking at a card. The HUD makes room for it
-       through a measured class on <body>, so nothing has to be cleaned up if the
-       card is closed from somewhere else - but the class is cleared here anyway
-       so the panel comes back the instant the card leaves. */
+    /* Four seconds was still too long in playtesting: the card is an
+       orientation cue, not content, and it sits over the middle of the screen
+       while the player is already walking. 3000 ms covers the kicker, the name
+       and the two-line hint for a normal reader and then gets out of the way.
+       The HUD makes room for it through a measured class on <body>, so nothing
+       has to be cleaned up if the card is closed from somewhere else - but the
+       class is cleared here anyway so the panel comes back the instant the card
+       leaves. */
     clearTimeout(zoneCardTimer);
     zoneCardTimer = setTimeout(function () {
       el.classList.remove('show');
       document.body.classList.remove('zone-yield');
-    }, 6200);
+    }, 3000);
   }
 
   /* A tester finished one compound and got a wall: story, a four-paragraph
@@ -8191,7 +8346,17 @@ function chemistryDiagram(c, kind) {
     if (paused || state !== STATE.WORLD) return;
     if (k === 'j') { playerAttack(false); return; }
     if (k === 'f') { COMBAT.heavyAt = performance.now(); return; }
-    if (k === 'shift') { WORLD.dashPlayer(); return; }
+    if (k === 'shift') {
+      /* A refused press has to say why, or the dodge feels broken the first
+         time the player mashes it. */
+      if (!WORLD.dashPlayer()) {
+        let st = null;
+        try { st = WORLD.dashState ? WORLD.dashState() : null; } catch (e) { st = null; }
+        if (st && st.left > 0) floatScreenText(bi('Dodge in ' + st.left.toFixed(1) + 's', '閃避冷卻 ' + st.left.toFixed(1) + ' 秒'),
+          innerWidth * 0.5, innerHeight * 0.62, 'hurt');
+      }
+      return;
+    }
     if (k === 'k') { playerAttack('burst'); return; }
     if (k === 'r') { playerAttack('ult'); return; }
     if (k === 'c') { cycleCharacter(); return; }
@@ -8366,6 +8531,18 @@ function chemistryDiagram(c, kind) {
     renderChromeText();
     $('startBtn').addEventListener('click', () => startSession(false, true));
     $('exploreBtn').addEventListener('click', () => startSession(false, false));
+    /* The two doors named in full on the start screen. Sign-in opens the same
+       account window the top-bar chip opens; guest goes straight into the
+       guided lesson and says, in the note above, where the progress lives. */
+    $('startSignInBtn').addEventListener('click', () => CLOUD.open());
+    $('startGuestBtn').addEventListener('click', () => startSession(false, true));
+    $('startNewBtn').addEventListener('click', () => { replayStoryFromStart(); });
+    $('acctBtn').addEventListener('click', () => CLOUD.open());
+    const hsBtn = $('helpStoryBtn');
+    if (hsBtn) hsBtn.addEventListener('click', () => { closeHelp(); replayStoryFromStart(); });
+    updateStartScreen();
+    renderAcctBtn();
+    document.addEventListener('bq:auth', () => { renderAcctBtn(); updateStartScreen(); });
     /* The banner's own exit. Bound here (not in tutShow) so it exists once and
        survives every re-render of the banner's text. */
     (function () {
@@ -8378,7 +8555,9 @@ function chemistryDiagram(c, kind) {
 
     lastFrame = performance.now();
     window.__world = WORLD;
-    window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, openGuild, openCharModal, openGlossary, openWpList, openBeacon, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), combat: () => COMBAT, updateBossHUD,
+    window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, openGuild, openCharModal, openGlossary, openWpList, openBeacon,
+    zoneCard: showZoneCard, renderNpcScript, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), dashState: () => WORLD.dashState(), maxHitFraction: () => MAX_HIT_FRACTION, combat: () => COMBAT, updateBossHUD,
+      acct: { render: renderAcctBtn, label: acctLabel, start: updateStartScreen, replayStory: replayStoryFromStart },
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
       syncParty, applyProgress, snapshotProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,

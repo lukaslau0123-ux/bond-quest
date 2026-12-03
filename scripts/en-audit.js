@@ -89,7 +89,10 @@
   scanCJK('start screen', document.body);
   out.checks.startCJK = cjkHits.length;
 
-  const sb = document.getElementById('startBtn');
+  /* The start screen has a named pair of doors now. "Start" only exists for a
+     returning player and is hidden otherwise, so the probe walks in the way a
+     brand-new player does: as a guest. */
+  const sb = document.getElementById('startGuestBtn') || document.getElementById('startSignInBtn') || document.getElementById('startBtn');
   if (sb && sb.getClientRects().length) { sb.click(); await sleep(2600); }
   scanCJK('world HUD', document.body);
 
@@ -167,7 +170,13 @@
   const punct = [];
   if (/[A-Za-z0-9,)'"] - [A-Za-z0-9('"]/.test(allText)) punct.push('" - " used as a dash');
   if (/ {2,}/.test(allText)) punct.push('double space');
-  if (/\s+[,.]/.test(allText)) punct.push('space before punctuation');
+  /* `(?!\d)` is deliberate: decimals and thousands separators put a digit,
+     not a letter, on the other side of the stop. Every real hit carries the
+     surrounding words so a failure names the sentence instead of the rule. */
+  const spb = allText.match(/.{0,26}\s+[,.](?!\d)/g);
+  if (spb) punct.push('space before punctuation: ' + spb.slice(0, 3).map((x) => x.replace(/\s+/g, ' ')).join(' | '));
+  const spbLoose = allText.match(/.{0,20}\s+[,.]\d/g);
+  out.checks.punctDigits = spbLoose ? spbLoose.slice(0, 4).map((x) => x.replace(/\s+/g, ' ')) : [];
   if (/\. {2,}/.test(allText)) punct.push('double space after a full stop');
   out.checks.punctuation = punct;
   if (punct.length) out.problems.push('punctuation: ' + punct.join(', '));
@@ -209,6 +218,44 @@
   if (/dot and cross/i.test(allText)) termHits.push('"dot and cross" instead of "dot-and-cross"');
   out.checks.terminology = termHits;
   if (termHits.length) out.problems.push('terminology variants: ' + termHits.join(', '));
+
+  /* ------------------------------------------------ 7. dodge + damage cap
+     A cooldown that exists only in the source is not a cooldown: this drives
+     the real key path and reads the real state back. Three things must hold —
+     the dodge fires, it grants invulnerability for a moment, and it refuses a
+     second press while the timer runs. */
+  const dodge = {};
+  try {
+    closeAll(); await sleep(120);
+    if (window.__world && window.__world.setCombatEnabled) window.__world.setCombatEnabled(true);
+    await sleep(60);
+    const before = B.hp();
+    dodge.fired = B.dash() === true;
+    dodge.state = B.dashState();
+    dodge.iframes = dodge.state ? dodge.state.iframes : 0;
+    await sleep(30);
+    B.damagePlayer(999, null);
+    dodge.hpAfter = B.hp();
+    dodge.lostWhileDodging = before.hp - dodge.hpAfter.hp;
+    dodge.refusedDuringCooldown = B.dash() === false;
+    await sleep(700);
+    dodge.capLoss = null;
+    const m = B.hp();
+    B.damagePlayer(999, null);
+    const n = B.hp();
+    dodge.capLoss = m.hp - n.hp;
+    dodge.maxFraction = B.maxHitFraction ? B.maxHitFraction() : null;
+  } catch (e) {
+    dodge.error = String(e && e.message ? e.message : e);
+  }
+  out.checks.dodge = dodge;
+  if (!dodge.fired) out.problems.push('dodge never fired');
+  if (!(dodge.iframes > 0)) out.problems.push('dodge granted no invulnerability');
+  if (dodge.lostWhileDodging !== 0) out.problems.push('dodge did not block damage (lost ' + dodge.lostWhileDodging + ')');
+  if (!dodge.refusedDuringCooldown) out.problems.push('dodge can be spammed with no cooldown');
+  if (dodge.capLoss !== null && dodge.capLoss > Math.ceil(dodge.maxFraction * B.hp().maxHp + 1)) {
+    out.problems.push('single hit removed ' + dodge.capLoss + ' of ' + B.hp().maxHp + ' hp (cap ' + dodge.maxFraction + ')');
+  }
 
   out.ok = out.problems.length === 0;
   return out;

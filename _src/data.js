@@ -177,7 +177,7 @@ const COMPOUNDS = [
 
   /* C₆₀ is a MOLECULAR solid, not a giant covalent network: the covalent
      bonds are all inside each C₆₀ molecule, and the molecules are held to each
-     other only by weak forces. That is why it melts low and dissolves in
+     other only by weak forces. That is why it has a low melting point and dissolves in
      organic solvents, unlike diamond or graphite. `fullerene` is its own
      structure kind so the explanation cannot lump it back in with the
      networks. */

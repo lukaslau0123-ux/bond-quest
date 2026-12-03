@@ -33,6 +33,9 @@
     <button class="iconBtn gachaHudBtn" id="gachaBtn" title="Companion draw · one charge per 2 challenges">✦ <span id="gachaBadge"></span></button>
         <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
     <button class="iconBtn" id="helpBtn" title="How to play">?</button>
+    <!-- Always on screen, outside the "..." menu: a player who is signed in as
+         the wrong person has to be able to see the account and switch it. -->
+    <button class="iconBtn acctBtn" id="acctBtn" title="Account — sign in, switch account, sign out"><span id="acctGlyph">◎</span><span id="acctName">Sign in</span></button>
     <button class="iconBtn moreBtn" id="moreBtn" title="More" aria-haspopup="true" aria-expanded="false">⋯</button>
     <!-- The five buttons below were five more glyphs in the same row, which is
          how a beginner ended up looking at thirteen unlabelled icons and two
@@ -152,6 +155,13 @@
     <span id="ultLabel">R · ULTIMATE · 0/100</span>
     <div id="ultBar"><i id="ultFill"></i></div>
   </div>
+  <!-- The dodge is the answer to the attacks that telegraph a shape on the
+       ground: a short hop with a moment of invulnerability. Without a visible
+       cooldown plus a key hint, a new player never finds out it exists. -->
+  <div id="dodgeMeter" aria-live="polite">
+    <span id="dodgeLabel"><kbd>Shift</kbd> DODGE</span>
+    <div id="dodgeBar"><i id="dodgeFill"></i></div>
+  </div>
 
   <!-- Touch controls: only shown on devices with a coarse pointer -->
   <div id="touchUI">
@@ -179,7 +189,7 @@
 </div>
 <div id="zoneCard" aria-live="polite">
   <div class="zcKicker" id="zcKicker">Region I · Ionic Plains</div>
-  <div class="zcName" id="zcName">離子平原</div>
+  <div class="zcName" id="zcName">Ionic Plains</div>
   <div class="zcCourse" id="zcCourse"></div>
   <div class="zcHint" id="zcHint"></div>
 </div>
@@ -202,13 +212,25 @@
       <div><b>3</b><span>Follow the electrons<br><i>Na gives · Cl takes</i></span></div>
       <div><b>4</b><span>Name the bond<br><i>ionic</i></span></div>
     </div>
-    <p class="startLoopNote" id="startLoopNote">One compound = four short questions, about two minutes. Three of those and you have the whole idea.</p>
+    <p class="startLoopNote" id="startLoopNote">One compound = four short questions, about two minutes.</p>
     <div class="startMeta" id="startMeta"><span>🎓 Built for F4 chemistry</span><span>🖱️ No reading required to start</span><span>⏱️ Finish in one sitting</span></div>
     </div>
     <div class="startFoot">
-      <button id="startBtn" class="primary">Start — learn by playing</button>
-      <button id="exploreBtn" class="ghost">Free roam (skip tutorial)</button>
-      <p class="startGuest" id="startGuestNote">Guest mode — your progress is saved in <b>this browser only</b>. Switch to another computer and it will not follow you. Open <b>&#8943;</b> (top right) and choose <b>Sign in</b> to keep it.</p>
+      <!-- Two ways in, side by side and named in full. The account control
+           used to live only inside the "..." menu behind the world, so a player
+           who skipped past the start screen could never find it again. -->
+      <div class="startAuth" id="startAuth">
+        <button id="startSignInBtn" class="primary startAuthBtn"><span class="saGlyph">◎</span><span class="saText"><b>Sign in / create account</b><i id="startSignInSub">Save to the cloud — play on any computer</i></span></button>
+        <button id="startGuestBtn" class="ghost startAuthBtn"><span class="saGlyph">▷</span><span class="saText"><b>Play as guest</b><i>No account — progress stays in this browser</i></span></button>
+      </div>
+      <p class="startGuest" id="startGuestNote">Guest mode — your progress is saved in <b>this browser only</b>, not on another computer. Choose <b>Sign in</b> in the top-right corner to keep it.</p>
+      <div class="startContinue" id="startContinue" hidden>
+        <button id="startBtn" class="primary">Continue — pick up where you left off</button>
+      </div>
+      <div class="startSecondary">
+        <button id="startNewBtn" class="ghost" hidden>Start the story from the beginning</button>
+        <button id="exploreBtn" class="ghost">Free roam (skip tutorial)</button>
+      </div>
     </div>
   </div>
 </div>
@@ -222,15 +244,16 @@
              it when the language changes. The English stays in the markup as the
              default, so the guide still reads correctly before the script runs. -->
         <p id="helpP1">New players start with the <b>60-Second Bond Trial</b>: collect the ionic, covalent and metallic motes, forge your first bond, and unlock combat before entering the Chem Lab.</p>
-        <p id="helpP2">Open <b>Chem Lab</b> to continue the next chemistry challenge. Correct steps earn <b>5 XP + 3 gold</b>; a perfect challenge adds <b>30 XP + 20 gold + 1 crystal</b>. A 3+ answer streak earns <b>×1.5</b>.</p>
+        <p id="helpP2">Open <b>Chem Lab</b> to continue the next chemistry challenge. Correct steps earn <b>5 XP + 3 gold</b>; a perfect challenge adds <b>30 XP + 20 gold + 1 crystal</b>. A streak of 3 or more correct answers multiplies XP by <b>×1.5</b>.</p>
         <p id="helpP3">Use <b>Daily</b> for a 3-question set with double rewards. Open a companion draw from the HUD <b>✦</b> button or the party menu after every 2 challenges.</p>
         <p class="labIntro" id="helpP4">In the world, use WASD to move, the mouse to look and E to interact. On touchscreens, use the left stick, drag to look and tap Interact.</p>
         <label class="labToggle"><input id="combatToggle" type="checkbox"> <span id="helpCombatLabel">Enable combat while exploring</span></label>
-        <p class="labIntro" id="helpP5">With combat enabled, left-click or press J for a 4-hit combo (the last hit is a finisher), hold <b>F</b> and release for a charged slam, and press <b>K</b> for your element skill. <b>B</b> opens the gear shop, and <b>1</b>-<b>7</b> swaps characters instantly.</p>
-        <p class="labIntro" id="helpP6">Your party: only the character you have switched to is on the field — nobody else is drawn in the world until you take control of them. Press <b>1</b>–<b>7</b> to take control of a character (or <b>C</b> to cycle), and the body you are controlling changes instantly. <b>Q</b> swaps weapons, and the <b>☻</b> button opens the party list.</p>
+        <p class="labIntro" id="helpP5">With combat enabled, left-click or press J for a 4-hit combo (the last hit is a finisher), hold <b>F</b> and release for a charged slam, and press <b>K</b> for your element skill. Press <b>Shift</b> to dodge: a short sidestep with a moment of invulnerability, which is the answer to every red shape on the ground and every straight charge. It has a 1.5-second cooldown, shown by the dodge bar in the bottom-right corner. <b>B</b> opens the gear shop, and <b>1</b>–<b>8</b> switches character instantly.</p>
+        <p class="labIntro" id="helpP6">Your party: only the character you have switched to is on the field — nobody else is drawn in the world until you take control of them. Press <b>1</b>–<b>8</b> to take control of a character (or <b>C</b> to cycle), and the character you control changes instantly. <b>Q</b> swaps weapons, and the <b>☻</b> button opens the party list.</p>
       </div>
     <div class="modalFoot">
       <button class="ghost" id="helpTutBtn">Replay the tutorial</button>
+      <button class="ghost" id="helpStoryBtn">Play the story from the beginning</button>
       <button class="ghost" id="helpReviewBtn">Practise my misses</button>
 <button class="ghost" id="helpIndexBtn">Compound index</button>
 <button class="ghost" id="helpRecordBtn">Trial record</button>
@@ -323,6 +346,10 @@
         <div class="npcName" id="npcName">Guide</div>
         <div class="npcChapter" id="npcChapter"></div>
         <div class="npcLine" id="npcLine"></div>
+        <!-- The spoken exchange. Each line is a speaker and a sentence, so the
+             player can tell who is talking and what to do next instead of
+             reading one unbroken paragraph. -->
+        <div class="npcScript" id="npcScript" aria-live="polite"></div>
       </div>
     </div>
     <div class="modalBody">
@@ -493,8 +520,8 @@
       <div id="lwNext" class="lwBlock"></div>
     </div>
     <div class="modalFoot">
-      <button class="ghost" id="lwMoreBtn">繼續閱讀</button>
-      <button class="primary" id="lwGoBtn">下一站</button>
+      <button class="ghost" id="lwMoreBtn">Keep reading</button>
+      <button class="primary" id="lwGoBtn">Next stop</button>
     </div>
   </div>
 </div>

@@ -51,6 +51,14 @@ body{-webkit-user-select:none;user-select:none}
 .spacer{flex:1}
 .iconBtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);color:#cfe6de;font-size:18.52px;cursor:pointer;backdrop-filter:blur(10px);transition:.15s}
 .iconBtn:hover{background:rgba(60,110,95,.55);border-color:rgba(140,240,200,.4)}
+/* The account chip is the only top-bar control that says a word, so it reads as
+   an answer to "am I signed in?" rather than another unlabelled glyph. */
+.acctBtn{display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 11px;font-weight:800;
+  letter-spacing:.2px;font-size:17.32px;white-space:nowrap}
+.acctBtn #acctGlyph{font-size:18.86px;line-height:1;opacity:.95}
+.acctBtn #acctName{max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acctBtn.signedIn{color:#c9ffe9;border-color:rgba(143,240,200,.55);background:rgba(24,58,48,.72)}
+@media (max-width:900px){.acctBtn #acctName{display:none}.acctBtn{padding:0 8px}}
 
 #questPanel{position:absolute;top:62px;left:14px;width:240px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
   background:rgba(10,18,22,.76);border:1px solid rgba(140,240,200,.22);border-radius:16px;backdrop-filter:blur(12px);
@@ -189,7 +197,7 @@ body{-webkit-user-select:none;user-select:none}
 /* ---------- screens / modals ---------- */
 .screen{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(24,52,48,.7),rgba(5,9,11,.94))}
 .screen.show{display:flex}
-.startCard{width:min(720px,94vw);background:rgba(10,18,22,.9);border:1px solid rgba(140,240,200,.22);border-radius:22px;padding:34px 36px;backdrop-filter:blur(14px);box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.startCard{width:min(880px,94vw);background:rgba(10,18,22,.9);border:1px solid rgba(140,240,200,.22);border-radius:22px;padding:34px 36px;backdrop-filter:blur(14px);box-shadow:0 24px 70px rgba(0,0,0,.55)}
 .kicker{font-size:17.72px;letter-spacing:2.5px;text-transform:uppercase;color:#6fc9a8;margin-bottom:10px}
 .startCard h1{font-size:40.8px;font-weight:600;letter-spacing:-1px;background:linear-gradient(100deg,#a8f0d4,#5fc9f0 60%,#a99ff0);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
 .startCard .sub{font-size:18.52px;color:#a9c4bb;margin-top:8px;line-height:1.7}
@@ -199,7 +207,7 @@ body{-webkit-user-select:none;user-select:none}
 .objectives ul{list-style:none;display:flex;flex-direction:column;gap:7px}
 .objectives li{font-size:18.28px;color:#cfe4dc;padding-left:18px;position:relative;line-height:1.5}
 .objectives li:before{content:"";position:absolute;left:2px;top:7px;width:7px;height:7px;border-radius:2px;background:#5fd0a8}
-.startMeta{display:flex;gap:18px;flex-wrap:wrap;margin-top:18px;font-size:17.98px;color:#88a89c}
+.startMeta{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:17.32px;color:#88a89c}
 /* The four steps of the loop, printed as four boxes: a beginner can see the
    shape of the lesson before committing to it. */
 .startLoop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:16px}
@@ -229,6 +237,24 @@ body{-webkit-user-select:none;user-select:none}
 .npcChapter{font-size:17.56px;font-weight:800;letter-spacing:.13em;color:#7fd9b4;margin-top:5px}
 .npcLine{font-size:18.16px;color:#93b3a8;margin-top:3px;line-height:1.5}
 .npcLine.hasStory{font-size:18.4px;line-height:1.62;color:#a9c9bd;margin-top:6px;font-style:italic}
+/* The dialogue script: who is talking, what they want, and the one thing to do
+   next. A single italic paragraph told the player the story but never told them
+   where to walk, which is why the first stop felt like a dead end. */
+.npcScript{display:grid;gap:9px;margin-top:12px}
+.npcSay{position:relative;padding:13px 16px 13px 18px;border-radius:12px;text-wrap:pretty;
+  background:linear-gradient(180deg,rgba(143,240,200,.09),rgba(143,240,200,.03));
+  border:1px solid rgba(143,240,200,.22);color:#dcf6ec;font-size:18.16px;line-height:1.55}
+.npcSay::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;
+  background:linear-gradient(180deg,#8ff0c8,#37b6d8)}
+.npcSay b{color:#a8f0d4;font-weight:800}
+.npcScript .npcGoal,.npcScript .npcNext{display:flex;gap:8px;align-items:flex-start;
+  font-size:17.72px;line-height:1.45}
+.npcScript .npcTag{flex:0 0 auto;font-weight:800;letter-spacing:1.1px;font-size:17.32px;
+  padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.npcGoal .npcTag{color:#ffe29a;background:rgba(255,226,154,.12);border:1px solid rgba(255,226,154,.35)}
+.npcNext .npcTag{color:#9ff5d0;background:rgba(159,245,208,.12);border:1px solid rgba(159,245,208,.32)}
+.npcGoal span:last-child{color:#e8e2c8}
+.npcNext span:last-child{color:#c6efe2}
 .stepDots{display:flex;gap:6px;margin-bottom:14px}
 .stepDots .d{height:4px;flex:1;border-radius:2px;background:rgba(255,255,255,.1)}
 .stepDots .d.on{background:#5fd0a8}
@@ -793,7 +819,9 @@ body{-webkit-user-select:none;user-select:none}
 }
 
 /* ---------- intro / help ---------- */
-#startIntro{margin-top:20px;display:flex;flex-direction:column;gap:12px}
+/* One sentence, one line: as a flex column every <b> inside it became its own
+   row, so "about 8 minutes" and "66 compounds" printed as three stacked lines. */
+#startIntro{margin-top:14px;display:block;line-height:1.55}
 .introGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .introBlock{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:13px;padding:13px 15px}
 .ibTitle{font-size:17.98px;color:#8ff0c8;letter-spacing:.6px;margin-bottom:6px;font-weight:500}
@@ -819,6 +847,21 @@ kbd{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);borde
 .startFoot{flex:0 0 auto;padding-top:16px}
 .startFoot .primary{margin-top:0}
 .startFoot #exploreBtn{width:100%;margin-top:10px}
+/* Two ways in, both named in full and both visible without scrolling the card.
+   The old screen offered only "Start", so a returning player had no way to say
+   "I already know this" and a new player had no way to say "keep my progress". */
+.startAuth{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.startAuthBtn{display:flex;align-items:flex-start;gap:9px;width:100%;margin:0;text-align:left;
+  padding:12px 13px;min-height:64px;line-height:1.25}
+.startAuthBtn .saGlyph{font-size:21.78px;line-height:1;flex:0 0 auto;opacity:.9}
+.startAuthBtn .saText{display:flex;flex-direction:column;gap:3px}
+.startAuthBtn .saText b{font-size:18.62px;font-weight:800;letter-spacing:.1px}
+.startAuthBtn .saText i{font-style:normal;font-size:17.32px;font-weight:500;opacity:.82;line-height:1.3}
+.startContinue{margin-top:12px}
+.startContinue .primary{width:100%}
+.startSecondary{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.startSecondary .ghost{flex:1 1 200px;margin:0}
+@media (max-width:560px){.startAuth{grid-template-columns:1fr}}
 .labIntro{margin-top:12px;color:#a9c4bb;line-height:1.5}
 .iconBtn.labBtn{width:auto;padding:0 10px;color:#b8f6de;white-space:nowrap}
 .labToggle{display:flex;gap:8px;align-items:center;margin-top:20px}
@@ -1180,6 +1223,7 @@ body.zone-yield #questPanel{transform:translateX(-118%);opacity:0;pointer-events
 body.zone-yield #qpTab{transform:translateX(0);opacity:1;pointer-events:auto}
 body.zone-yield #minimap,
 body.zone-yield #hpMeter,
+body.zone-yield #dodgeMeter,
 body.zone-yield #skillMeter,
 body.zone-yield #ultMeter,
 body.zone-yield #lockHint{opacity:0;pointer-events:none}
@@ -1490,6 +1534,27 @@ body.is-touch #ultMeter{bottom:250px;width:170px}
 #hpMeter.healed #hpFill{box-shadow:0 0 18px rgba(143,240,200,.9)}
 body.is-touch #hpMeter{bottom:290px;width:170px}
 @media (max-width:700px){#hpMeter{right:14px;width:170px}}
+
+/* ---- dodge cooldown ---- */
+/* The dodge is the answer to every telegraphed attack, so its readiness has to
+   be readable without looking away from the fight: same stack, same width,
+   and a bar that visibly refills. */
+#dodgeMeter{position:absolute;right:24px;bottom:156px;width:210px;pointer-events:none;z-index:7}
+#dodgeLabel{display:block;text-align:right;font-size:17.32px;letter-spacing:.6px;color:#bfe8dc;
+  margin-bottom:5px;text-shadow:0 2px 5px #000}
+#dodgeBar{height:10px;border-radius:999px;background:rgba(6,16,18,.82);border:1px solid rgba(159,245,208,.4);
+  overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 1px 3px rgba(0,0,0,.5)}
+#dodgeFill{display:block;height:100%;width:100%;border-radius:999px;
+  background:linear-gradient(90deg,#2f9c86,#9ff5d0 70%,#e8fff8);
+  box-shadow:0 0 12px rgba(159,245,208,.6);transition:width .1s linear}
+#dodgeMeter.ready #dodgeLabel{color:#c8ffe9;font-weight:900}
+#dodgeMeter.ready #dodgeBar{border-color:#9ff5d0}
+#dodgeMeter.cooling #dodgeLabel{color:#9db8b0}
+#dodgeMeter.cooling #dodgeFill{background:linear-gradient(90deg,#28584f,#4f8d7f)}
+body.is-touch #dodgeMeter{bottom:330px;width:170px}
+body.zone-yield #dodgeMeter{opacity:.25}
+body.tut-active #dodgeMeter{display:none}
+@media (max-width:700px){#dodgeMeter{right:14px;width:170px}}
 
 /* ---- shop tabs & wallet ---- */
 .shopTabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
@@ -1965,7 +2030,7 @@ t   table: fixed columns, tabular numerals, and a row per question. */
      Hiding them (not fading them) frees that band; the touch cluster at the
      bottom of the screen is what the banner then has to clear, so it parks
      clear of it with a gutter instead of colliding with it. */
-  body.tut-active #hpMeter,body.tut-active #skillMeter,body.tut-active #ultMeter{display:none}
+  body.tut-active #hpMeter,body.tut-active #skillMeter,body.tut-active #ultMeter,body.tut-active #dodgeMeter{display:none}
   body.tut-active #bigHint.bh{bottom:252px;z-index:70}
   /* The minimap keeps its place (step 3 tells you to follow the beam, and the
      map is how you see where it goes) but gives up a third of its size for the

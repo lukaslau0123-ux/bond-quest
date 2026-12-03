@@ -87,7 +87,13 @@ const WORLD = (function () {
      ward: a short window in which incoming hits are ignored. Ticked in
      update(); read by every enemy damage site. */
   let playerWardT = 0;
-  let dashT = 0, dashIFrames = 0, dashDX = 0, dashDZ = 0;
+  let dashT = 0, dashIFrames = 0, dashDX = 0, dashDZ = 0, dashCd = 0;
+  /* Seconds between the end of one dodge and the start of the next. 0.24 s of
+     movement plus 0.5 s of invulnerability per press is already a strong
+     answer to a telegraphed slam; without a cooldown it is also the only answer,
+     because a player can hold shift and never be hittable. The cooldown is what
+     makes the dodge a decision. */
+  const DASH_CD = 1.5;
   const trialTriggerRadius = 2.0;
   let fxGlow = null;
   let charMats = null;                // character material set for live re-skinning
@@ -4803,13 +4809,28 @@ const WORLD = (function () {
 
   /* ---------- dash with i-frames ---------- */
   function dashPlayer() {
-    if (!combatEnabled || dashT > 0) return false;
+    /* Refused while the dodge is still moving and while the cooldown is
+       running, so a press can never be a no-op the player cannot explain. */
+    if (!combatEnabled || dashT > 0 || dashCd > 0) return false;
     let dx = velocity.x, dz = velocity.z; const len = Math.hypot(dx, dz);
     if (len > 0.1) { dx /= len; dz /= len; } else { dx = Math.sin(player.rotation.y); dz = Math.cos(player.rotation.y); }
-    dashDX = dx; dashDZ = dz; dashT = 0.24; dashIFrames = 0.5;
+    dashDX = dx; dashDZ = dz; dashT = 0.24; dashIFrames = 0.5; dashCd = DASH_CD;
+    /* A ring low to the ground and a short upward flare: the one piece of
+       feedback that says "that was the dodge" rather than "I moved". */
     addFxDust(player.position.x, player.position.y, player.position.z);
     addFxRing(player.position.x, player.position.y, player.position.z, 0x9ff5d0, 1.6, 0.28);
+    addFxRing(player.position.x, player.position.y + 0.5, player.position.z, 0xd8fff0, 1.0, 0.4);
     if (window.SFX && SFX.jump) SFX.jump(); return true;
+  }
+  /* Read by the HUD every frame: seconds of cooldown left, the fraction the
+     bar should show, and whether the press would be refused right now. */
+  function dashState() {
+    return {
+      left: Math.max(0, dashCd),
+      max: DASH_CD,
+      ready: combatEnabled && dashCd <= 0 && dashT <= 0,
+      iframes: Math.max(0, dashIFrames)
+    };
   }
 
   /* ---------- character-specific skill engine (local preview) ----------
@@ -5519,7 +5540,10 @@ const WORLD = (function () {
 
   /* ---------- enemy AI, animation, respawn ---------- */
   function updateCombat(dt) {
+    /* Ticked before the early return so the cooldown keeps running while the
+     pointer is unlocked or combat is off; otherwise the bar would freeze. */
     if (dashIFrames > 0) dashIFrames = Math.max(0, dashIFrames - dt);
+    if (dashCd > 0) dashCd = Math.max(0, dashCd - dt);
     if (!combatEnabled || locked) return;
     const px = player.position.x, pz = player.position.z;
     function ensureTelegraphRing(g) { if (g.userData.telegraphRing) return g.userData.telegraphRing; const mat = new THREE.MeshBasicMaterial({ color: 0xff5b45, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }); const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.12, 32), mat); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; ring.visible = false; g.add(ring); g.userData.telegraphRing = ring; return ring; }
@@ -6528,7 +6552,7 @@ const WORLD = (function () {
   nodeLook: lookFor,
     /* combat API */
     setCombatEnabled, setCombatHooks, spawnEnemies, getEnemies,
-    performAttack, performSkill, dashPlayer, equipWeapon, applyCharacterLook, characterSwitchFlare,
+    performAttack, performSkill, dashPlayer, dashState, equipWeapon, applyCharacterLook, characterSwitchFlare,
     get wardTime() { return playerWardT; }, addWard: (s) => { playerWardT = Math.max(playerWardT, s); }, get enemyShotCount() { return enemyShots.length; }, get enemyShots() { return enemyShots.map(s2 => ({ x: s2.mesh.position.x, z: s2.mesh.position.z, dmg: s2.damage })); }, spawnArrow: spawnPlayerArrow, get arrowCount() { return arrows.length; },
     startBondTrial, stopBondTrial, setBondTrialHooks, getBondTrialState,
     setParty, spawnBoss, spawnBossEncounter, bossAlive, bossInfo, getBosses,
