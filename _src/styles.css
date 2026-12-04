@@ -716,8 +716,11 @@ body{-webkit-user-select:none;user-select:none}
   background:rgba(6,14,16,.85);color:#eafff6;font-size:22.7px;font-weight:700;line-height:1;font-family:var(--uiFont,'inherit');text-align:center;
   transition:border-color .14s,box-shadow .14s;font-family:inherit}
 .pairsAsk input:focus{outline:none;border-color:#8ff0c8;box-shadow:0 0 0 3px rgba(143,240,200,.18)}
-.pairsAsk input::-webkit-outer-spin-button,.pairsAsk input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.pairsAsk input[type=number]{-moz-appearance:textfield;appearance:textfield}
+/* The count boxes are text inputs, not type=number: a numeric field accepts
+   "e" as a legal exponent character, and the dialog focuses the first box on
+   open, so pressing E left a stray letter that could not be typed over.
+   `ime-mode` is dead in modern Chrome but costs nothing where it still works. */
+.pairsAsk input{ime-mode:disabled}
 #dialogModal .modalFoot{flex-wrap:wrap}
 #dialogActions{justify-content:flex-end;margin-top:0}
 #dialogActions:empty{display:none}

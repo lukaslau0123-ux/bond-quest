@@ -3246,6 +3246,39 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     return null;
   }
 
+  /* A count is a whole number from 0 to 8, so the box must accept nothing else.
+     `<input type="number">` looks like the obvious choice and is the wrong one:
+     the browser lets an `e`, `E`, `+`, `-` or `.` into a numeric field because
+     those are legal in scientific notation. The counting step focuses its first
+     box on open, so a player who presses E - the key the game teaches them to
+     press everywhere else - types a stray "e" that the field then refuses to
+     report (`.value` reads back "" and `validity.badInput` is true), leaving a
+     letter sitting in the box with no way to clear it.
+     A text box with an explicit filter accepts exactly the digits and nothing
+     else: no stray letter can land, and paste is cleaned the same way. */
+  function bindDigitInput(el) {
+    if (!el) return;
+    const clean = (s) => String(s == null ? '' : s).replace(/\D+/g, '').replace(/^0+(?=\d)/, '');
+    el.addEventListener('input', () => {
+      const next = clean(el.value);
+      if (next !== el.value) el.value = next;
+    });
+    el.addEventListener('keydown', (ev) => {
+      /* Backspace, Delete, Tab, arrows, Home/End and the shortcuts must keep
+         working; every other printable key that is not a digit is swallowed
+         before it reaches the field. */
+      if (ev.key.length === 1 && !/^\d$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        ev.preventDefault();
+      }
+    });
+    el.addEventListener('paste', (ev) => {
+      const text = (ev.clipboardData || window.clipboardData).getData('text');
+      ev.preventDefault();
+      el.value = clean(text);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
   
 /* What the LOOK step must actually show. One entry per compound:
    [element symbol, element class]. Single-element substances get exactly one
@@ -3740,9 +3773,9 @@ function chemistryDiagram(c, kind) {
         '<div class="qZh">' + bi('Use − / + or type. Then check both counts together.', '用 − / + 或直接輸入，再一次過檢查兩個數目。') + '</div>' +
         '<div class="pairsAsk">' +
         '<label><span>' + bi('LONE PAIRS on ' + sym, sym + ' 的孤對電子') + '<small>' + bi('not shared', '不與其他原子共用') + '</small></span><div class="numberStepper"><button type="button" data-step="pairLone:-1" aria-label="' + bi('Decrease lone pairs', '減少孤對') + '">−</button>' +
-        '<input type="number" id="pairLone" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0"><button type="button" data-step="pairLone:1" aria-label="' + bi('Increase lone pairs', '增加孤對') + '">+</button></div></label>' +
+        '<input type="text" id="pairLone" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0"><button type="button" data-step="pairLone:1" aria-label="' + bi('Increase lone pairs', '增加孤對') + '">+</button></div></label>' +
         '<label><span>' + bi('BOND PAIRS around ' + sym, sym + ' 周圍的鍵對') + '<small>' + bi('shared between atoms', '由兩粒原子共用') + '</small></span><div class="numberStepper"><button type="button" data-step="pairBond:-1" aria-label="' + bi('Decrease bond pairs', '減少鍵對') + '">−</button>' +
-        '<input type="number" id="pairBond" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0"><button type="button" data-step="pairBond:1" aria-label="' + bi('Increase bond pairs', '增加鍵對') + '">+</button></div></label>' +
+        '<input type="text" id="pairBond" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0"><button type="button" data-step="pairBond:1" aria-label="' + bi('Increase bond pairs', '增加鍵對') + '">+</button></div></label>' +
         '</div><div class="electronTotal" id="electronTotal">0 electrons counted around ' + sym + '</div>' +
         '<div class="fb" id="dlgFb" role="status" aria-live="polite"></div>';
       $('dialogBody').innerHTML = questionShell(c, kind, pairContent);
@@ -3769,6 +3802,7 @@ function chemistryDiagram(c, kind) {
       ['pairLone', 'pairBond'].forEach(id => {
         const inp = $(id);
         if (!inp) return;
+        bindDigitInput(inp);
         inp.addEventListener('keydown', ev => {
           if (ev.key === 'Enter') { ev.preventDefault(); go.click(); }
         });
@@ -8264,18 +8298,26 @@ function chemistryDiagram(c, kind) {
         '<div class="pairsAsk">' +
         '<label><span>' + bi('LONE PAIRS on ' + sym, sym + ' 的孤對電子') +
         '<div class="numberStepper"><button type="button" data-rstep="reviewLone:-1" aria-label="' + bi('Decrease lone pairs', '減少孤對') + '">−</button>' +
-        '<input type="number" id="reviewLone" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0">' +
+        '<input type="text" id="reviewLone" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0">' +
         '<button type="button" data-rstep="reviewLone:1" aria-label="' + bi('Increase lone pairs', '增加孤對') + '">+</button></div></label>' +
         '<label><span>' + bi('BOND PAIRS around ' + sym, sym + ' 周圍的鍵對') +
         '<div class="numberStepper"><button type="button" data-rstep="reviewBond:-1" aria-label="' + bi('Decrease bond pairs', '減少鍵對') + '">−</button>' +
-        '<input type="number" id="reviewBond" min="0" max="8" step="1" inputmode="numeric" autocomplete="off" value="0">' +
+        '<input type="text" id="reviewBond" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0">' +
         '<button type="button" data-rstep="reviewBond:1" aria-label="' + bi('Increase bond pairs', '增加鍵對') + '">+</button></div></label></div>' +
         '<button class="primary reviewCheckBtn" id="reviewCheckBtn">' + bi('Check electron count', '檢查電子數目') + '</button>';
       $('reviewBody').querySelectorAll('[data-rstep]').forEach(function (b) {
         b.addEventListener('click', function () {
           const parts = b.dataset.rstep.split(':');
           const inp = $(parts[0]);
-          inp.value = Math.max(0, Math.min(8, (Number(inp.value) || 0) + Number(parts[1])));
+          inp.value = String(Math.max(0, Math.min(8, (Number(inp.value) || 0) + Number(parts[1]))));
+        });
+      });
+      ['reviewLone', 'reviewBond'].forEach(function (id) {
+        const inp = $(id);
+        if (!inp) return;
+        bindDigitInput(inp);
+        inp.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); if ($('reviewCheckBtn')) $('reviewCheckBtn').click(); }
         });
       });
       /* Same reasoning as the Next button: the one control that submits the

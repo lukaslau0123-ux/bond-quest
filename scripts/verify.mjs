@@ -2740,6 +2740,26 @@ test('任務面板：卡片保持同樣嘅資訊同高度，唔會擠走「Take 
   must(/"ok": ?true/.test(out), '面板探針冇報 ok:true');
 });
 
+/* The counting step opens with its first box focused and the game teaches E as
+   the interact key, so a number field swallowed the letter: Chrome accepts "e"
+   as an exponent marker, the box then read back "" with badInput true, and the
+   stray letter could not even be backspaced away. The boxes are text inputs
+   now. This drives the real step and presses the real keys. */
+test('電子對計數框：打字唔會再有「e」走進去，加減同答案照舊', () => {
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  if (!chrome) return;   // CI 無 Chrome，跳過
+  const r = spawnSync(process.execPath, [
+    path.join(ROOT, 'scripts', 'qa-drive.mjs'),
+    path.join(ROOT, 'scripts', 'probe-pairs-typing.mjs'), '1440', '900',
+  ], { encoding: 'utf8', timeout: 180000 });
+  const out = (r.stdout || '') + (r.stderr || '');
+  must(r.status === 0, '計數框探針 FAIL：' +
+    (out.split('\n').filter((l) => /can still land|went blank|badInput|marked wrong|stepper|missing/.test(l)).slice(0, 3).join(' ')
+      || out.slice(-300)));
+  must(/"ok": ?true/.test(out), '計數框探針冇報 ok:true');
+});
+
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }
