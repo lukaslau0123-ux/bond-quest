@@ -3722,7 +3722,14 @@ function chemistryDiagram(c, kind) {
 
   function renderDialogStep() {
     const _dc = document.querySelector('#dialogModal .modalCard');
-    if (_dc) _dc.classList.remove('recapMode');
+    if (_dc) {
+      _dc.classList.remove('recapMode');
+      /* A question step needs the vertical budget the recap already takes for
+         itself. The stylesheet uses this class to drop the GOAL/NEXT rows from
+         the head while the player is answering, because those two lines are
+         still on screen in the quest panel behind the dialog. */
+      _dc.classList.add('quizMode');
+    }
     const c = dlg.c;
     $('dialogActions').replaceChildren();
     const sets = optionSets(c);
@@ -3821,8 +3828,12 @@ function chemistryDiagram(c, kind) {
       '<div class="options" id="dlgOpts">' +
       shuffled.map((o, i) =>
         '<button class="opt' + (o.trap ? ' optTrap' : '') + '" data-v="' + o.v + '" data-i="' + i + '">' +
-        '<span class="optLetter">' + String.fromCharCode(65 + i) + '</span>' +
+        /* The badge goes FIRST and spans the full width. `.opt` is a three-column
+           grid (letter, text, arrow); emitting the badge between the letter and
+           the text made a four-item grid, so the text landed in the 20 px arrow
+           column and broke one word per line. */
         (o.trap ? '<span class="optBadge">' + bi('A tempting guess', '似是而非嘅講法') + '</span>' : '') +
+        '<span class="optLetter">' + String.fromCharCode(65 + i) + '</span>' +
         '<span class="optText">' + textOf(o) + '</span><span class="optArrow">→</span></button>').join('') +
       '</div>' +
       '<div class="fb" id="dlgFb" role="status" aria-live="polite"></div>';
@@ -4570,7 +4581,10 @@ function chemistryDiagram(c, kind) {
        a compact layout: the now-redundant step dots and some breathing room are
        traded for larger type that fits without scrolling. */
     const dialogCard = document.querySelector('#dialogModal .modalCard');
-    if (dialogCard) dialogCard.classList.add('recapMode');
+    if (dialogCard) {
+      dialogCard.classList.add('recapMode');
+      dialogCard.classList.remove('quizMode');
+    }
     $('dialogActions').replaceChildren();
     $('dialogCloseBtn').textContent = bi('Back to world', '返回世界');
     refreshLocks();

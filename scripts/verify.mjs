@@ -2760,6 +2760,62 @@ test('電子對計數框：打字唔會再有「e」走進去，加減同答案�
   must(/"ok": ?true/.test(out), '計數框探針冇報 ok:true');
 });
 
+/* A four-option multiple choice must fit on one screen. The trap distractor
+   used to emit a fourth grid child, which pushed the option text into the 20 px
+   arrow column and made one answer wrap a word per line; fixing that still left
+   two of the four answers below the fold at 1440x900 because the dialog head
+   took 273 px of an 846 px card. Both are now covered by probes that measure
+   the real boxes. */
+test('對話框：四個選項全部一屏睇得到，陷阱選項唔會擠成一條窄柱', () => {
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  if (!chrome) return;   // CI 無 Chrome，跳過
+  /* 1366x768 is the tightest desktop case that ships in a classroom, 1440x900
+     the common one. A fix that only holds on the larger screen is not a fix. */
+  for (const [w, h] of [['1366', '768'], ['1440', '900']]) {
+    const r = spawnSync(process.execPath, [
+      path.join(ROOT, 'scripts', 'qa-drive.mjs'),
+      path.join(ROOT, 'scripts', 'probe-dialog-steps.mjs'), w, h,
+    ], { encoding: 'utf8', timeout: 180000 });
+    const out = (r.stdout || '') + (r.stderr || '');
+    must(r.status === 0 && /"ok": ?true/.test(out), '對話框 ' + w + 'x' + h + ' FAIL：' +
+      (out.split('\n').filter((l) => /below the fold|cut off|hidden/.test(l)).slice(0, 3).join(' ')
+        || out.slice(-300)));
+  }
+});
+
+test('對話框：每種題型都唔會要捲動才睇得到答案', () => {
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  if (!chrome) return;   // CI 無 Chrome，跳過
+  const r = spawnSync(process.execPath, [
+    path.join(ROOT, 'scripts', 'qa-drive.mjs'),
+    path.join(ROOT, 'scripts', 'probe-all-steps.mjs'), '1366', '768',
+  ], { encoding: 'utf8', timeout: 180000 });
+  const out = (r.stdout || '') + (r.stderr || '');
+  must(r.status === 0 && /"ok": ?true/.test(out), '題型探針 FAIL：' +
+    (out.split('\n').filter((l) => /below the fold|cut off/.test(l)).slice(0, 3).join(' ')
+      || out.slice(-300)));
+});
+
+/* The trap badge is the first child of .opt now, and the stylesheet makes it
+   span the grid. If it ever moves back between the letter and the text, the
+   option text lands in the arrow column again. */
+test('對話框：陷阱標籤係選項嘅第一個子元素，唔會推歪三欄格', () => {
+  const src = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const m = src.match(/shuffled\.map\(\(o, i\) =>[\s\S]{0,700}?\.join\(''\)/);
+  must(m, '搵唔到選項的 map');
+  const body = m[0];
+  const badge = body.indexOf('optBadge');
+  const letter = body.indexOf('optLetter');
+  must(badge > -1 && letter > -1, '選項缺 optBadge 或 optLetter');
+  must(badge < letter, 'optBadge 必須排在 optLetter 之前，否則多出的第四個子元素會令文字跌入箭頭欄');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  must(/\.chemQuestion \.optBadge\{grid-column:1 ?\/ ?-1/.test(css), '.optBadge 缺少 grid-column:1/-1，會佔用字母欄');
+  must(/_dc\.classList\.add\('quizMode'\)/.test(src), 'renderDialogStep 冇加 quizMode class');
+  must(/\.modalCard\.quizMode \.npcGoal|\.quizMode \.npcScript \.npcGoal/.test(css), 'quizMode 冇收起 GOAL 行，高度預算會爆');
+});
+
 const failed = results.filter((r) => !r.ok);for (const r of results) {
   console.log(`${r.ok ? '[PASS]' : '[FAIL]'} ${r.name}${r.ok ? '' : ` → ${r.err}`}`);
 }
