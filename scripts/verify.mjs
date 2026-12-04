@@ -2712,6 +2712,9 @@ test('任務面板：runtime 五種任務都換對圖，而且冇文字被切走
   /* The source test cannot tell whether the card actually swaps its portrait for
      a chest glyph, or whether the chapter label ended up clipped at 280 px. This
      one drives the real panel in a real browser and clicks one row of each type. */
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  if (!chrome) return;   // CI 無 Chrome，跳過
   const r = spawnSync(process.execPath, [
     path.join(ROOT, 'scripts', 'qa-drive.mjs'),
     path.join(ROOT, 'scripts', 'probe-quest-types.mjs'), '1440', '900',
@@ -2723,6 +2726,9 @@ test('任務面板：runtime 五種任務都換對圖，而且冇文字被切走
 });
 
 test('任務面板：卡片保持同樣嘅資訊同高度，唔會擠走「Take me there」', () => {
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  if (!chrome) return;   // CI 無 Chrome，跳過
   const r = spawnSync(process.execPath, [
     path.join(ROOT, 'scripts', 'qa-drive.mjs'),
     path.join(ROOT, 'scripts', 'probe-quest-panel.mjs'), '1440', '900',
