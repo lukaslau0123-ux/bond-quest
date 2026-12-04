@@ -1,0 +1,161 @@
+// Drive the built game in headless Chrome with an arbitrary probe file, and
+// optionally save a screenshot of one element.
+//
+// Several QA probes in scripts/ are written as browser-side IIFEs (they read
+// `window`, so running them with plain node throws "window is not defined").
+// This runner is the missing half: it opens index.html, waits for the game to
+// report READY, evaluates the probe inside the page, prints whatever the probe
+// returns, and exits non-zero when the probe reports a failure.
+//
+// usage:
+//   node scripts/qa-drive.mjs <probe.js> [width] [height]
+//   node scripts/qa-drive.mjs <probe.js> --hash=nacl --shot=qa/dc.png --clip=#dcStage
+//
+// A probe "fails" when it returns { ok:false }, or { problems:[...] } with a
+// non-empty list, or { err: ... }. Probes that return none of those keys are
+// treated as informational and exit 0, so a probe must say what it means.
+import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { ROOT } from './lib.mjs';
+
+const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+
+const argv = process.argv.slice(2);
+const flags = {};
+const positional = [];
+for (const a of argv) {
+  const m = a.match(/^--([^=]+)=(.*)$/s);
+  if (m) flags[m[1]] = m[2];
+  else positional.push(a);
+}
+
+const probeFile = positional[0];
+if (!probeFile) {
+  console.error('usage: node scripts/qa-drive.mjs <probe.js> [width] [height] [--hash=id] [--shot=out.png] [--clip=selector]');
+  process.exit(2);
+}
+
+const W = Number(positional[1] || 1440);
+const H = Number(positional[2] || 900);
+const hash = flags.hash ? '#' + flags.hash : '';
+const URL = 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/') + hash;
+const PORT = 9700 + Math.floor(Math.random() * 280);
+const PROFILE = path.join(os.tmpdir(), 'bq-drive-' + Date.now() + '-' + PORT);
+
+const chrome = spawn(CHROME, [
+  `--user-data-dir=${PROFILE}`, '--headless=new', '--hide-scrollbars',
+  '--no-first-run', '--no-default-browser-check', '--force-device-scale-factor=1',
+  '--enable-unsafe-swiftshader',
+  `--remote-debugging-port=${PORT}`, `--window-size=${W},${H}`, 'about:blank',
+], { stdio: 'ignore' });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function target() {
+  for (let i = 0; i < 80; i++) {
+    try {
+      const r = await fetch(`http://127.0.0.1:${PORT}/json/list`);
+      const page = (await r.json()).find((t) => t.type === 'page');
+      if (page) return page;
+    } catch { /* still starting */ }
+    await sleep(200);
+  }
+  throw new Error('Chrome debug port never came up');
+}
+
+let exitCode = 0;
+try {
+  const page = await target();
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+
+  let id = 0;
+  const pending = new Map();
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { res, rej } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error ? rej(new Error(msg.error.message)) : res(msg.result);
+    }
+  };
+  function send(method, params = {}) {
+    const mid = ++id;
+    return new Promise((res, rej) => { pending.set(mid, { res, rej }); ws.send(JSON.stringify({ id: mid, method, params })); });
+  }
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: URL });
+
+  const t0 = Date.now();
+  let ready = false;
+  while (Date.now() - t0 < 40000) {
+    await sleep(250);
+    const r = await send('Runtime.evaluate', { expression: 'document.title', returnByValue: true });
+    if (/READY|Bond Quest/.test(r.result.value || '')) { ready = true; break; }
+  }
+  if (!ready) throw new Error('game never became READY');
+
+  const expr = readFileSync(path.resolve(ROOT, probeFile), 'utf8');
+  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) {
+    throw new Error((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text);
+  }
+  const out = r.result.value;
+  console.log(JSON.stringify({ viewport: W + 'x' + H, probe: probeFile, result: out }, null, 2));
+
+  if (out && typeof out === 'object') {
+    if (out.err) exitCode = 1;
+    else if (out.ok === false) exitCode = 1;
+    else if (Array.isArray(out.problems) && out.problems.length) exitCode = 1;
+  }
+
+  if (flags.shot) {
+    let clip;
+    if (flags.clip) {
+      const box = await send('Runtime.evaluate', {
+        expression: `(() => { const el = document.querySelector(${JSON.stringify(flags.clip)}); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; })()`,
+        returnByValue: true,
+      });
+      const b = box.result.value;
+      if (!b || b.width < 2 || b.height < 2) throw new Error('clip selector matched nothing measurable: ' + flags.clip);
+      clip = { x: Math.max(0, b.x), y: Math.max(0, b.y), width: b.width, height: b.height, scale: 2 };
+    }
+    const shot = await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) });
+    const outPath = path.join(ROOT, flags.shot);
+    mkdirSync(path.dirname(outPath), { recursive: true });
+    writeFileSync(outPath, Buffer.from(shot.data, 'base64'));
+    console.log('shot -> ' + flags.shot);
+  }
+
+  ws.close();
+} catch (e) {
+  console.error('qa-drive error:', e.message);
+  exitCode = 1;
+} finally {
+  /* `chrome.kill()` only signals the launcher. On Windows the headless browser
+     is a tree of processes and the profile directory is left behind, so a
+     verify run that drives several probes used to leave dozens of orphaned
+     browsers and temp profiles behind - and the next probe then competed with
+     them for CPU until the 300 s compound probe timed out. Kill the tree, then
+     remove the profile this run created. */
+  try {
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/pid', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      chrome.kill('SIGKILL');
+    }
+  } catch (e) { try { chrome.kill(); } catch (e2) { } }
+  /* The profile is not removable the instant the browser dies: Windows keeps the
+     file handles for a moment after taskkill returns, and rmSync then throws
+     EBUSY/EPERM. Retry briefly rather than leaving the directory behind - 278
+     files per run adds up to gigabytes over a session. */
+  for (let i = 0; i < 12; i++) {
+    try { rmSync(PROFILE, { recursive: true, force: true }); break; } catch (e) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250); }
+  }
+}
+process.exit(exitCode);

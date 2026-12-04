@@ -51,16 +51,8 @@ body{-webkit-user-select:none;user-select:none}
 .spacer{flex:1}
 .iconBtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);color:#cfe6de;font-size:18.52px;cursor:pointer;backdrop-filter:blur(10px);transition:.15s}
 .iconBtn:hover{background:rgba(60,110,95,.55);border-color:rgba(140,240,200,.4)}
-/* The account chip is the only top-bar control that says a word, so it reads as
-   an answer to "am I signed in?" rather than another unlabelled glyph. */
-.acctBtn{display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 11px;font-weight:800;
-  letter-spacing:.2px;font-size:17.32px;white-space:nowrap}
-.acctBtn #acctGlyph{font-size:18.86px;line-height:1;opacity:.95}
-.acctBtn #acctName{max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acctBtn.signedIn{color:#c9ffe9;border-color:rgba(143,240,200,.55);background:rgba(24,58,48,.72)}
-@media (max-width:900px){.acctBtn #acctName{display:none}.acctBtn{padding:0 8px}}
 
-#questPanel{position:absolute;top:62px;left:14px;width:240px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
+#questPanel{position:absolute;top:62px;left:14px;width:280px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
   background:rgba(10,18,22,.76);border:1px solid rgba(140,240,200,.22);border-radius:16px;backdrop-filter:blur(12px);
   box-shadow:0 12px 34px rgba(0,0,0,.38);overflow:hidden;pointer-events:auto}
 .qpHead{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -68,9 +60,40 @@ body{-webkit-user-select:none;user-select:none}
 .qpProg{font-size:17.98px;color:#bcd4cb}
 .qpProg b{color:#8ff0c8}
 .qpCur{padding:12px 14px 11px}
+/* The lead block: portrait on the left, then a chip that names the quest type,
+   the chapter line, the title, and who is asking. Reading order is top-down and
+   size order is top-down, so the eye lands on the title without having to read
+   the chapter line first. */
+.qpLead{display:flex;gap:10px;align-items:flex-start}
+.qpArt{width:44px;height:44px;flex:0 0 44px;border-radius:12px;overflow:hidden;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  display:flex;align-items:center;justify-content:center;color:#8ff0c8}
+.qpArt .qiFace{width:100%;height:100%;display:block}
+.qpArt .qiGlyph{width:26px;height:26px;display:block}
+.qpLeadText{flex:1;min-width:0}
+.qpSubRow{display:flex;align-items:center;gap:7px;margin-top:5px;min-width:0}
+.qpChip{font-size:17.56px;line-height:1;letter-spacing:.6px;padding:4px 7px;border-radius:6px;
+  background:rgba(143,240,200,.14);color:#8ff0c8;border:1px solid rgba(143,240,200,.28);white-space:nowrap}
+/* One colour per kind of quest, taken from the map pins so the card and the map
+   agree: a chest is amber in both places, a crystal violet, a person mint. */
+.qpArt.t-chest ~ .qpLeadText .qpChip{background:rgba(255,200,95,.15);color:#ffc85f;border-color:rgba(255,200,95,.32)}
+.qpArt.t-crystal ~ .qpLeadText .qpChip{background:rgba(169,159,240,.16);color:#a99ff0;border-color:rgba(169,159,240,.34)}
+.qpArt.t-guild ~ .qpLeadText .qpChip{background:rgba(111,184,232,.16);color:#6fb8e8;border-color:rgba(111,184,232,.34)}
+.qpArt.t-shop ~ .qpLeadText .qpChip{background:rgba(255,157,92,.16);color:#ff9d5c;border-color:rgba(255,157,92,.34)}
+.qpArt.t-chest{color:#ffc85f;border-color:rgba(255,200,95,.3);background:rgba(255,200,95,.1)}
+.qpArt.t-crystal{color:#a99ff0;border-color:rgba(169,159,240,.3);background:rgba(169,159,240,.1)}
+.qpArt.t-guild{color:#6fb8e8;border-color:rgba(111,184,232,.3);background:rgba(111,184,232,.1)}
+.qpArt.t-shop{color:#ff9d5c;border-color:rgba(255,157,92,.3);background:rgba(255,157,92,.1)}
 .qpTag{font-size:17.56px;letter-spacing:1px;color:#6f9e8d;margin-bottom:5px}
+/* The chapter number labels the card and the region names the place, so both
+   fit on one line at panel width: the full label was "THE SALT OF THE EARTH ·
+   Chapter II · The White Flats", which wrapped to three lines of small caps
+   above the title - the density this card was meant to lose. */
 .qpName{font-size:18.64px;font-weight:500;color:#eafaf4;line-height:1.35}
-.qpDesc{font-size:17.86px;color:#9fbcb1;line-height:1.42;margin-top:5px;
+/* The region, on the same line as the type chip: one line that says where. */
+.qpRole{font-size:17.56px;color:#7fa094;margin-top:0;line-height:1.35;flex:1;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qpDesc{font-size:17.86px;color:#9fbcb1;line-height:1.42;margin-top:8px;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .qpMeta{display:flex;align-items:center;gap:8px;margin-top:9px}
 .qpArrow{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:rgba(140,240,200,.15);color:#8ff0c8;
@@ -86,13 +109,21 @@ body{-webkit-user-select:none;user-select:none}
 .qpToggle:hover{background:rgba(140,240,200,.08)}
 .qpList{display:none;overflow-y:auto;max-height:34vh;padding:6px 8px 8px}
 .qpList.open{display:block}
-.qpItem{display:flex;gap:9px;align-items:flex-start;padding:7px 8px;border-radius:9px;cursor:pointer;transition:.12s}
+.qpItem{display:flex;gap:9px;align-items:flex-start;padding:8px 8px;border-radius:9px;cursor:pointer;transition:.12s}
 .qpItem:hover{background:rgba(255,255,255,.06)}
+.qpItem:focus-visible{outline:2px solid #8ff0c8;outline-offset:1px}
 .qpItem.cur{background:rgba(140,240,200,.1);box-shadow:inset 0 0 0 1px rgba(140,240,200,.28)}
 .qpItem.done .qiName{color:#6d8a80;text-decoration:line-through}
 .qpItem.lock{opacity:.45}
-.qiIcon{width:18px;height:18px;flex:0 0 18px;border-radius:50%;font-size:17.32px;display:flex;align-items:center;
-  justify-content:center;background:rgba(255,255,255,.09);color:#cfe4dc;margin-top:1px}
+.qiIcon{width:20px;height:20px;flex:0 0 20px;border-radius:6px;font-size:17.32px;display:flex;align-items:center;
+  justify-content:center;background:rgba(255,255,255,.07);color:#cfe4dc;margin-top:1px}
+.qiGlyph{width:14px;height:14px;display:block}
+.qiTick{font-size:17.32px;line-height:1}
+.qpItem.t-npc .qiIcon{color:#4fd6a4}
+.qpItem.t-chest .qiIcon{color:#ffc85f}
+.qpItem.t-crystal .qiIcon{color:#a99ff0}
+.qpItem.t-guild .qiIcon{color:#6fb8e8}
+.qpItem.t-shop .qiIcon{color:#ff9d5c}
 .qpItem.done .qiIcon{background:rgba(80,220,160,.2);color:#8ff0c8}
 .qpItem.cur .qiIcon{background:#5fd0a8;color:#06120e;font-weight:600}
 .qiBody{flex:1;min-width:0}
@@ -847,21 +878,12 @@ kbd{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);borde
 .startFoot{flex:0 0 auto;padding-top:16px}
 .startFoot .primary{margin-top:0}
 .startFoot #exploreBtn{width:100%;margin-top:10px}
-/* Two ways in, both named in full and both visible without scrolling the card.
-   The old screen offered only "Start", so a returning player had no way to say
-   "I already know this" and a new player had no way to say "keep my progress". */
-.startAuth{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.startAuthBtn{display:flex;align-items:flex-start;gap:9px;width:100%;margin:0;text-align:left;
-  padding:12px 13px;min-height:64px;line-height:1.25}
-.startAuthBtn .saGlyph{font-size:21.78px;line-height:1;flex:0 0 auto;opacity:.9}
-.startAuthBtn .saText{display:flex;flex-direction:column;gap:3px}
-.startAuthBtn .saText b{font-size:18.62px;font-weight:800;letter-spacing:.1px}
-.startAuthBtn .saText i{font-style:normal;font-size:17.32px;font-weight:500;opacity:.82;line-height:1.3}
 .startContinue{margin-top:12px}
 .startContinue .primary{width:100%}
+.startSaveNote{margin:9px 0 0;font-size:17.86px;line-height:1.55;color:#7d9b91;text-align:center}
+.startSaveNote b{color:#a9c9bd}
 .startSecondary{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
 .startSecondary .ghost{flex:1 1 200px;margin:0}
-@media (max-width:560px){.startAuth{grid-template-columns:1fr}}
 .labIntro{margin-top:12px;color:#a9c4bb;line-height:1.5}
 .iconBtn.labBtn{width:auto;padding:0 10px;color:#b8f6de;white-space:nowrap}
 .labToggle{display:flex;gap:8px;align-items:center;margin-top:20px}
@@ -1354,105 +1376,6 @@ body.is-touch #touchTip{display:block}
   background:rgba(255,255,255,.035);border-left:2px solid rgba(143,240,200,.35);border-radius:7px}
 .dcNote b{color:#d8f0e6;font-weight:500}
 
-/* ============================================================
-   Account system
-   ============================================================ */
-#authBtn.signed{background:rgba(95,208,168,.26);border-color:rgba(143,240,200,.65);color:#d8fff0;font-weight:600}
-.authCard{width:min(460px,94vw)}
-.authTabs{display:flex;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
-  border-radius:11px;padding:4px;margin-bottom:16px}
-.authTab{flex:1;padding:9px 10px;border-radius:8px;border:none;background:transparent;color:#9fbcb1;
-  font-family:inherit;font-size:18.4px;cursor:pointer;transition:.15s}
-.authTab:hover{color:#d8f0e6}
-.authTab.active{background:rgba(95,208,168,.22);color:#d8fff0;font-weight:600}
-.authField{margin-bottom:13px}
-/* ---- account: Google first, the email code as the fallback ---- */
-.authOauth{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
-  padding:11px 14px;margin-bottom:14px;border-radius:11px;cursor:pointer;
-  font-size:18.4px;font-weight:800;font-family:inherit;color:#12251f;
-  background:linear-gradient(180deg,#ffffff,#e8f2ee);
-  border:1px solid rgba(0,0,0,.28);
-  box-shadow:0 2px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.9)}
-.authOauth b{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;
-  font:800 17.98px/1 Arial,sans-serif;color:#fff;
-  background:conic-gradient(from 0deg,#ea4335 0 25%,#fbbc05 0 50%,#34a853 0 75%,#4285f4 0)}
-.authOauth:hover{filter:brightness(1.04)}
-.authOauth:disabled{opacity:.55;cursor:default;filter:none}
-.authOr{display:flex;align-items:center;gap:9px;margin:0 0 13px}
-.authOr i{flex:1;height:1px;background:rgba(255,255,255,.13)}
-.authOr span{font-size:17.56px;font-weight:800;letter-spacing:.1em;color:#7d9b91;text-transform:uppercase}
-
-/* ---- start screen: what "guest" actually means, said where it is decided ---- */
-.startGuest{margin:12px 0 0;font-size:17.86px;line-height:1.6;color:#7d9b91;text-align:center}
-.startGuest b{color:#a9c9bd}
-
-.authField label{display:block;font-size:18.16px;color:#a9c4bb;margin-bottom:5px}
-.authField input{width:100%;height:42px;padding:0 13px;border-radius:10px;font-size:18.52px;font-family:inherit;
-  background:rgba(6,14,18,.72);border:1px solid rgba(255,255,255,.16);color:#eafaf4;transition:.15s}
-.authField input::placeholder{color:#5f8074}
-.authField input:focus{outline:none;border-color:rgba(143,240,200,.65);background:rgba(6,14,18,.9);
-  box-shadow:0 0 0 3px rgba(143,240,200,.12)}
-.authField input.bad{border-color:rgba(226,75,74,.8)}
-.authErr{display:none;font-style:normal;font-size:17.98px;color:#ff9b8a;margin-top:5px;line-height:1.45}
-.authErr.show{display:block}
-.authKeep{display:flex;align-items:flex-start;gap:8px;font-size:18.16px;color:#9fbcb1;
-  margin:4px 0 14px;cursor:pointer;line-height:1.5}
-.authKeep input{margin-top:2px;accent-color:#4fd6a4;width:15px;height:15px}
-.authMsg{display:none;font-size:18.16px;line-height:1.5;padding:9px 12px;border-radius:9px;margin-bottom:12px}
-.authMsg.show{display:block}
-.authMsg.err{background:rgba(226,75,74,.12);border:1px solid rgba(226,75,74,.4);color:#ffb9ad}
-.authMsg.ok{background:rgba(79,214,164,.12);border:1px solid rgba(79,214,164,.4);color:#a8ffdd}
-.authSubmit{width:100%;margin-top:2px}
-.authAlt{margin-top:12px}
-.authImport{background:rgba(255,220,120,.08);border:1px solid rgba(255,220,120,.35);border-radius:11px;padding:12px 14px}
-.authImport b{display:block;font-size:18.4px;color:#ffe8b0;font-weight:600;margin-bottom:4px}
-.authImport span{display:block;font-size:18.16px;color:#c9b993;line-height:1.55}
-.authImportBtns{display:flex;gap:8px;margin-top:11px}
-.authImportBtns button{flex:1;padding:9px 12px;font-size:18.28px}
-.authWho{display:flex;align-items:center;gap:13px;margin-bottom:16px}
-.authAvatar{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:22.7px;font-weight:600;color:#0d1418;background:linear-gradient(140deg,#b6ffdf,#4fd6a4 60%,#37b6d8)}
-.authNameBig{font-size:19.3px;font-weight:500;color:#eafaf4}
-.authEmailBig{font-size:18.16px;color:#8fb2a6;margin-top:2px;word-break:break-all}
-.authStats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
-.authStat{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:10px;
-  padding:10px 8px;text-align:center}
-.authStat.wide{grid-column:1 / -1}
-.authStat b{display:block;font-size:19.05px;color:#8ff0c8;font-weight:600;line-height:1.3}
-.authStat span{display:block;font-size:17.72px;color:#8fb2a6;margin-top:3px}
-.authStat.wide b{font-size:18.28px;color:#d8f0e6}
-.authUserActions{display:flex;gap:8px;flex-wrap:wrap}
-.authUserActions button{flex:1;min-width:110px;padding:10px 12px;font-size:18.28px}
-.ghost.danger{color:#ff9b8a;border-color:rgba(226,75,74,.4)}
-.ghost.danger:hover{background:rgba(226,75,74,.14);border-color:rgba(226,75,74,.7)}
-.authFoot{gap:12px}
-/* ---- squads, roles and the support ward ---- */
-.squadHead{display:flex;align-items:center;gap:10px;margin:14px 0 8px;padding:7px 11px;border-radius:9px;
-  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08)}
-.squadHead.on{background:linear-gradient(90deg,rgba(143,240,200,.16),rgba(143,240,200,.04));border-color:rgba(143,240,200,.4)}
-.squadHead>span:first-child{font:800 18.16px/1 ui-sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8ff0c8}
-.squadHead.on>span:first-child{color:#eafff6}
-.squadCount{font:700 17.86px/1 ui-monospace;color:#7d9b91}
-.squadUse{margin-left:auto;padding:5px 11px;border-radius:7px;border:1px solid rgba(143,240,200,.35);
-  background:rgba(143,240,200,.10);color:#bff5e0;font:700 17.86px/1 ui-sans-serif;cursor:pointer}
-.squadUse:hover{background:rgba(143,240,200,.2)}
-.charKit{margin-top:5px;font:600 17.56px/1.5 ui-monospace;color:#7bbfa3;letter-spacing:.02em}
-#charRole{font:700 17.32px/1 ui-sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#0b1a18;
-  background:linear-gradient(180deg,#b9f5dd,#7bd8b4);padding:2px 6px;border-radius:5px;margin-left:2px}
-.authNote{font-size:17.86px;color:#7d9b91;line-height:1.55;flex:1}
-@media (max-width:520px){
-  .authStats{grid-template-columns:1fr 1fr}
-  .authUserActions button{min-width:0}
-}
-
-/* ---- cloud account (email OTP) ---- */
-.authSend{width:100%;padding:11px 14px;font-size:18.4px;margin-bottom:14px}
-.authSend:disabled{opacity:.55;cursor:default}
-.authResend{font-size:17.86px;color:#7d9b91;margin-top:6px;min-height:15px}
-.authHint{font-size:17.86px;color:#7d9b91;line-height:1.6;margin-top:12px;padding-top:11px;
-  border-top:1px dashed rgba(255,255,255,.1)}
-#clCodeRow input{font-size:20.8px;letter-spacing:8px;text-align:center;font-variant-numeric:tabular-nums}
-.clStatNote{margin-top:8px;font-size:17.98px;color:#ffb9ad;line-height:1.5}
 
 /* ============================================================
    Combat system — Genshin-style HUD, feedback, shop & party
@@ -2699,8 +2622,18 @@ body.is-touch .kbdHint{display:none}
 @media (max-height:900px) and (min-width:621px){
   .dcHow{max-height:34px}
   .dcStage svg{max-height:16vh}
-  .dcStage.ionBoard svg{max-height:10vh}
-  #dcIonicWrap{max-height:110px}
+  /* A covalent board carries no step strip and no bracket bar, so its card
+     still has room below the 90vh cap. NH3's three-atom fan makes a tall
+     viewBox, and at 16vh that drew its electron slots 13 px across - below the
+     size anyone can count. The covalent stage takes the spare height; the
+     ionic stage keeps the smaller share it needs for its strip and ledger. */
+  .dcStage:not(.ionBoard) svg{max-height:22vh}
+  /* 10vh drew the ionic discs 53 px across and their electron slots 14 px -
+     the counting exercise at the size of a full stop. The totals row still
+     fits at 14vh because the stage's own note is what was pushing it down,
+     so the diagram gets the height back instead. */
+  .dcStage.ionBoard svg{max-height:14vh}
+  #dcIonicWrap{max-height:88px}
   /* Shrinking the diagram to make room for the totals is the wrong trade - the
      drawing is the question. The ledger therefore lives outside the scroll area
      (see template.html), so no sticky or fixed positioning is needed here. */
@@ -2711,7 +2644,13 @@ body.is-touch .kbdHint{display:none}
   /* The "transferred its valence electrons" note sits inside the stage on ionic
      boards and costs another 72 px there. Same information, stated in two lines
      instead of four. */
-  .dcNote{margin-top:6px;padding:6px 9px;font-size:17px;line-height:1.32}
+  /* The "transferred its valence electrons" note sits inside the stage on ionic
+     boards. It is one sentence of context and it was costing 55 px on the
+     board with five ions, which pushed the ledger 32 px under the fold - the
+     ledger being the row the player has to read to answer. One line, scrolling
+     in place, keeps the sentence without spending the height. */
+  .dcNote{margin-top:4px;padding:4px 8px;font-size:17px;line-height:1.28;
+    max-height:2.7em;overflow-y:auto;scrollbar-width:thin}
 }
 
 /* ---------- phone: 44 px targets, no clipped labels (rubric R5) ----------

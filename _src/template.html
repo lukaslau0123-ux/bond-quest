@@ -33,9 +33,6 @@
     <button class="iconBtn gachaHudBtn" id="gachaBtn" title="Companion draw · one charge per 2 challenges">✦ <span id="gachaBadge"></span></button>
         <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
     <button class="iconBtn" id="helpBtn" title="How to play">?</button>
-    <!-- Always on screen, outside the "..." menu: a player who is signed in as
-         the wrong person has to be able to see the account and switch it. -->
-    <button class="iconBtn acctBtn" id="acctBtn" title="Account — sign in, switch account, sign out"><span id="acctGlyph">◎</span><span id="acctName">Sign in</span></button>
     <button class="iconBtn moreBtn" id="moreBtn" title="More" aria-haspopup="true" aria-expanded="false">⋯</button>
     <!-- The five buttons below were five more glyphs in the same row, which is
          how a beginner ended up looking at thirteen unlabelled icons and two
@@ -44,7 +41,6 @@
     <div id="moreMenu" class="moreMenu" hidden>
       <button class="moreItem" id="charBtn" title="Switch character (C)"><span class="moreGlyph">☻</span><span class="moreLabel" data-more="char">Character</span><span class="moreKey">C</span></button>
       <button class="moreItem" id="glossaryBtn" title="Glossary"><span class="moreGlyph">Aa</span><span class="moreLabel" data-more="glossary">Glossary</span></button>
-      <button class="moreItem" id="authBtn" title="Sign in / Register"><span class="moreGlyph" id="authGlyph">◎</span><span class="moreLabel" data-more="auth">Sign in</span></button>
       <button class="moreItem" id="exportBtn" title="Export data"><span class="moreGlyph">↓</span><span class="moreLabel" data-more="export">Export data</span></button>
       <button class="moreItem" id="muteBtn" title="Sound on/off"><span class="moreGlyph" id="muteGlyph">🔊</span><span class="moreLabel" data-more="mute">Sound</span></button>
     </div>
@@ -102,8 +98,17 @@
     </div>
 
     <div class="qpCur">
-      <div class="qpTag" id="qpTag">CURRENT OBJECTIVE</div>
-      <div class="qpName" id="qpName">—</div>
+      <div class="qpLead">
+        <div class="qpArt" id="qpArt" aria-hidden="true"></div>
+        <div class="qpLeadText">
+          <div class="qpTag" id="qpTag">CURRENT OBJECTIVE</div>
+          <div class="qpName" id="qpName">—</div>
+          <div class="qpSubRow">
+            <span class="qpChip" id="qpChip">Quiz</span>
+            <span class="qpRole" id="qpRole"></span>
+          </div>
+        </div>
+      </div>
       <div class="qpDesc" id="qpDesc">—</div>
       <div class="qpMeta">
         <span class="qpArrow" id="qpArrow">▲</span>
@@ -121,7 +126,6 @@
 
     <button class="qpToggle" id="qpToggle"><span id="qpToggleLabel">Quest list</span> <span id="qpCaret">▾</span></button>
     <div class="qpList" id="qpList"></div>
-
     <div class="qpBtnRow">
       <button class="qpMapBtn" id="qpMapBtn"><span id="qpMapLabel">Map</span> <kbd>M</kbd></button>
       <button class="qpMapBtn" id="qpWpBtn"><span id="qpWpLabel">Warp</span> <kbd>T</kbd></button>
@@ -216,16 +220,12 @@
     <div class="startMeta" id="startMeta"><span>🎓 Built for F4 chemistry</span><span>🖱️ No reading required to start</span><span>⏱️ Finish in one sitting</span></div>
     </div>
     <div class="startFoot">
-      <!-- Two ways in, side by side and named in full. The account control
-           used to live only inside the "..." menu behind the world, so a player
-           who skipped past the start screen could never find it again. -->
-      <div class="startAuth" id="startAuth">
-        <button id="startSignInBtn" class="primary startAuthBtn"><span class="saGlyph">◎</span><span class="saText"><b>Sign in / create account</b><i id="startSignInSub">Save to the cloud — play on any computer</i></span></button>
-        <button id="startGuestBtn" class="ghost startAuthBtn"><span class="saGlyph">▷</span><span class="saText"><b>Play as guest</b><i>No account — progress stays in this browser</i></span></button>
-      </div>
-      <p class="startGuest" id="startGuestNote">Guest mode — your progress is saved in <b>this browser only</b>, not on another computer. Choose <b>Sign in</b> in the top-right corner to keep it.</p>
-      <div class="startContinue" id="startContinue" hidden>
-        <button id="startBtn" class="primary">Continue — pick up where you left off</button>
+      <!-- One way in, and it says where the save lives. There is no account:
+           progress is written to this browser's storage, so the button names
+           the browser instead of promising a cloud that does not exist. -->
+      <div class="startContinue" id="startContinue">
+        <button id="startBtn" class="primary">Start — learn by playing</button>
+        <p class="startSaveNote" id="startSaveNote">Progress saves automatically in <b>this browser</b>, on this computer. Nothing is uploaded.</p>
       </div>
       <div class="startSecondary">
         <button id="startNewBtn" class="ghost" hidden>Start the story from the beginning</button>
@@ -418,59 +418,6 @@
   </div>
 </div>
 
-<div id="clModal" class="modal">
-  <div class="modalCard authCard">
-    <div class="modalHead">
-      <div class="chestIcon">◍</div>
-      <div>
-        <div class="npcName">Account</div>
-        <div class="npcLine">Sign in with Google or an email code — your progress then syncs to the cloud</div>
-      </div>
-    </div>
-    <div class="modalBody">
-      <div id="clGuest">
-        <button type="button" class="authOauth" id="clGoogle"><b>G</b><span>Continue with Google</span></button>
-        <div class="authOr"><i></i><span>or use an email code</span><i></i></div>
-        <form id="clForm" novalidate>
-          <div class="authField">
-            <label for="clEmail">Email</label>
-            <input id="clEmail" type="email" placeholder="you@example.com" autocomplete="email" inputmode="email">
-            <em class="authErr" id="clErrEmail"></em>
-          </div>
-          <button type="button" class="ghost authSend" id="clSend">Send code</button>
-          <div class="authField" id="clCodeRow" style="display:none">
-            <label for="clCode">6-digit code</label>
-            <input id="clCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">
-            <em class="authErr" id="clErrCode"></em>
-            <div class="authResend" id="clResend"></div>
-          </div>
-          <div class="authMsg" id="clMsg"></div>
-          <button type="button" class="primary authSubmit" id="clVerify" style="display:none">Sign in / Register</button>
-        </form>
-        <div class="authAlt" id="clAlt"></div>
-      </div>
-
-      <div id="clUser" class="authUserView" style="display:none">
-        <div class="authWho">
-          <div class="authAvatar" id="clAvatar">?</div>
-          <div>
-            <div class="authNameBig" id="clName">—</div>
-            <div class="authEmailBig" id="clEmailView">—</div>
-          </div>
-        </div>
-        <div class="authStats" id="clStats"></div>
-        <div class="authUserActions">
-          <button type="button" class="ghost" id="clExport">Export progress</button>
-          <button type="button" class="primary" id="clSignOut">Sign out</button>
-        </div>
-      </div>
-    </div>
-    <div class="modalFoot authFoot">
-      <span class="authNote">Guest progress lives in this browser only. Sign in and it follows you to any computer.</span>
-      <button class="ghost" id="clClose">Close</button>
-    </div>
-  </div>
-</div>
 
 <div id="vocabModal" class="modal">
   <div class="modalCard">
@@ -765,11 +712,10 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js" crossorigin="anonymous"></script>
 <script>/*__THREE__*/</script>
 <script>/*__DATA__*/</script>
 <script>/*__STORY__*/</script>
-<script>/*__CLOUD__*/</script>
+<script>/*__LOCAL__*/</script>
 <script>/*__MODELS__*/</script>
 <script>/*__VARIANTS__*/</script>
 <script>/*__STYLEB__*/</script>

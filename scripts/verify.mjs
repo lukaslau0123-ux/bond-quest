@@ -5,9 +5,9 @@ import path from 'node:path';
 import { ROOT } from './lib.mjs';
 
 const MIN_KB = 600;                 // 正常約 810 KB，太細代表組裝不完整
-const FILES = ['data.js', 'story.js', 'cloud.js', 'models-preview.js', 'models-variants.js', 'ambient.js', 'swords-preview.js', 'world.js', 'game.js'];
-const PLACEHOLDERS = ['/*__CSS__*/', '/*__THREE__*/', '/*__DATA__*/', '/*__STORY__*/', '/*__CLOUD__*/', '/*__MODELS__*/', '/*__VARIANTS__*/', '/*__AMBIENT__*/', '/*__WORLD__*/', '/*__GAME__*/'];
-const REQUIRED = ['id="questPanel"', 'id="bigMapModal"', 'id="wpModal"', 'id="guildModal"', 'id="shopModal"', 'id="coachCard"', 'id="clModal"', 'id="authBtn"'];
+const FILES = ['data.js', 'story.js', 'local.js', 'models-preview.js', 'models-variants.js', 'ambient.js', 'swords-preview.js', 'world.js', 'game.js'];
+const PLACEHOLDERS = ['/*__CSS__*/', '/*__THREE__*/', '/*__DATA__*/', '/*__STORY__*/', '/*__LOCAL__*/', '/*__MODELS__*/', '/*__VARIANTS__*/', '/*__AMBIENT__*/', '/*__WORLD__*/', '/*__GAME__*/'];
+const REQUIRED = ['id="questPanel"', 'id="bigMapModal"', 'id="wpModal"', 'id="guildModal"', 'id="shopModal"', 'id="coachCard"'];
 
 const rootHtml = path.join(ROOT, 'index.html');
 const siteHtml = path.join(ROOT, 'site', 'index.html');
@@ -1287,7 +1287,7 @@ test('新手第一屏：HUD 唔會擠到省略，次要功能有字', () => {
   must(/id="moreMenu"/.test(th), '冇「更多功能」選單');
   must(/id="moreBtn"/.test(th), '冇打開選單嘅掣');
   const menu = th.slice(th.indexOf('id="moreMenu"'), th.indexOf('id="moreMenu"') + 1600);
-  ['charBtn', 'glossaryBtn', 'authBtn', 'exportBtn', 'muteBtn'].forEach((id) => {
+  ['charBtn', 'glossaryBtn', 'exportBtn', 'muteBtn'].forEach((id) => {
     must(menu.indexOf('id="' + id + '"') >= 0, id + ' 唔在選單內，仍然係 HUD 上一個無字嘅圖案');
     must(new RegExp('data-more="' + id.replace('Btn', '') + '"').test(menu), id + ' 冇中文／英文標籤');
   });
@@ -1460,8 +1460,8 @@ test('第三個化合物做完要即刻有總結，唔可以等到九站全清',
   // The trigger must run from checkAllMainDone() and must not wait for the ninth stop.
   must(/if \(lessonWrapDue\(\)\) \{\s*\n\s*setTimeout\(/.test(g),
     'checkAllMainDone() 冇觸發課程總結，玩家做完三站都冇完結感');
-  must(/state === STATE\.WORLD && !paused && !CLOUD\.isOpen\(\) && !SESSION\.summary/.test(g),
-    '課程總結冇守衛，會喺戰鬥／雲端面板開住時硬彈出嚟');
+  must(/state === STATE\.WORLD && !paused && !SESSION\.summary/.test(g),
+    '課程總結冇守衛，會喺戰鬥進行中硬彈出嚟');
 
   // What it must say: learned, weakest, next.
   must(/What you can now do/.test(g) && /Weakest spot right now/.test(g) && /Next stop/.test(g),
@@ -1981,7 +1981,7 @@ test('\u96e2\u5b50\u9375\u5b9a\u7fa9\u8981\u8aaa\u5f97\u51fa NH\u2084Cl \u9019\u
 });
 
 test('畫面不可以出現 (s) 佔位符：單複數要真嘅算出來', () => {
-  const files = ['data.js', 'story.js', 'cloud.js', 'models-preview.js', 'models-variants.js',
+  const files = ['data.js', 'story.js', 'local.js', 'models-preview.js', 'models-variants.js',
     'ambient.js', 'swords-preview.js', 'world.js', 'game.js'];
 
   /* Pull every quoted string out of a JS source, skipping comments. */
@@ -2215,8 +2215,9 @@ test('訪客段落唔可以叫玩家「Press IN」', () => {
   const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
   must(tpl.indexOf('Press <b>IN</b>') < 0, 'template 仍然寫 Press IN');
   must(g.indexOf('Press <b>IN</b>') < 0, 'game.js 仍然寫 Press IN');
-  must(/choose <b>Sign in<\/b>/i.test(tpl), '英文版冇改成 Choose Sign in（右上角 ◎）');
-  must(/<b>Sign in<\/b>/.test(g) && /top-right corner|right-hand corner|右上角/.test(g), '訪客段落冇講明 Sign in 喺右上角');
+  /* 冇帳號之後，開始畫面要講清楚進度只留喺呢個瀏覽器，唔可以再叫玩家去右上角登入 */
+  must(/this browser/i.test(tpl), '英文版冇講明進度只存喺呢個瀏覽器');
+  must(!/Sign in/i.test(tpl), '開始畫面仍然提 Sign in');
 });
 
 test('教學 banner 中英對照齊全，唔可以只改其中一邊', () => {
@@ -2464,36 +2465,42 @@ test('所有 modal 有 Esc 關閉同 Tab 焦點陷阱', () => {
    one hidden place, or existed without ever saying what it does. Each test below
    is bound to the exact defect, so putting the old behaviour back fails it. */
 
-test('開始畫面一眼睇到兩條路：登入／訪客，而且訪客講明進度存喺邊', () => {
+test('開始畫面只有一個入口，並講明進度存喺呢個瀏覽器', () => {
   const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
   const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
-  const foot = tpl.slice(tpl.indexOf('id="startFoot"') >= 0 ? tpl.indexOf('id="startFoot"') : tpl.indexOf('class="startFoot"'));
-  must(/id="startSignInBtn"/.test(foot), '開始畫面冇「Sign in / create account」按鈕');
-  must(/id="startGuestBtn"/.test(foot), '開始畫面冇「Play as guest」按鈕');
-  must(/Sign in \/ create account/.test(foot), '登入按鈕冇寫清楚係登入／開帳號');
-  must(/Play as guest/.test(foot), '訪客按鈕冇寫「Play as guest」');
-  must(/this browser only/.test(foot), '訪客段落冇講明進度只存呢個瀏覽器');
-  must(!/id="startContinue"[^>]*hidden/.test(foot) || /updateStartScreen/.test(readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8')),
-    '有進度時冇「Continue」入口');
-  // Both doors sit in one grid, so neither is hidden behind the other.
-  must(/\.startAuth\{display:grid;grid-template-columns:1fr 1fr/.test(css), '兩條路唔係並排，細螢幕會睇唔到其中一條');
-  must(/@media \(max-width:560px\)\{\.startAuth\{grid-template-columns:1fr\}/.test(css), '窄螢幕冇改成單欄');
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const foot = tpl.slice(tpl.indexOf('class="startFoot"'));
+  must(/id="startBtn"/.test(foot), '開始畫面冇開始／繼續掣');
+  must(/this browser/i.test(foot), '開始畫面冇講明進度只存喺呢個瀏覽器');
+  must(/id="startSaveNote"/.test(foot), '本機存檔說明冇 id，語言切換改唔到佢');
+  must(!/id="startSignInBtn"|id="startGuestBtn"|id="acctBtn"/.test(tpl), '仍然有登入／帳號入口');
+  must(/\.startSaveNote\{/.test(css), 'startSaveNote 冇樣式');
+  // The Continue label is driven by saved progress, so the button has to exist
+  // unconditionally and be relabelled, not hidden behind a second door.
+  must(/function updateStartScreen/.test(g), '冇 updateStartScreen，繼續入口唔會隨存檔出現');
+  must(/if \(cont\) cont\.hidden = false/.test(g), 'startContinue 仍然被隱藏');
 });
 
-test('右上角有常駐帳號入口，唔可以收埋喺 ⋯ 選單', () => {
+test('冇帳號系統：冇 SDK、冇登入視窗、冇雲端呼叫', () => {
   const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
   const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
-  must(/id="acctBtn"/.test(tpl), '冇常駐帳號掣');
-  const more = tpl.indexOf('id="moreMenu"');
-  const acct = tpl.indexOf('id="acctBtn"');
-  must(acct > 0 && acct < more, '帳號掣喺 ⋯ 選單入面，玩家搵唔到');
-  must(/\$\('acctBtn'\)\.addEventListener\('click'/.test(g), '帳號掣冇綁 click');
-  must(/function renderAcctBtn|renderAcctBtn =/.test(g), '帳號掣冇依登入狀態更新');
-  must(/document\.addEventListener\('bq:auth'/.test(g), '登入狀態改變時帳號掣唔會更新');
-  const fn = g.slice(g.indexOf('function renderAcctBtn'), g.indexOf('function renderAcctBtn') + 1400);
-  must(/signedIn/.test(fn), '登入後帳號掣冇視覺分別');
-  must(/CLOUD\.open\(\)/.test(g), '帳號入口冇開帳號視窗');
+  const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  must(!/workbuddy-cloud-sdk/.test(html), '產物仍然載入雲端 SDK');
+  must(!/id="clModal"/.test(tpl), 'template 仍然有帳號視窗');
+  must(!/CLOUD\./.test(g), 'game.js 仍然呼叫 CLOUD');
+  must(!/Google OAuth|Continue with Google|Sign in \/ create account/.test(tpl), '仍然有登入文案');
+  must(/LOCAL_SAVE\.init\(/.test(g), '開機冇讀本機存檔');
+  must(/LOCAL_SAVE\.save\(\)/.test(g), '進度冇寫入本機存檔');
 });
+
+test('本機存檔讀返舊 guest key，唔可以令既有進度消失', () => {
+  const l = readFileSync(path.join(ROOT, '_src', 'local.js'), 'utf8');
+  must(/const SAVE_KEY = 'bq_guest_v1'/.test(l), '存檔 key 唔係舊 guest key，既有進度會唔見');
+  must(/localStorage\.setItem\(SAVE_KEY/.test(l), '冇寫入 localStorage');
+  must(/try \{ localStorage\.removeItem\(SAVE_KEY\); \} catch/.test(l), '冇清存檔入口');
+  must(/payload\.v = SAVE_VERSION/.test(l), '存檔冇版本號');
+});
+
 
 test('每個劇情節點有角色名、對白、目標同下一步，而且真係畫上畫面', () => {
   const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
@@ -2578,6 +2585,153 @@ test('66 個化合物逐個作答探針', () => {
   const out = String(r.stdout || '');
   must(r.status === 0, '化合物探針 FAIL：' + (out.split('\n').filter((l) => l.includes('FAIL') || l.includes('failur')).slice(0, 3).join(' ') || out.slice(-260)));
   must(out.includes('"ok":true') || out.includes('"ok": true'), '化合物探針冇報 ok:true');
+});
+
+test('離子電子轉移逐個離子分配，唔可以全部倒落第一個陰離子', () => {
+  /* The bug the player reported: CaCl2 showed both transferred electrons on
+     the first Cl- (drawn as a 2- charge) and none on the second, while the
+     total still matched. The old autoPairForSlot counted dots across the whole
+     board; the fix budgets them per ion. Pin the per-ion budget so a rewrite
+     that goes back to a board-wide tally fails here. */
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const at = g.indexOf('function autoPairForSlot');
+  must(at >= 0, '找不到 autoPairForSlot()');
+  const fn = g.slice(at, at + 1600);
+  must(/dcDotsForAtom/.test(fn), 'autoPairForSlot 冇用逐離子的電子預算（dcDotsForAtom）');
+  must(/dcDotsOnAtom/.test(fn), 'autoPairForSlot 冇扣返該離子已放嘅電子（dcDotsOnAtom）');
+  must(!/Object\.keys\(dcq\.marks\)\.forEach/.test(fn), 'autoPairForSlot 仍然用全圖 dot 總數，CaCl₂ 會再畫錯');
+  const forAtom = g.indexOf('function dcDotsForAtom');
+  must(forAtom >= 0, '找不到 dcDotsForAtom()');
+  must(/Math\.max\(0, -\(a\.charge \|\| 0\)\)/.test(g.slice(forAtom, forAtom + 400)),
+    'dcDotsForAtom 冇用電荷絕對值做轉移電子數');
+});
+
+test('電子對 slot 唔可以畫喺鄰居離子圓上面（重疊圈）', () => {
+  /* The screenshot showed two overlapping circles both labelled Cl. On an
+     ionic board there are no bonds, so the old angle picker always produced
+     0/90/180/270 degrees and 0 degrees points straight at the next ion. Slots
+     now score every candidate by clearance from the other ions. */
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const at = g.indexOf('function dcSlots');
+  must(at >= 0, '找不到 dcSlots()');
+  const fn = g.slice(at, at + 2200);
+  must(/clear/.test(fn), 'dcSlots 冇計 slot 對其他離子的淨空');
+  must(/atoms\.forEach\(\(o, oi\)/.test(fn), 'dcSlots 冇逐個其他離子檢查距離');
+  must(/bestScore/.test(fn), 'dcSlots 冇用淨空評分揀位置');
+  must(!/cands\[Math\.min\(cands\.length - 1, Math\.floor\(k \* cands\.length \/ n\)\)\]/.test(fn),
+    'dcSlots 仍然用舊嘅等距取樣，離子板會再畫出重疊圈');
+});
+
+test('dot-and-cross 圖：離子唔重疊、slot 唔壓鄰居、電子數同化學式一致', () => {
+  /* Geometry + chemistry gate over all 15 boards, driven in a real browser.
+     Fails on: overlapping ion discs, an electron slot drawn on another ion,
+     a covalent atom whose drawn electrons are not an octet (or 2 for H),
+     an anion whose outer-electron count does not match its charge, a metal
+     ion still carrying lone pairs, a non-zero ionic charge sum, or a formula
+     whose element ratio disagrees with the atoms on the board. */
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  const probe = path.join(ROOT, 'scripts', 'probe-dc-geometry.mjs');
+  must(existsSync(probe), '找不到 scripts/probe-dc-geometry.mjs');
+  if (!chrome) return;   // CI 無 Chrome，跳過
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'qa-drive.mjs'), probe, '1440', '900'],
+    { encoding: 'utf8', timeout: 300000 });
+  const out = String(r.stdout || '') + String(r.stderr || '');
+  must(r.status === 0, 'dot-and-cross 幾何探針 FAIL：' +
+    (out.split('\n').filter((l) => l.includes('overlaps') || l.includes('expected') || l.includes('sum to') ||
+      l.includes('formula says') || l.includes('lone pairs')).slice(0, 3).join(' ') || out.slice(-260)));
+  must(/"ok": ?true/.test(out), '幾何探針冇報 ok:true');
+});
+
+test('dot-and-cross 圖：15 個板塊都畫得夠大、唔使捲', () => {
+  /* A slot drawn 13 px across cannot be counted, and a ledger pushed under the
+     fold cannot be read. Both were true on a 1440x900 laptop. The covalent
+     stage is allowed more height than the ionic one because it carries no step
+     strip and no bracket bar; the note inside the ionic stage scrolls so the
+     ledger stays on screen. */
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/\.dcStage:not\(\.ionBoard\) svg\{max-height:22vh\}/.test(css),
+    '共價板冇放寬高度，NH₃ 的電子對會細到數唔到');
+  must(/\.dcStage\.ionBoard svg\{max-height:14vh\}/.test(css),
+    '離子板高度上限被改回 10vh，電子對會細到數唔到');
+  must(!/\.dcStage\.ionBoard svg\{max-height:10vh\}/.test(css), '仍然有 10vh 的離子板上限');
+  must(/\.dcNote\{[^}]*max-height:2\.7em[^}]*overflow-y:auto/.test(css),
+    '離子板提示文字會頂起圖表，令電子總表跌出畫面');
+  must(/#dcIonicWrap\{max-height:88px\}/.test(css), '離子步驟條冇收窄，總表會被推落摺線');
+  must(/classList\.toggle\('ionBoard', q\.type === 'ionic'\)/.test(g), 'dcStage 冇標記 ionBoard，高度規則唔會生效');
+});
+
+test('任務面板：每種任務有自己嘅圖案同顏色，唔係一堆文字', () => {
+  /* The complaint was density: the card and the list were one column of text at
+     one size, so re-reading it after a minute away meant reading all of it.
+     The fix is decoration over information that was already there - a portrait
+     for a named client, a glyph per quest type, a chip that names the type, and
+     a colour per type taken from the map pins. Source-level here; the runtime
+     behaviour is covered by probe-quest-panel / probe-quest-types. */
+  const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const html = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+
+  must(/function questGlyph\(type\)/.test(g), '冇 questGlyph()：任務類型冇圖案');
+  must(/function questPortrait\(n\)/.test(g), '冇 questPortrait()：NPC 冇頭像');
+  must(/function questTypeLabel\(n\)/.test(g), '冇 questTypeLabel()：類型冇文字標籤，圖案要人死記');
+  must(/WORLD\.nodeLook\(n\.id\)/.test(g),
+    '頭像唔係用 WORLD.nodeLook()：卡上嘅樣同世界入面嘅人物會走樣');
+  must(/function qpSetArt\(n\)/.test(g), '冇 qpSetArt()：卡片唔會隨任務換圖');
+  must(/qpSetArt\(t\)/.test(g) && /qpSetArt\(null\)/.test(g), 'qpSetArt() 冇喺兩個分支都被叫');
+  /* Decorative, and it must not carry meaning alone. */
+  must(/aria-hidden="true" focusable="false"/.test(g), '圖案/頭像冇 aria-hidden，讀屏會讀出裝飾');
+  must(/function qpSetArt[\s\S]{0,2400}chip\.textContent = questTypeLabel\(n\)/.test(g),
+    '類型標籤冇寫入 chip，圖案就變成唯一線索');
+  /* The card keeps everything it said before. */
+  for (const id of ['qpName', 'qpDesc', 'qpDist', 'qpEta', 'qpGoBtn']) {
+    must(g.includes(`$('${id}')`) || html.includes(`id="${id}"`), `卡片失去 #${id}`);
+  }
+  must(/id="qpArt"/.test(html) && /id="qpChip"/.test(html) && /id="qpRole"/.test(html),
+    'template 冇 qpArt/qpChip/qpRole');
+  /* One colour per type, matching the map pins. */
+  const pairs = [['chest', 'ffc85f'], ['crystal', 'a99ff0'], ['guild', '6fb8e8'], ['shop', 'ff9d5c'], ['npc', '4fd6a4']];
+  for (const [t, hex] of pairs) {
+    must(new RegExp('\\.qpItem\\.t-' + t + ' \\.qiIcon\\{color:#' + hex + '\\}').test(css),
+      `任務類型 ${t} 冇用返地圖釘嘅顏色 #${hex}`);
+  }
+  must(/\.qpArt\.t-chest \~ \.qpLeadText \.qpChip\{background:rgba\(255,200,95/.test(css),
+    'chest 卡嘅類型 chip 冇轉色，同 NPC 卡分唔開');
+  /* The chapter label is a label, not a paragraph. */
+  must(/\.qpTagRow \.qpTag\{[^}]*white-space:nowrap/.test(css) || !/\.qpTagRow/.test(css),
+    '章節標籤可以無限換行，會變成標題上面嘅一段字');
+  /* Rows answer the keyboard the way their role promises. */
+  must(/role="button" tabindex="0" aria-label=/.test(g), '任務列冇 role/tabindex/aria-label');
+  must(/'Enter' \|\| ev\.key === ' '/.test(g) || /ev\.key === 'Enter'/.test(g),
+    '任務列標成 button 但唔答 Enter/空白鍵');
+  must(/\.qpItem:focus-visible\{outline:/.test(css), '任務列冇鍵盤焦點樣式');
+});
+
+test('任務面板：runtime 五種任務都換對圖，而且冇文字被切走', () => {
+  /* The source test cannot tell whether the card actually swaps its portrait for
+     a chest glyph, or whether the chapter label ended up clipped at 280 px. This
+     one drives the real panel in a real browser and clicks one row of each type. */
+  const r = spawnSync(process.execPath, [
+    path.join(ROOT, 'scripts', 'qa-drive.mjs'),
+    path.join(ROOT, 'scripts', 'probe-quest-types.mjs'), '1440', '900',
+  ], { encoding: 'utf8', timeout: 180000 });
+  const out = (r.stdout || '') + (r.stderr || '');
+  must(r.status === 0, '任務面板類型探針 FAIL：' +
+    (out.split('\n').filter((l) => /clips|shows|lost|wraps|only /.test(l)).slice(0, 3).join(' ') || out.slice(-300)));
+  must(/"ok": ?true/.test(out), '類型探針冇報 ok:true');
+});
+
+test('任務面板：卡片保持同樣嘅資訊同高度，唔會擠走「Take me there」', () => {
+  const r = spawnSync(process.execPath, [
+    path.join(ROOT, 'scripts', 'qa-drive.mjs'),
+    path.join(ROOT, 'scripts', 'probe-quest-panel.mjs'), '1440', '900',
+  ], { encoding: 'utf8', timeout: 180000 });
+  const out = (r.stdout || '') + (r.stderr || '');
+  must(r.status === 0, '任務面板探針 FAIL：' +
+    (out.split('\n').filter((l) => /past the panel|too small|is empty|lost|taller|clipped/.test(l)).slice(0, 3).join(' ')
+      || out.slice(-300)));
+  must(/"ok": ?true/.test(out), '面板探針冇報 ok:true');
 });
 
 const failed = results.filter((r) => !r.ok);for (const r of results) {

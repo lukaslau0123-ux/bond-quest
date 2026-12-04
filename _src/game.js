@@ -55,7 +55,7 @@
   function persist() {
     try { localStorage.setItem(KEY, JSON.stringify(SESSION)); }
     catch (e) { storeOk = false; }
-    try { CLOUD.save(); } catch (e) { }
+    try { LOCAL_SAVE.save(); } catch (e) { }
   }
   function logEvent(ev) {
     ev.t = Math.round(activeTime);
@@ -413,7 +413,7 @@
   }
   function saveReview() {
     try { localStorage.setItem(REVIEW_KEY, JSON.stringify({ items: REVIEW.items })); } catch (e) { }
-    try { CLOUD.save(); } catch (e) { }
+    try { LOCAL_SAVE.save(); } catch (e) { }
   }
   function reviewAdd(c, kind) {
     if (!c || KINDS.indexOf(kind) < 0) return;
@@ -487,7 +487,7 @@
   }
   function saveMis() {
     try { localStorage.setItem(MIS_KEY, JSON.stringify({ items: MIS.items })); } catch (e) { }
-    try { CLOUD.save(); } catch (e) { }
+    try { LOCAL_SAVE.save(); } catch (e) { }
   }
   function misAdd(c, step) {
     if (!c || !c.trap) return;
@@ -549,7 +549,7 @@
   }
   function saveIndex() {
     try { localStorage.setItem(INDEX_KEY, JSON.stringify({ items: INDEX.items })); } catch (e) { }
-    try { CLOUD.save(); } catch (e) { }
+    try { LOCAL_SAVE.save(); } catch (e) { }
   }
   function indexBit(kind) { const i = KINDS.indexOf(kind); return i < 0 ? 0 : (1 << i); }
   function indexMark(c, kind) {
@@ -1652,6 +1652,94 @@
     }
     return nextMainNode();
   }
+  /* ---------------- quest panel art ----------------
+     The panel used to be one column of text: a chapter line, a title, three
+     lines of description, a distance, a step sentence, a button and a time
+     budget, all at nearly the same size. Everything was legible and nothing
+     was scannable, so a player re-reading the card after a minute away had to
+     read all of it again to find the one line that had changed.
+
+     Three devices fix that without adding a single new sentence:
+       · a type glyph, so "is this a quiz or a chest?" is answered by shape;
+       · an NPC portrait for the main stops, so "who is asking?" is answered by
+         a face instead of by re-reading the name;
+       · a colour-coded tag and a rule under the header, so the eye can find
+         the title without reading the chapter line first.
+     All three are decoration over information that is already on the card, so
+     every one of them is aria-hidden and the text still carries the meaning. */
+
+  /* Glyphs are drawn on the same 24-unit grid as the map pins (mapGlyph) so a
+     chest reads as a chest in both places. `ink` is currentColor by default,
+     which lets CSS colour them by quest type without a second copy. */
+  function questGlyph(type) {
+    const s = function (d, extra) {
+      return '<path d="' + d + '"' + (extra || '') + '/>';
+    };
+    const fill = ' fill="currentColor" stroke="none"';
+    const line = ' fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+    let body;
+    if (type === 'npc') {
+      /* a head and shoulders: the same silhouette the map uses for a person */
+      body = '<circle cx="12" cy="7.6" r="3.6"' + fill + '/>' +
+        s('M5.2 20.2c0-3.7 3-6.2 6.8-6.2s6.8 2.5 6.8 6.2z', fill);
+    } else if (type === 'chest') {
+      body = s('M4.4 10.4h15.2v9.2H4.4z', line) +
+        s('M4.4 10.4l2.8-4.2h9.6l2.8 4.2', line) +
+        s('M10.6 10.4h2.8v3.6h-2.8z', fill);
+    } else if (type === 'guild') {
+      body = s('M12 3.4l8.2 6.4H3.8z', fill) +
+        s('M5.6 9.8h12.8v9.4H5.6z', line) +
+        s('M10.4 13.4h3.2v5.8h-3.2z', fill);
+    } else if (type === 'shop') {
+      body = s('M4.8 9.6h14.4v9.8H4.8z', line) +
+        s('M8 9.6a4 4 0 0 1 8 0', line) +
+        s('M10.9 12.9h2.2v2.2h-2.2z', fill);
+    } else {
+      /* vocabulary crystal: a faceted gem, matching the map's shard */
+      body = s('M12 3.6l5.6 5.2-2.4 11.6H8.8L6.4 8.8z', fill);
+    }
+    return '<svg class="qiGlyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + '</svg>';
+  }
+
+  /* Which NPC is asking. Mains have a named client in the story data; side
+     stops have a label. Either way the portrait is built from the same look
+     table the 3D figure uses, so the face on the card and the figure in the
+     world cannot drift apart. */
+  function questPortrait(n) {
+    let look = null;
+    try { look = WORLD.nodeLook ? WORLD.nodeLook(n.id) : null; } catch (e) { look = null; }
+    if (!look) return '';
+    const robe = hexColor(look.robe);
+    const robe2 = hexColor(look.robe2);
+    const trim = hexColor(look.trim);
+    const hair = hexColor(look.hair);
+    const skin = '#e9bc98';
+    /* Shoulders, neck, head, hair, and a trim band: five shapes at 44 px, which
+       is enough to tell one client from another without a full figure. */
+    const helm = look.helm === 'helm' || look.helm === 'crown';
+    return '<svg class="qiFace" viewBox="0 0 44 44" aria-hidden="true" focusable="false">' +
+      '<circle cx="22" cy="22" r="21" fill="' + robe2 + '"/>' +
+      '<path d="M6 44c0-9 7.2-14.4 16-14.4S38 35 38 44z" fill="' + robe + '"/>' +
+      '<path d="M18.4 27.4h7.2v5.6h-7.2z" fill="' + skin + '"/>' +
+      '<circle cx="22" cy="20.4" r="8.4" fill="' + skin + '"/>' +
+      (helm
+        ? '<path d="M22 7.4l8.8 6.2H13.2z" fill="' + trim + '"/>'
+        : '<path d="M13.6 20.4a8.4 8.4 0 0 1 16.8 0c0-6.6-2.4-10.6-8.4-10.6s-8.4 4-8.4 10.6z" fill="' + hair + '"/>') +
+      '<path d="M8.8 40.6c1.6-3.2 4-4.8 6.4-5.4M35.2 40.6c-1.6-3.2-4-4.8-6.4-5.4" fill="none" stroke="' + trim +
+      '" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>' +
+      '</svg>';
+  }
+
+  /* The chip that names the quest type in words as well as shape, so the glyph
+     never has to be learned. */
+  function questTypeLabel(n) {
+    if (n.type === 'npc') return bi('Quiz', '問答');
+    if (n.type === 'chest') return bi('Draw', '畫圖');
+    if (n.type === 'guild') return bi('Guild', '公會');
+    if (n.type === 'shop') return bi('Shop', '商店');
+    return bi('Word', '詞彙');
+  }
+
   function nodeTitle(n) {
     if (n.type === 'npc') return bi('Classify ' + COMP[n.compound].f, '分類 ' + COMP[n.compound].f);
     if (n.type === 'chest') return bi('Dot-cross: ' + DC[n.dc].compound, '點叉圖：' + DC[n.dc].compound);
@@ -1692,11 +1780,19 @@
   function qpItem(n, num, current) {
     const isDone = done.has(n.id);
     const lock = isLockedNode(n).locked;
-    const cls = 'qpItem' + (isDone ? ' done' : '') + (lock && !isDone ? ' lock' : '') + (current && current.id === n.id ? ' cur' : '');
-    const icon = isDone ? '✓' : (lock ? '!' : num);
+    const cls = 'qpItem t-' + n.type + (isDone ? ' done' : '') + (lock && !isDone ? ' lock' : '') + (current && current.id === n.id ? ' cur' : '');
+    /* The number column said nothing a player needed: a locked row showed "!"
+       and a done row a tick, and the rest were position numbers in a list that
+       is already ordered. It now carries the quest type as a glyph, which is
+       the one thing a player scanning the list actually has to tell apart.
+       Shape carries the type, so the row stays readable in greyscale. */
+    const badge = isDone
+      ? '<span class="qiTick" aria-hidden="true">✓</span>'
+      : questGlyph(n.type);
     const sub = (n.type === 'crystal' ? bi('Vocab shard', '詞彙碎片') : (n.label ? bi(n.label.en, n.label.zh || n.label.en) : '')) + (isDone ? ' · ' + bi('Done', '已完成') : '');
-    return '<div class="' + cls + '" data-id="' + n.id + '">' +
-      '<div class="qiIcon">' + icon + '</div>' +
+    const label = nodeTitle(n) + ' — ' + questTypeLabel(n) + (isDone ? ' · ' + bi('Done', '已完成') : '');
+    return '<div class="' + cls + '" data-id="' + n.id + '" role="button" tabindex="0" aria-label="' + label.replace(/"/g, '&quot;') + '">' +
+      '<div class="qiIcon" aria-hidden="true">' + badge + '</div>' +
       '<div class="qiBody"><div class="qiName">' + nodeTitle(n) + '</div>' +
       '<div class="qiSub">' + sub + '</div></div></div>';
   }
@@ -1720,7 +1816,7 @@
     $('qpList').innerHTML = html;
 
     $('qpList').querySelectorAll('.qpItem').forEach(el => {
-      el.addEventListener('click', () => {
+      const pick = () => {
         const id = el.dataset.id;
         if (done.has(id)) return;
         trackedId = id;
@@ -1728,6 +1824,13 @@
         renderQuestPanel();
         toast(chromeStrings().objectiveSet + nodeTitle(NODES.find(x => x.id === id)));
         if (mapOpen) drawBigMap();
+      };
+      el.addEventListener('click', pick);
+      /* The rows carry role="button" for screen readers, so they have to answer
+         the keyboard the way a button does - otherwise the role is a promise
+         the element does not keep. */
+      el.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') { ev.preventDefault(); pick(); }
       });
     });
   }
@@ -1743,6 +1846,43 @@
     $('qpTab').setAttribute('aria-expanded', String(!questCollapsed));
     const ft = $('qpFoldLabel'); if (ft) ft.textContent = questCollapsed ? chromeStrings().show : chromeStrings().hide;
     const tt = $('qpTab'); if (tt) tt.setAttribute('aria-label', bi('Expand quest panel', '展開任務面板'));
+  }
+
+  /* The card's anchor image. A named client gets a portrait built from the same
+     look table as their 3D figure, so the face on the card is the face in the
+     world; a chest, a crystal or a landmark gets its type glyph at the same
+     size instead, because a chest is not a person. Either way the lead block is
+     never empty and every card keeps the same rhythm. */
+  let qpArtSig = '';
+  function qpSetArt(n) {
+    const art = $('qpArt');
+    if (!art) return;
+    const sig = n ? (n.id + '|' + n.type + '|' + LANG) : 'none|' + LANG;
+    if (sig === qpArtSig) return;
+    qpArtSig = sig;
+    const chip = $('qpChip');
+    const role = $('qpRole');
+    if (!n) {
+      art.className = 'qpArt';
+      art.innerHTML = questGlyph('crystal');
+      if (chip) chip.textContent = bi('Complete', '完成');
+      if (role) role.textContent = '';
+      return;
+    }
+    const st = (window.Story && n.main) ? window.Story.forNode(n.id) : null;
+    art.className = 'qpArt t-' + n.type;
+    art.innerHTML = (n.type === 'npc' ? questPortrait(n) : '') || questGlyph(n.type);
+    if (chip) chip.textContent = questTypeLabel(n);
+    if (role) {
+      const Z = ZONES[n.zone];
+      /* Where, not who. The client's name is already the first half of the title
+         ("Ion Sage · Classify NaCl"), and their job description ("Keeper of the
+         White Flats") is flavour - the line that earns its place under the title
+         is the region the stop is in, because that is what a player deciding
+         whether to walk there actually needs, and it is short enough to fit on
+         one line at panel width. */
+      role.textContent = bi(Z.en, Z.zh);
+    }
   }
 
   function renderQuestPanel() {
@@ -1763,6 +1903,7 @@
       $('qpBear').textContent = '';
       $('qpStep').textContent = '';
       $('qpArrow').style.transform = 'rotate(0deg)';
+      qpSetArt(null);
     } else {
       const p = WORLD.player.position;
       const dx = t.x - p.x, dz = t.z - p.z;
@@ -1770,10 +1911,22 @@
       const lock = isLockedNode(t);
       const st = (window.Story && t.main) ? window.Story.forNode(t.id) : null;
       const zhStory = st && window.Story.zhFor ? window.Story.zhFor(t.id) : null;
-      $('qpTag').textContent = st
-        ? bi(window.Story.chapterLabel(t.id), window.Story.chapterLabelZh ? window.Story.chapterLabelZh(t.id) : null)
-        : bi(t.main ? 'CURRENT OBJECTIVE' : 'SIDE QUEST', t.main ? '當前目標' : '支線任務');
-      $('qpName').textContent = st
+      /* The chapter LINE used to be "THE SALT OF THE EARTH · Chapter II · The
+         White Flats" - the place half of which the role line already names
+         ("Keeper of the White Flats"). Printing both made the header four lines
+         of small caps before the player reached the title, which is the density
+         this panel was meant to lose. The tag keeps the chapter, the role keeps
+         the place, and neither repeats the other. */
+      const chap = (st && window.Story.chapterFor) ? window.Story.chapterFor(t.id) : null;
+      /* The chapter's own label is "Chapter II · The White Flats" - one string
+         that wraps to three lines at panel width, which is exactly the density
+         this card was meant to lose. Split, the number labels the card and the
+         place becomes the line under the title, so both fit on one line and
+         neither repeats the other. */
+      const chapParts = chap ? String(bi(chap.sub, chap.zhSub || chap.sub)).split('·') : null;
+      $('qpTag').textContent = chapParts
+        ? chapParts[0].trim()
+        : bi(t.main ? 'CURRENT OBJECTIVE' : 'SIDE QUEST', t.main ? '當前目標' : '支線任務');      $('qpName').textContent = st
         ? ((zhStory && isZh() ? zhStory.client : st.client) + ' · ' + nodeTitle(t))
         : nodeTitle(t);
       $('qpDesc').textContent = st
@@ -1813,6 +1966,7 @@
            here only cost a third line: 458 px of panel for one instruction. */
         $('qpStep').textContent = bi('Too far to see it? Press M for the big map.', '睇唔到光柱？按 M 開大地圖。');
       }
+      qpSetArt(t);
     }
     syncQuestGo(t);
     renderQuestList(t);
@@ -2186,7 +2340,7 @@
       loopNote: '一個化合物 = 四條短問題，約兩分鐘。',
       meta: ['🎓 為中四化學而設', '🖱️ 毋須讀字都開得', '⏱️ 一次坐定就做完'],
       start: '開始 — 邊玩邊學', explore: '自由探索（跳過教學）',
-      guest: '訪客模式 — 你的進度只儲存在<b>這個瀏覽器</b>。換機就不會跟住你。按右上角 <b>⋯</b>，揀 <b>Sign in</b> 就可以保存。',
+      saveNote: '進度會自動儲存在<b>這個瀏覽器</b>，只留喺呢部電腦。唔會上傳到任何地方。',
       missions: '任務', hide: '收起', show: '展開',
       questList: '任務清單', map: '地圖', warp: '傳送', questsTab: '任務',
       chemLab: '化學實驗室', labTitle: '打開下一個化學挑戰',
@@ -2207,7 +2361,7 @@
       loopNote: 'One compound = four short questions, about two minutes.',
       meta: ['🎓 Built for F4 chemistry', '🖱️ No reading required to start', '⏱️ Finish in one sitting'],
       start: 'Start — learn by playing', explore: 'Free roam (skip tutorial)',
-      guest: 'Guest mode — your progress is saved in <b>this browser only</b>, not on another computer. Choose <b>Sign in</b> in the top-right corner to keep it.',
+      saveNote: 'Progress saves automatically in <b>this browser</b>, on this computer. Nothing is uploaded.',
       missions: 'MISSIONS', hide: 'Hide', show: 'Show',
       questList: 'Quest list', map: 'Map', warp: 'Warp', questsTab: 'Quests',
       chemLab: 'Chem Lab', labTitle: 'Open the next chemistry challenge',
@@ -2279,7 +2433,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     }
     const sb = $('startBtn'); if (sb) sb.textContent = S.start;
     const eb = $('exploreBtn'); if (eb) eb.textContent = S.explore;
-    set('startGuestNote', S.guest);
+    set('startSaveNote', S.saveNote);
     set('qpTitle', S.missions);
     set('qpFoldLabel', questCollapsed ? S.show : S.hide);
     set('qpToggleLabel', S.questList); set('qpMapLabel', S.map); set('qpWpLabel', S.warp);
@@ -2448,7 +2602,6 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     const labels = {
       char: bi('Character', '角色'),
       glossary: bi('Glossary', '詞彙表'),
-      auth: bi('Sign in', '登入'),
       export: bi('Export data', '匯出資料'),
       mute: bi('Sound', '音效')
     };
@@ -2648,7 +2801,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
   }
 
   function openNextLab() {
-    if (!started || paused || state !== STATE.WORLD || CLOUD.isOpen()) return;
+    if (!started || paused || state !== STATE.WORLD) return;
     const node = nextMainNode();
     guided = true;
     tutStep = 0;
@@ -2660,47 +2813,21 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     else openDotCross(node);
   }
 
-  /* ---------------- account entry points ----------------
-     The account control used to exist only inside the "..." menu, behind the
-     world HUD, which meant a player who walked past the start screen could not
-     get back to it and a player with no account never saw the choice at all.
-     Two surfaces now: a named pair of buttons on the start screen, and a
-     permanent chip in the top bar that always shows who you are. */
-  function acctLabel(user) {
-    if (!user) return 'Sign in';
-    const name = String(user.name || user.email || '').trim();
-    if (!name) return 'Signed in';
-    const first = name.split(/\s+/)[0];
-    return first.length > 14 ? first.slice(0, 13) + '…' : first;
-  }
-  function renderAcctBtn() {
-    const btn = $('acctBtn');
-    if (!btn) return;
-    let user = null;
-    try { user = (window.CLOUD && CLOUD.user) ? CLOUD.user() : null; } catch (e) { user = null; }
-    const nameEl = $('acctName'), glyphEl = $('acctGlyph');
-    const label = acctLabel(user);
-    if (nameEl) nameEl.textContent = label;
-    if (glyphEl) glyphEl.textContent = user ? '✓' : '◎';
-    btn.classList.toggle('signedIn', !!user);
-    btn.title = user
-      ? 'Signed in as ' + (user.name || user.email || 'this account') + ' — click to switch account or sign out'
-      : 'Account — sign in, create an account, or switch account';
-    btn.setAttribute('aria-label', btn.title);
-  }
-  /* A returning player needs a third door: "continue", not "start again". The
-     two entry buttons stay visible either way, so the account choice is never
-     hidden behind the question of whether you have progress. */
+  /* ---------------- start screen ----------------
+     There is no account any more: progress lives in this browser's storage.
+     The only state the start screen has to report is whether there is anything
+     to come back to, so "Continue" and "start from the beginning" appear
+     together as soon as one main stop is done. */
   function updateStartScreen() {
     const has = done.size > 0 || correctCount > 0 || tutSeen();
     const cont = $('startContinue'), fresh = $('startNewBtn');
-    if (cont) cont.hidden = !has;
+    if (cont) cont.hidden = false;
     if (fresh) fresh.hidden = !has;
-    const btn = $('startSignInBtn');
-    if (btn && $('startSignInSub')) {
-      $('startSignInSub').textContent = has
-        ? 'Sign in to load the progress saved to your account'
-        : 'Save to the cloud — play on any computer';
+    const btn = $('startBtn');
+    if (btn) {
+      btn.textContent = has
+        ? 'Continue — pick up where you left off'
+        : 'Start — learn by playing';
     }
   }
   /* Replaying the story is not the same as wiping the account: chemistry
@@ -3250,25 +3377,49 @@ function chemistryDiagram(c, kind) {
       const centre = spec ? spec.centre : p.sym;
       const links = spec ? spec.links : [{ sym: p.sym, pairs: Math.max(1, p.bond || 1) }];
       const n = links.length;
-      const around = [];
-      for (let i = 0; i < n; i++) { const a = i * Math.PI * 2 / n - Math.PI / 2; around.push([50 + Math.cos(a) * (n === 2 ? 33 : 31), 51 + Math.sin(a) * (n === 2 ? 33 : 29)]); }
-      art = '<svg class="moleculeSvg" viewBox="0 0 420 180" role="img" aria-label="' + bi('Electron pair scaffold', '電子對支架') + '"><rect width="420" height="180" rx="16" fill="#0c2026"/>';
-      around.forEach((q, i) => {
-        const L = links[i];
-        const x = 130 + q[0] * 1.1, y = 28 + q[1] * 1.05;
-        art += '<line x1="185" y1="82" x2="' + x + '" y2="' + y + '" stroke="#70d8c0" stroke-width="5"/>';
-        art += '<circle cx="' + x + '" cy="' + y + '" r="20" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" fill="#efffff" font-size="18">' + L.sym + '</text>';
-        const mx = (185 + x) / 2, my = (82 + y) / 2;
-        const dx = x - 185, dy = y - 82, len = Math.hypot(dx, dy) || 1;
-        const ux = dx / len, uy = dy / len, px = -uy, py = ux;
+      /* The old scaffold placed every partner at a fixed 31-33 unit radius with
+         a 29-unit centre circle and 20-unit partner circles, so a two-atom
+         molecule (Cl₂, H₂, HCl) drew its two circles 33 units apart - they
+         overlapped by up to 16 units and the player saw two discs carrying the
+         same symbol stacked on top of one another. The shared-pair dots were
+         anchored at the midpoint of the centre-to-partner line, which sits
+         inside the centre circle, so every bond pair was painted underneath an
+         opaque disc and could not be seen at all. Both are layout faults, not
+         drawing faults: the circles must be far enough apart that they cannot
+         touch, and the dots must live in the gap between them, which therefore
+         has to be sized from the number of pairs it must hold. */
+      const maxPairs = Math.max(1, ...links.map((L) => L.pairs || 1));
+      const gap = Math.max(26, maxPairs * 13);
+      const geom = n >= 4 ? { cr: 26, pr: 18, angles: [-135, -45, 45, 135] }
+        : n === 3 ? { cr: 28, pr: 20, angles: [-90, 30, 150] }
+          : n === 2 ? { cr: 30, pr: 22, angles: [180, 0] }
+            : { cr: 30, pr: 22, angles: [0] };
+      const dist = geom.cr + geom.pr + gap;
+      const cx = 152, cy = 100;
+      art = '<svg class="moleculeSvg" viewBox="0 0 520 200" role="img" aria-label="' + bi('Electron pair scaffold', '電子對支架') + '"><rect width="520" height="200" rx="16" fill="#0c2026"/>';
+      const placed = [];
+      links.forEach((L, i) => {
+        const a = geom.angles[i % geom.angles.length] * Math.PI / 180;
+        const ux = Math.cos(a), uy = Math.sin(a);
+        placed.push({ L, x: cx + ux * dist, y: cy + uy * dist, ux, uy });
+      });
+      placed.forEach(({ x, y, ux, uy }) => {
+        art += '<line x1="' + (cx + ux * geom.cr) + '" y1="' + (cy + uy * geom.cr) + '" x2="' + (x - ux * geom.pr) + '" y2="' + (y - uy * geom.pr) + '" stroke="#70d8c0" stroke-width="5"/>';
+      });
+      placed.forEach(({ L, ux, uy }) => {
+        const px = -uy, py = ux;
         for (let k = 0; k < L.pairs; k++) {
-          const off = (k - (L.pairs - 1) / 2) * 9;
-          art += '<circle cx="' + (mx + ux * 3.2 + px * off) + '" cy="' + (my + uy * 3.2 + py * off) + '" r="3.5" fill="#ffd86a"/>';
-          art += '<circle cx="' + (mx - ux * 3.2 + px * off) + '" cy="' + (my - uy * 3.2 + py * off) + '" r="3.5" fill="#77cfff"/>';
+          const along = geom.cr + gap * (k + 1) / (L.pairs + 1);
+          const ax = cx + ux * along, ay = cy + uy * along;
+          art += '<circle cx="' + (ax + px * 4.5) + '" cy="' + (ay + py * 4.5) + '" r="3.5" fill="#ffd86a"/>';
+          art += '<circle cx="' + (ax - px * 4.5) + '" cy="' + (ay - py * 4.5) + '" r="3.5" fill="#77cfff"/>';
         }
       });
-      art += '<circle cx="185" cy="82" r="29" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="185" y="89" text-anchor="middle" fill="white" font-weight="700" font-size="24">' + centre + '</text>';
-      art += '<text x="276" y="48" fill="#ffd86a" font-size="17">' + bi('● lone pair = 2', '● 孤對 = 2') + '</text><text x="276" y="82" fill="#a9d9ff" font-size="17">' + bi('● ● bond pair', '● ● 鍵對') + '</text><text x="276" y="119" fill="#a9c9bf" font-size="14">' + bi('shared between atoms', '由兩粒原子共用') + '</text><text x="276" y="144" fill="#a9c9bf" font-size="14">' + bi('double bond = 2 pairs', '雙鍵 = 2 對') + '</text></svg>';
+      placed.forEach(({ L, x, y }) => {
+        art += '<circle cx="' + x + '" cy="' + y + '" r="' + geom.pr + '" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + geom.pr * 0.32) + '" text-anchor="middle" fill="#efffff" font-size="' + Math.round(geom.pr * 0.86) + '">' + L.sym + '</text>';
+      });
+      art += '<circle cx="' + cx + '" cy="' + cy + '" r="' + geom.cr + '" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="' + cx + '" y="' + (cy + geom.cr * 0.3) + '" text-anchor="middle" fill="white" font-weight="700" font-size="' + Math.round(geom.cr * 0.8) + '">' + centre + '</text>';
+      art += '<text x="330" y="48" fill="#ffd86a" font-size="17">' + bi('● lone pair = 2', '● 孤對 = 2') + '</text><text x="330" y="82" fill="#a9d9ff" font-size="17">' + bi('● ● bond pair', '● ● 鍵對') + '</text><text x="330" y="119" fill="#a9c9bf" font-size="14">' + bi('shared between atoms', '由兩粒原子共用') + '</text><text x="330" y="144" fill="#a9c9bf" font-size="14">' + bi('double bond = 2 pairs', '雙鍵 = 2 對') + '</text></svg>';
       caption = bi('Scaffold only: count every shared region once. A double bond contains TWO bond pairs.', '計數支架：每個共用區域要數；雙鍵含兩對鍵對。');
     } else if (c.bond === 1) {
       art = '<svg class="bondSvg" viewBox="0 0 420 150"><defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ffd86a"/></marker></defs><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="102" cy="70" r="42" fill="#285276" stroke="#82c8ff" stroke-width="3"/><circle cx="318" cy="70" r="48" fill="#285a47" stroke="#91e9c4" stroke-width="3"/><text x="102" y="78" text-anchor="middle" fill="white" font-size="27">M⁺</text><text x="318" y="78" text-anchor="middle" fill="white" font-size="27">X⁻</text><line x1="157" y1="68" x2="250" y2="68" stroke="#ffd86a" stroke-width="4" marker-end="url(#arrI)"/><text x="204" y="48" text-anchor="middle" fill="#ffd86a" font-size="15">' + bi('e⁻ transfer', 'e⁻ 轉移') + '</text><text x="210" y="127" text-anchor="middle" fill="#c0d5d0" font-size="14">' + bi('opposite charges attract in a giant lattice', '相反電荷在巨型晶格中互相吸引') + '</text></svg>';
@@ -4122,7 +4273,7 @@ function chemistryDiagram(c, kind) {
   function showChapter(ch) {
     const el = $('chapterCard'); if (!el) return;
     /* A chapter card is an announcement over the world. If the player has a
-       question, the recap, the map or the account window open, the moment has
+       question, the recap or the map open, the moment has
        passed - showing it would just paint text on top of that dialog. */
     if (state !== STATE.WORLD) return;
     if (helpOpen || mapOpen || wpOpen || coachOn) return;
@@ -4547,6 +4698,7 @@ function chemistryDiagram(c, kind) {
   function dcSlots(q) {
     const slots = [];
     const atoms = q.atoms;
+    const LONE_R = 20, BOND_R = 24, RING = 19;
     atoms.forEach((a, i) => {
       const bondAngles = [];
       q.bonds.forEach(b => {
@@ -4554,23 +4706,47 @@ function chemistryDiagram(c, kind) {
         if (b.b === i) bondAngles.push(Math.atan2(atoms[b.a].y - a.y, atoms[b.a].x - a.x));
       });
       if (a.lonePairs > 0) {
+        const ringR = a.r + RING;
+        /* Candidate angles were the old algorithm's only input: it kept away
+           from bonds and then took every n-th survivor, which on an ionic board
+           (no bonds at all) means angles 0°, 90°, 180°, 270° every time. On a
+           board where the ions sit side by side, 0° points straight at the next
+           ion, so the electron slot was drawn on top of its neighbour's disc -
+           two overlapping circles, exactly the defect in the screenshot. Each
+           candidate now also carries the clearance it would have from every
+           other ion, and the slots are chosen greedily by clearance first and
+           separation from the slots already placed second. */
         const cands = [];
-        for (let k = 0; k < 24; k++) {
-          const ang = k / 24 * Math.PI * 2;
+        for (let k = 0; k < 48; k++) {
+          const ang = k / 48 * Math.PI * 2;
           let ok = true;
           for (const ba of bondAngles) { if (angDist(ang, ba) < 0.62) { ok = false; break; } }
-          if (ok) cands.push(ang);
-        }
-        const n = a.lonePairs;
-        for (let k = 0; k < n && cands.length; k++) {
-          const ang = cands[Math.min(cands.length - 1, Math.floor(k * cands.length / n))];
-          slots.push({
-            kind: 'lone', atom: i,
-            x: a.x + Math.cos(ang) * (a.r + 19),
-            y: a.y + Math.sin(ang) * (a.r + 19),
-            max: 2
+          if (!ok) continue;
+          const x = a.x + Math.cos(ang) * ringR;
+          const y = a.y + Math.sin(ang) * ringR;
+          let clear = Infinity;
+          atoms.forEach((o, oi) => {
+            if (oi === i) return;
+            const d = Math.hypot(x - o.x, y - o.y) - (o.r + LONE_R);
+            if (d < clear) clear = d;
           });
+          cands.push({ x, y, clear });
         }
+        const chosen = [];
+        for (let k = 0; k < a.lonePairs && cands.length; k++) {
+          let best = null, bestScore = -Infinity;
+          for (const c of cands) {
+            if (chosen.indexOf(c) >= 0) continue;
+            let spread = Infinity;
+            for (const s of chosen) spread = Math.min(spread, Math.hypot(c.x - s.x, c.y - s.y));
+            if (spread === Infinity) spread = 999;
+            const score = Math.min(c.clear, 60) * 1000 + Math.min(spread, 120);
+            if (score > bestScore) { bestScore = score; best = c; }
+          }
+          if (!best) break;
+          chosen.push(best);
+        }
+        chosen.forEach(c => slots.push({ kind: 'lone', atom: i, x: c.x, y: c.y, max: 2 }));
       }
     });
     q.bonds.forEach(b => {
@@ -4594,15 +4770,40 @@ function chemistryDiagram(c, kind) {
     return (Math.abs(n) === 1 ? '' : String(Math.abs(n))) + (n > 0 ? '+' : '−');
   }
 
+  /* How many transferred electrons a given ion must show. The metal's electrons
+     move to the non-metal, so an ion that gained n electrons carries n dots
+     among its own outer electrons and crosses for the rest. */
+  function dcDotsForAtom(i) {
+    const a = dcq.q.atoms[i];
+    return Math.max(0, -(a.charge || 0));
+  }
+
+  /* Dots already placed on this ion, counting only the slots the player has
+     filled. Used to hand out the transferred electrons one ion at a time. */
+  function dcDotsOnAtom(i) {
+    let n = 0;
+    (dcq.slots || []).forEach((s, si) => {
+      if (s.kind !== 'lone' || s.atom !== i) return;
+      (dcq.marks[si] || []).forEach(m => { if (m === 'dot') n++; });
+    });
+    return n;
+  }
+
   function autoPairForSlot(si) {
     const s = dcq.slots[si];
     if (!s) return [];
     if (s.kind === 'bond') return ['dot', 'cross'];
     if (dcq.q.type === 'ionic') {
-      const target = dcq.q.atoms.reduce((sum, a) => sum + Math.max(0, a.charge || 0), 0);
-      let usedDots = 0;
-      Object.keys(dcq.marks).forEach(k => { (dcq.marks[k] || []).forEach(m => { if (m === 'dot') usedDots++; }); });
-      return usedDots < target ? ['dot', 'cross'] : ['cross', 'cross'];
+      /* The old version counted dots across the WHOLE diagram and gave the
+         first two slots a dot each. In CaCl₂ that put both transferred
+         electrons on the first Cl⁻ (drawn with 2 dots, which is a 2- charge)
+         and left the second Cl⁻ with none, so the board taught the wrong
+         distribution while the total still matched. The budget is per ion. */
+      const want = dcDotsForAtom(s.atom);
+      const have = dcDotsOnAtom(s.atom);
+      if (have >= want) return ['cross', 'cross'];
+      if (want - have >= 2) return ['dot', 'dot'];
+      return ['dot', 'cross'];
     }
     return s.atom === 0 ? ['dot', 'dot'] : ['cross', 'cross'];
   }
@@ -5468,10 +5669,10 @@ function chemistryDiagram(c, kind) {
     $('sumFootNote').textContent = bi(
       'Suggested play time: 6–10 minutes. You used ' + mins.toFixed(1) +
       ' minutes' + (mins < 6 ? ' — take your time and read the explanations.' : mins > 10 ? ' — no rush, you can revisit in several sessions.' : ' — nicely paced.') +
-      ' Guest progress stays on this device. Signed-in progress syncs to your account.',
+      ' Progress is saved in this browser only — there is no account and nothing is uploaded.',
       '建議遊玩時間 6–10 分鐘。你用咗 ' + mins.toFixed(1) + ' 分鐘' +
       (mins < 6 ? ' —— 唔急，慢慢睇解釋。' : mins > 10 ? ' —— 唔趕，可以分幾次再嚟。' : ' —— 節奏好好。') +
-      ' 未登入嘅進度只留喺呢部機；登入後會同步到帳號。');
+      ' 進度只儲存喺呢個瀏覽器 —— 冇帳號，亦都唔會上傳。');
 
     renderObjectives();
     renderRevision();
@@ -5774,7 +5975,7 @@ function chemistryDiagram(c, kind) {
        lesson is an ending, the extra stops are not more lesson. */
     if (lessonWrapDue()) {
       setTimeout(() => {
-        if (state === STATE.WORLD && !paused && !CLOUD.isOpen() && !SESSION.summary) showLessonWrap();
+        if (state === STATE.WORLD && !paused && !SESSION.summary) showLessonWrap();
       }, 620);
     }
     if (mains.every(n => done.has(n.id)) && !SESSION.summary) {
@@ -5782,7 +5983,7 @@ function chemistryDiagram(c, kind) {
       if (WORLD.bossAlive && !WORLD.bossAlive() && typeof BOSS !== 'undefined') {
         WORLD.spawnBoss();
         showBanner('THE RIFT TYRANT', bi(BOSS.desc + ' It has manifested at the Deep Altar (zone D).', BOSS.zh + '：' + BOSS.desc + '（D 區深晶祭壇）'));
-      }      setTimeout(() => { if (state === STATE.WORLD && !paused && !CLOUD.isOpen() && !SESSION.summary) showSummary(); }, 550);
+      }      setTimeout(() => { if (state === STATE.WORLD && !paused && !SESSION.summary) showSummary(); }, 550);
     }
   }
 
@@ -5835,7 +6036,7 @@ function chemistryDiagram(c, kind) {
   }
   function saveBeaconCfg() {
     try { localStorage.setItem('bq_beacon_v1', JSON.stringify(WORLD.BEACON_CFG)); } catch (e) { }
-    try { CLOUD.save(); } catch (e) { }
+    try { LOCAL_SAVE.save(); } catch (e) { }
   }
   function renderBeaconCfg() {
     const c = WORLD.BEACON_CFG;
@@ -5953,7 +6154,7 @@ function chemistryDiagram(c, kind) {
     syncPaused();
     if (state === STATE.WORLD) { WORLD.setLocked(false); WORLD.relock(); }
     try { localStorage.setItem('bq_coach_v2', '1'); } catch (e) { }
-    try { CLOUD.save(); } catch (e) { }
+    try { LOCAL_SAVE.save(); } catch (e) { }
     /* If the tour was opened by startSession, begin play once it closes. */
     const next = coachAfterStart;
     coachAfterStart = null;
@@ -5996,7 +6197,7 @@ function chemistryDiagram(c, kind) {
   }
   function saveWaypoints() {
     try { localStorage.setItem(WP_KEY, JSON.stringify([...unlockedWp])); } catch (e) { }
-    try { CLOUD.save(); } catch (e) { }
+    try { LOCAL_SAVE.save(); } catch (e) { }
   }
   function applyWaypoints() {
     WAYPOINTS.forEach(w => WORLD.setWaypointState(w.id, unlockedWp.has(w.id)));
@@ -7097,7 +7298,7 @@ function chemistryDiagram(c, kind) {
     set('gachaDrawBtn', gachaStatusText());
   }
   function openGacha() {
-    if (!started || CLOUD.isOpen()) return;
+    if (!started) return;
     gachaOpen = true;
     gachaChrome();
     renderGachaIdle();
@@ -7226,7 +7427,7 @@ function chemistryDiagram(c, kind) {
     }));
   }
   function openCharModal() {
-    if (!started || paused || CLOUD.isOpen()) return;
+    if (!started || paused) return;
     charModalOpen = true;
     const ck = $('charKicker'), ct = $('charTitle'), cc = $('charCloseBtn');
     if (ck) ck.textContent = bi('Party', '隊伍');
@@ -7277,7 +7478,7 @@ function chemistryDiagram(c, kind) {
   /* ---- companion render gate ---------------------------------------------
      Requirement: a character body may only be on screen while the player is
      actively controlling it. Anything else must never be rendered, and that
-     has to hold on first load, page refresh, save / cloud-state restoration
+     has to hold on first load, page refresh, save restoration
      and every background update (shop or gacha unlock, boss respawn, zone
      change).
 
@@ -7365,7 +7566,7 @@ function chemistryDiagram(c, kind) {
     return '+' + Math.round(REWARD_RULES.stepXp * REWARD_RULES.dailyMultiplier * mult) + ' XP · +' + Math.round(REWARD_RULES.stepGold * REWARD_RULES.dailyMultiplier * mult) + bi(' gold', ' 金');
   }
   function openDaily() {
-    if (!started || CLOUD.isOpen()) return;
+    if (!started) return;
     ensureDaily();
     dailyOpen = true;
     dailyPending = null;
@@ -7552,7 +7753,7 @@ function chemistryDiagram(c, kind) {
     return { cleared: false, streak: run, need: need };
   }
   function openReview() {
-    if (!started || CLOUD.isOpen()) return;
+    if (!started) return;
     if (helpOpen) closeHelp();
     reviewOpen = true;
     reviewRun = null;
@@ -7576,7 +7777,7 @@ function chemistryDiagram(c, kind) {
      organisation the lesson uses, and each row shows its own steps so a player
      can see that the formula is known but the octet counting is not. */
   function openIndex() {
-    if (!started || CLOUD.isOpen()) return;
+    if (!started) return;
     if (helpOpen) closeHelp();
     if (reviewOpen) closeReview();
     indexOpen = true;
@@ -7671,7 +7872,7 @@ function chemistryDiagram(c, kind) {
      nothing here writes to the session, the save or the HUD - every number comes
      straight out of the log the game already keeps. */
   function openRecord() {
-    if (!started || CLOUD.isOpen()) return;
+    if (!started) return;
     if (helpOpen) closeHelp();
     if (reviewOpen) closeReview();
     if (indexOpen) closeIndex();
@@ -7822,7 +8023,7 @@ function chemistryDiagram(c, kind) {
      sorted first, so the panel works twice over - as a revision sheet before an
      exam, and as a mirror of what this session actually got wrong. */
   function openMis() {
-    if (!started || CLOUD.isOpen()) return;
+    if (!started) return;
     if (helpOpen) closeHelp();
     if (reviewOpen) closeReview();
     if (indexOpen) closeIndex();
@@ -8239,7 +8440,7 @@ function chemistryDiagram(c, kind) {
 
   /* ================= INTERACTION ================= */
   function interact() {
-    if (state !== STATE.WORLD || !started || paused || CLOUD.isOpen()) return;
+    if (state !== STATE.WORLD || !started || paused) return;
     SFX.click();
     tutHide();   // clear the training banner while a modal is open
     const wpNear = nearWpInfo(3.9);
@@ -8274,7 +8475,7 @@ function chemistryDiagram(c, kind) {
     if (e.key === 'Tab' && trapTab(e)) { e.preventDefault(); return; }
     const k = e.key.toLowerCase();
     if (k === 'escape') {
-      if (CLOUD.isOpen()) { CLOUD.close(); return; }
+
       if (coachOn) { coachEnd(); return; }
       /* The two panels added last were missing from this chain entirely: Escape
          fell through every branch, did nothing, and left the world paused behind
@@ -8513,36 +8714,25 @@ function chemistryDiagram(c, kind) {
     updateCombatHUD();
     WORLD.setBeacon(trackedNode());
 
-    // ---- Account system ----
-    $('authBtn').addEventListener('click', () => CLOUD.open());
-    // Freeze the character while the account window is open so WASD typing does not move the player
-    /* The chapter card floats above the world at z-index 62, so a card that
-       happened to be on screen would sit on top of the account dialog. */
-    document.addEventListener('bq:auth-open', () => { hideChapter(); WORLD.setLocked(true); });
-    document.addEventListener('bq:auth-close', () => {
-      WORLD.clearKeys();
-      if (state === STATE.WORLD) WORLD.setLocked(false);
-    });
+    /* ---- local save ----
+       Progress is read from this browser's storage at boot and written back on a
+       debounce. There is no network call and no account: the save belongs to this
+       browser, so the read has to finish before the start screen is updated or a
+       returning player would be offered a fresh start. */
     document.addEventListener('bq:toast', (e) => { if (e.detail && e.detail.msg) toast(e.detail.msg, 3200); });
-    CLOUD.init({ snapshot: snapshotProgress, apply: applyProgress }).catch((err) => {
-      console.warn('account init failed', err);
-    });
+    try {
+      LOCAL_SAVE.init({ snapshot: snapshotProgress, apply: applyProgress });
+    } catch (err) {
+      console.warn('local save load failed', err);
+    }
 
     renderChromeText();
     $('startBtn').addEventListener('click', () => startSession(false, true));
     $('exploreBtn').addEventListener('click', () => startSession(false, false));
-    /* The two doors named in full on the start screen. Sign-in opens the same
-       account window the top-bar chip opens; guest goes straight into the
-       guided lesson and says, in the note above, where the progress lives. */
-    $('startSignInBtn').addEventListener('click', () => CLOUD.open());
-    $('startGuestBtn').addEventListener('click', () => startSession(false, true));
     $('startNewBtn').addEventListener('click', () => { replayStoryFromStart(); });
-    $('acctBtn').addEventListener('click', () => CLOUD.open());
     const hsBtn = $('helpStoryBtn');
     if (hsBtn) hsBtn.addEventListener('click', () => { closeHelp(); replayStoryFromStart(); });
     updateStartScreen();
-    renderAcctBtn();
-    document.addEventListener('bq:auth', () => { renderAcctBtn(); updateStartScreen(); });
     /* The banner's own exit. Bound here (not in tutShow) so it exists once and
        survives every re-render of the banner's text. */
     (function () {
@@ -8557,7 +8747,6 @@ function chemistryDiagram(c, kind) {
     window.__world = WORLD;
     window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, openGuild, openCharModal, openGlossary, openWpList, openBeacon,
     zoneCard: showZoneCard, renderNpcScript, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), dashState: () => WORLD.dashState(), maxHitFraction: () => MAX_HIT_FRACTION, combat: () => COMBAT, updateBossHUD,
-      acct: { render: renderAcctBtn, label: acctLabel, start: updateStartScreen, replayStory: replayStoryFromStart },
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
       syncParty, applyProgress, snapshotProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,

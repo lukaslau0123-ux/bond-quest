@@ -14,7 +14,7 @@ def main():
         'THREE': read('_vendor/three.min.js'),
         'DATA': read('_src/data.js'),
         'STORY': read('_src/story.js'),
-        'CLOUD': read('_src/cloud.js'),
+        'LOCAL': read('_src/local.js'),
         'WORLD': read('_src/world.js'),
         'MODELS': read('_src/models-preview.js'),
         'VARIANTS': read('_src/models-variants.js'),
@@ -24,16 +24,16 @@ def main():
         'MOTION': read('_src/motion.js'),
         'GAME': read('_src/game.js'),
     }
-    for k in ('THREE', 'DATA', 'STORY', 'CLOUD', 'MODELS', 'VARIANTS', 'STYLEB', 'AMBIENT', 'ANIME', 'WORLD', 'MOTION', 'GAME'):
+    for k in ('THREE', 'DATA', 'STORY', 'LOCAL', 'MODELS', 'VARIANTS', 'STYLEB', 'AMBIENT', 'ANIME', 'WORLD', 'MOTION', 'GAME'):
         if '</script' in parts[k].lower():
             sys.exit('ERROR: %s contains </script>' % k)
 
     def repl(m):
         return parts[m.group(1)]
 
-    out = re.sub(r'/\*__(CSS|THREE|DATA|STORY|CLOUD|MODELS|VARIANTS|STYLEB|AMBIENT|ANIME|WORLD|MOTION|GAME)__\*/', repl, tpl)
+    out = re.sub(r'/\*__(CSS|THREE|DATA|STORY|LOCAL|MODELS|VARIANTS|STYLEB|AMBIENT|ANIME|WORLD|MOTION|GAME)__\*/', repl, tpl)
 
-    # 建置戳記：查看原始碼即可確認線上版本與建置時間
+# build stamp: the source and time of this build, visible in the HTML head
     stamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     digest = hashlib.sha256(''.join(parts[k] for k in ('CSS', 'DATA', 'WORLD', 'MOTION', 'GAME', 'STYLEB')).encode('utf-8')).hexdigest()[:12]
     out = out.replace('<head>', '<head>\n<!-- build: %s | src: %s -->' % (stamp, digest), 1)
