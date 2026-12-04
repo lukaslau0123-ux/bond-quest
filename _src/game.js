@@ -2358,7 +2358,11 @@
       intro: 'Guided step by step · about 8 minutes · <b>66 compounds</b>, 3 bond types · 9 main stops',
       loop: [['1', 'Read the formula', 'NaCl'], ['2', 'Name the elements', 'metal + non-metal'],
         ['3', 'Follow the electrons', 'Na gives · Cl takes'], ['4', 'Name the bond', 'ionic']],
-      loopNote: 'One compound = four short questions, about two minutes.',
+      /* The chain a player actually walks is one or two questions: count the
+         pairs, then name the bond. The element and electron-behaviour steps in
+         the graphic are a bonus round, so the old line promised four questions
+         and set the wrong expectation before the first tap. */
+      loopNote: 'Two questions per compound, about two minutes. The other steps are a bonus round.',
       meta: ['🎓 Built for F4 chemistry', '🖱️ No reading required to start', '⏱️ Finish in one sitting'],
       start: 'Start — learn by playing', explore: 'Free roam (skip tutorial)',
       saveNote: 'Progress saves automatically in <b>this browser</b>, on this computer. Nothing is uploaded.',
@@ -4553,7 +4557,10 @@ function chemistryDiagram(c, kind) {
       bi('formula → element types → electron behaviour → bond type → lone / bond pairs',
         '化學式 → 元素類型 → 電子行為 → 鍵型 → 孤對 / 鍵對') + '</p></div>';
     $('dialogBody').innerHTML =
-      '<div class="challengeComplete' + (perfect ? ' perfect' : '') + '"><span>' + (perfect ? '★ PERFECT BOND' : '✓ CHALLENGE COMPLETE') + '</span><h2>' + c.f + ' = ' + bondName + '</h2><p>' + bi('Here is your full reasoning chain:', '你已完成以下完整推理：') + '</p></div>' +
+      /* "Here is your full reasoning chain:" sat directly above the chain it
+         announced, on the one card that is already the longest screen in the
+         game. The label now lives in the head only. */
+      '<div class="challengeComplete' + (perfect ? ' perfect' : '') + '"><span>' + (perfect ? '★ PERFECT BOND' : '✓ CHALLENGE COMPLETE') + '</span><h2>' + c.f + ' = ' + bondName + '</h2></div>' +
       duelRecap +
       (dlg.story && !wasDone ? '<div class="recapStory"><span>' + bi('STORY', '劇情') + ' · ' + dlg.story.client + '</span><p>' + dlg.story.done + '</p><b>✦ ' + dlg.story.reward + '</b></div>' : '') +
       '<div class="recapHead"><span>✓ WHAT YOU LEARNED</span><p>' +
@@ -4565,17 +4572,22 @@ function chemistryDiagram(c, kind) {
       '<div class="recapStep"><i>2</i><div><b>' + textOf(optionSets(c)[1].find(o => o.v === c.ebeh)) + '</b><p>' + recapOneLine(c, 2) + '</p></div></div>' +
       '<div class="recapStep"><i>3</i><div><b>' + bondName + ' BOND</b><p>' + recapOneLine(c, 3) + '</p></div></div>' + pairRecap + '</div>' +
       '<details class="recapMore"><summary>' + bi('More detail — the full reasoning and the poster line', '詳細解釋 —— 完整推理與海報寫法') + '</summary>' + detailBody + '</details>' +
-      (bonus ? '<div class="rewardChip perfect">+' + bonus.xp + ' XP · +' + bonus.gold + ' gold · +' + bonus.crystals + ' crystal</div>' : '') +
-      (duelReward ? '<div class="rewardChip duelChip">' + bi('GUARDIAN DEFEATED', '守衛已擊破') + ' · +' + duelReward.xp + ' XP · +' + duelReward.gold + ' gold</div>' : '') +
-      '<div class="recapHandoff"><b>' +
+      '<div class="recapHandoff">' +
+        '<div class="recapHandoffRow"><b>' +
         bi('Copy this chain onto your poster', '把這條推理鏈抄到你的海報') +
         '</b><span>' +
         bi('formula → element types → electron behaviour → bond type → lone / bond pairs',
            '化學式 → 元素類型 → 電子行為 → 鍵型 → 孤對 / 鍵對') +
-        '</span>' +
+        '</span></div>' +
         (dlg.story && dlg.story.handoff ? '<span class="recapNext">' + dlg.story.handoff + '</span>' : '') +
+        /* The two payouts and the main-line counter are one line of numbers,
+           not three stacked blocks: the player reads them once and leaves. */
+        '<div class="recapHandoffRow recapHandoffFoot">' +
+          (bonus ? '<div class="rewardChip perfect">+' + bonus.xp + ' XP · +' + bonus.gold + ' gold · +' + bonus.crystals + ' crystal</div>' : '') +
+          (duelReward ? '<div class="rewardChip duelChip">' + bi('GUARDIAN DEFEATED', '守衛已擊破') + ' · +' + duelReward.xp + ' XP · +' + duelReward.gold + ' gold</div>' : '') +
+          '<span class="recapProgress">' + bi('Main progress: ' + mainDone() + ' / ' + MAIN_TOTAL, '主線進度：' + mainDone() + ' / ' + MAIN_TOTAL) + '</span>' +
         '</div>' +
-      '<div class="recapProgress">' + bi('Main progress: ' + mainDone() + ' / ' + MAIN_TOTAL, '主線進度：' + mainDone() + ' / ' + MAIN_TOTAL) + '</div>';
+        '</div>';
     $('dialogHintBtn').style.display = 'none';
     /* The recap is the one screen a student photographs for revision, so it gets
        a compact layout: the now-redundant step dots and some breathing room are

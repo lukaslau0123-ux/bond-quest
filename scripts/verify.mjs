@@ -1336,6 +1336,22 @@ test('新手教學第一分鐘：行短路、講清楚要先按一下、開場�
   must(/aria-hidden="true">→/.test(gj), '選項箭頭仍然被讀屏當成答案內容');
   must(/class="startLoop"/.test(th), '開場冇四步流程圖');
   must(/about two minutes/.test(th), '開場冇講一個化合物大約幾耐');
+  /* The note used to promise "four short questions" while dialogCore only ever
+     walks one or two (count the pairs, name the bond); the other three steps are
+     the bonus round. A wrong number here is the first thing a new player checks
+     the game against. */
+  must(!/four short questions/i.test(th) && !/four short questions/i.test(gj),
+    '開場仍然講「四條短問題」，但每個化合物實際只有 1-2 題');
+  must(/Two questions per compound/.test(th), '開場冇講清楚每個化合物係兩題');
+  must(/Two questions per compound/.test(gj), '開場嘅 JS 文案同模板唔一致');
+  /* Two questions, not four: dialogCore must push the counting step and then
+     the bond step, in that order, and nothing else. Comments sit between them,
+     so the assertion reads the body and strips them first. */
+  const coreBody = (gj.match(/function dialogCore\(c\)\s*\{([\s\S]*?)\n  \}/) || [, ''])[1]
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  const pushes = (coreBody.match(/core\.push\('([a-z]+)'\)/g) || []).map((s) => s.replace(/.*'([a-z]+)'.*/, '$1'));
+  must(pushes.length === 2 && pushes[0] === 'pairs' && pushes[1] === 'bond',
+    'dialogCore 唔再係「先數電子對、再講鍵型」兩步（實際：' + pushes.join(',') + '），開場嘅「兩題」就會變成錯嘅');
 });
 
 test('教學期間「帶我去」一定要即刻失效，唔可以等任務卡重繪', () => {
@@ -2814,6 +2830,48 @@ test('對話框：陷阱標籤係選項嘅第一個子元素，唔會推歪三�
   must(/\.chemQuestion \.optBadge\{grid-column:1 ?\/ ?-1/.test(css), '.optBadge 缺少 grid-column:1/-1，會佔用字母欄');
   must(/_dc\.classList\.add\('quizMode'\)/.test(src), 'renderDialogStep 冇加 quizMode class');
   must(/\.modalCard\.quizMode \.npcGoal|\.quizMode \.npcScript \.npcGoal/.test(css), 'quizMode 冇收起 GOAL 行，高度預算會爆');
+});
+
+/* The ending is the screen a student photographs for revision, so it has to
+   sit on one screen. It used to be 873 px of body inside a 607 px window at
+   1366x768: the last two reasoning cards were cut mid-sentence under the
+   footer, and the header still said "answer the questions below" over a card
+   that had no questions left. Nothing may be dropped from the chain - only the
+   three duplicate banners, the stale instructions and the padding went. */
+test('完成卡：一屏睇完，冇字被切走，亦冇失效指令', () => {
+  const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
+  if (!chrome) return;   // CI 無 Chrome，跳過
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  /* The instruction lines are hidden by CSS, not deleted: the same elements
+     still carry the live objective during the quiz. */
+  must(/\.recapMode \.npcScript \.npcSay\{display:none\}/.test(css),
+    '完成卡仍然顯示「推導出呢啲原子點結合」呢句已經做完嘅指令');
+  must(/\.recapMode \.npcScript \.npcGoal,[\s\S]{0,80}?\.npcNext\{display:none\}/.test(css),
+    '完成卡仍然顯示 GOAL/NEXT 兩行提示');
+  /* A short laptop still needs the label and the duel's aside gone, or the
+     fourth card lands under the footer again. */
+  must(/@media \(min-width:801px\) and \(max-height:820px\)\{[\s\S]{0,700}?recapMode \.recapHead\{display:none\}/.test(css),
+    '短螢幕冇收起「WHAT YOU LEARNED」標籤，第四張卡會跌到摺線下');
+  must(!/@media \(max-width:620px\)[\s\S]{0,4000}?recapMode \.recapHead\{display:none\}/.test(css),
+    '收斂規則漏入手機版 media query');
+  /* The card must keep everything it carried: the four step cards, the poster
+     hand-off, the detail drawer, the payouts and the counter. */
+  must(/recapHandoffFoot/.test(gj), '獎勵同主線進度冇收入海報提示，版面又會多三行');
+  must(/class="recapProgress"/.test(gj), '完成卡冇主線進度');
+  must(/class="rewardChip perfect"/.test(gj) || /rewardChip perfect/.test(gj), '完成卡冇完成獎勵');
+
+  for (const [w, h] of [['1366', '768'], ['1440', '900'], ['1920', '1080']]) {
+    const r = spawnSync(process.execPath, [
+      path.join(ROOT, 'scripts', 'qa-drive.mjs'),
+      path.join(ROOT, 'scripts', 'probe-recap-fit.mjs'), w, h,
+    ], { encoding: 'utf8', timeout: 180000 });
+    const out = (r.stdout || '') + (r.stderr || '');
+    must(r.status === 0 && /"ok": ?true/.test(out), '完成卡 ' + w + 'x' + h + ' FAIL：' +
+      (out.split('\n').filter((l) => /完成卡|推理卡/.test(l)).slice(0, 3).join(' ')
+        || out.slice(-300)));
+  }
 });
 
 const failed = results.filter((r) => !r.ok);for (const r of results) {

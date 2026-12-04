@@ -635,7 +635,26 @@ body{-webkit-user-select:none;user-select:none}
 #dialogModal .modalCard.recapMode .modalHead{margin-bottom:6px;padding-bottom:0;border-bottom:0}
 #dialogModal .modalCard.recapMode #npcChapter,#dialogModal .modalCard.recapMode #npcLine{display:none}
 #dialogModal .modalCard.recapMode #stepDots{display:none}
-#dialogModal .modalCard.recapMode .modalFoot{margin-top:6px;padding-top:6px}
+/* The question screens already hide GOAL and NEXT, because the quest panel
+   behind the dialog carries both. On the recap they are worse than redundant:
+   they still read "Answer the questions below" and "Pick an answer below" on a
+   card that has no questions and no answers left, and the 62 px they take is
+   scroll a student does not need on the one screen built for photographing. */
+#dialogModal .modalCard.recapMode .npcScript .npcGoal,
+#dialogModal .modalCard.recapMode .npcScript .npcNext{display:none}
+/* The spoken line above them is stale here too: it still says "Work out how
+   its atoms are held together" on the card that reports the answer. The avatar
+   and the name stay, so the player still sees who is talking. */
+#dialogModal .modalCard.recapMode .npcScript .npcSay{display:none}
+#dialogModal .modalCard.recapMode .npcScript{margin-top:0;gap:0}
+/* "One line per step — the numbers you can defend on your poster" explains the
+   layout of the list directly under it; the list already shows that. */
+#dialogModal .modalCard.recapMode .recapHead>p{display:none}
+#dialogModal .modalCard.recapMode .modalBody{padding-bottom:16px;scrollbar-gutter:stable}
+/* The recap is taller than a 768 px laptop can show, so it scrolls. Without a
+   rule the last card ends flush against the footer and reads as text that has
+   been sliced off; the hairline above the footer says "the card continues". */
+#dialogModal .modalCard.recapMode .modalFoot{border-top:1px solid rgba(143,240,200,.16);margin-top:6px;padding-top:6px}
 /* On the recap card "Back to world" is the only action left, so it must not look
    like the grey dismissal button it is on every other screen. */
 #dialogModal .modalCard.recapMode .footExit{background:linear-gradient(135deg,#5fd0a8,#7fe3c4);
@@ -664,6 +683,47 @@ body{-webkit-user-select:none;user-select:none}
 .recapHandoff>span{font-size:18.4px;line-height:1.6;color:#c8ddd3}
 .recapHandoff>.recapNext{display:block;margin-top:2px;padding-top:7px;border-top:1px dashed rgba(255,216,106,.35);font-size:18.16px;color:#9fe8c6}
 .recapProgress{text-align:center;color:#8fb2a6;font-size:18.16px;margin-top:10px}
+/* ---- the whole ending on one screen ----
+   Measured at 1366x768 the recap body was 873 px tall inside a 607 px window,
+   so the last two reasoning cards sat below the fold and were cut mid-sentence
+   by the footer - the finishing screen looked broken. Nothing was removed to
+   fix that: same four cards, same detail layer, same numbers. What went was
+   padding, the duplicated payout rows and the stale spoken line above them. */
+.recapHandoffRow{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.recapHandoffFoot{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,216,106,.3)}
+.recapHandoffFoot .rewardChip{margin-top:0}
+.recapHandoffFoot .recapProgress{margin:0;text-align:left}
+/* The label above the four cards is now one word, not a heading block with its
+   own box: the cards below already carry the numbering. */
+#dialogModal .modalCard.recapMode .recapHead{margin:0 0 7px;padding:0;border:0;background:none}
+#dialogModal .modalCard.recapMode .challengeComplete{padding:10px 16px}
+#dialogModal .modalCard.recapMode .challengeComplete h2{margin:2px 0 0}
+#dialogModal .modalCard.recapMode .duelRecap{padding:10px 14px;margin-bottom:9px}
+#dialogModal .modalCard.recapMode .duelRecapHead{margin-bottom:7px}
+#dialogModal .modalCard.recapMode .duelWhy{margin-top:6px}
+#dialogModal .modalCard.recapMode .reasonRecap{gap:7px;margin-bottom:9px}
+#dialogModal .modalCard.recapMode .recapStep{padding:8px 12px}
+#dialogModal .modalCard.recapMode .recapStep p{line-height:1.54;margin-top:4px}
+#dialogModal .modalCard.recapMode .recapHandoff{margin-top:0;padding:8px 13px;gap:4px}
+#dialogModal .modalCard.recapMode .recapMore{margin-top:8px}
+/* A 768 px laptop still had 76 px of the ending below the fold. At that height
+   the duel's "you won cleanly" sentence and the poster hand-off's second row
+   are the cheapest things to drop: BOND BROKEN and 0 / 100 already say the
+   first, and the formula chain is repeated word for word inside "More detail". */
+@media (min-width:801px) and (max-height:820px){
+  /* "WHAT YOU LEARNED" is a label for four numbered cards that already read as
+     a list; on a 768 px laptop it costs the last 31 px of a screen that must
+     not scroll. It stays on every taller viewport. */
+  #dialogModal .modalCard.recapMode .recapHead{display:none}
+  #dialogModal .modalCard.recapMode .duelWhy{display:none}
+  #dialogModal .modalCard.recapMode .recapHandoff{padding:7px 12px}
+  /* Only the poster-chain echo goes: it is repeated word for word inside the
+     "More detail" drawer below. The payout chips and the main-line counter in
+     the second row are the only place those numbers appear, so they stay. */
+  #dialogModal .modalCard.recapMode .recapHandoff>.recapHandoffRow:first-child>span{display:none}
+  #dialogModal .modalCard.recapMode .recapStep{padding:7px 11px}
+  #dialogModal .modalCard.recapMode .recapStep p{line-height:1.48}
+}
 /* A tester finishing one compound got story + four explanation paragraphs +
    poster hand-off + post reminder on one card - too much to read at the end of
    a six-minute lesson. The visible recap is now one line per step; the full
