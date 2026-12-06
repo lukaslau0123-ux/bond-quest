@@ -505,9 +505,7 @@ test('主線六個講解節點都有誤解干擾項，寶箱節點有雙語提�
   must(noTrap.length === 0, `以下主線講解節點冇誤解干擾項：${noTrap.join(', ')}`);
 
   /* A trap only fires if its step exists in that compound's own chain.
-     dialogKinds() skips the pairs step for giant covalent structures and
-     openDialog() appends the structure step separately, so a step number can
-     silently point past the end of a three-step chain and never display. */
+     Countable atoms in giant covalent structures retain their pair step. */
   /* Mirror structureKind() instead of reading the literal tag: the structure
      step is now derived from the bond type, so a compound with no `struct:` in
      its record still gets the step and a trap on it still lands. Reading only
@@ -518,7 +516,6 @@ test('主線六個講解節點都有誤解干擾項，寶箱節點有雙語提�
      trap survives as long as its KIND is somewhere in that compound's chain -
      position no longer means anything. A trap on a metal that claims to be a
      counting question still can never fire, because metals carry no pair count. */
-  const GIANTCOV = /struct:'giantcov'/;
   const bondOf = (b) => Number((b.match(/bond:(\d)/) || [])[1]);
   const TRAP_KIND = { 1: 'comp', 2: 'ebeh', 3: 'bond', 4: 'pairs' };
   const bad = [];
@@ -528,7 +525,7 @@ test('主線六個講解節點都有誤解干擾項，寶箱節點有雙語提�
     if (!step) continue;
     const kind = TRAP_KIND[step];
     const bond = bondOf(b);
-    const countsPairs = bond !== 3 && !GIANTCOV.test(b);
+    const countsPairs = bond !== 3;
     const inChain = kind === 'comp' || kind === 'ebeh' || kind === 'bond' ||
       (kind === 'pairs' && countsPairs);
     if (!inChain) bad.push(`${m.node}/${m.id} trap step ${step} (${kind}) 唔喺鏈上`);
@@ -577,7 +574,7 @@ test('鍵結決鬥算術：全對必勝、一次失手仍可勝、兩次失手�
   };
 
   /* Reachable step counts. dialogKinds() gives 3, plus the counting step when the
-     compound has pairs (except the giant covalent networks), plus the structure
+     compound has pair data, plus the structure
      step - which structureKind() now derives for every compound, so the shortest
      real chain is 4 and the longest is 5. Three is kept in the sweep because it
      is still the arithmetic boundary if a future rule drops a step. */
@@ -605,7 +602,7 @@ test('鍵結決鬥算術：全對必勝、一次失手仍可勝、兩次失手�
    covalent network, a metallic lattice and a simple molecular substance apart.
    That comparison is the last step of the chain, so a compound with no structure
    kind is a compound that can never be asked the question the requirement is
-   named after. Only 23 of 66 records carried a `struct:` tag, so the other 43
+   named after. Only 24 of 67 records carried a `struct:` tag, so the other 43
    were silently exempt; structureKind() now derives it from the bond type. */
 test('每個化合物都會被問到結構，冇一個靜靜雞豁免', () => {
   const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
@@ -624,7 +621,7 @@ test('每個化合物都會被問到結構，冇一個靜靜雞豁免', () => {
       struct: (body.match(/struct:'([a-z]+)'/) || [])[1] || null
     });
   }
-  must(recs.length === 66, `化合物數目應該係 66，實際 ${recs.length}`);
+  must(recs.length === 67, `化合物數目應該係 67，實際 ${recs.length}`);
 
   const DERIVE = { 1: 'lattice', 2: 'simplemol', 3: 'metallic' };
   const breakage = recs.filter((r) => !r.struct && !DERIVE[r.bond]);
@@ -636,13 +633,27 @@ test('每個化合物都會被問到結構，冇一個靜靜雞豁免', () => {
      C₆₀ is a molecular solid (separate cage molecules, low melting point). Both
      must stay explicitly tagged, so a future edit that deletes a tag fails here
      instead of teaching the wrong structure. */
-  const giant = ['diamond', 'graphite'];
+  const giant = ['diamond', 'graphite', 'sio2'];
   const untagged = giant.filter((id) => {
     const r = recs.find((x) => x.id === id);
     return !r || r.struct !== 'giantcov';
   });
   must(untagged.length === 0,
     `巨型共價結構冇標明 giantcov（會被當成簡單分子）：${untagged.join(', ')}`);
+
+  const silica = recs.find((r) => r.id === 'sio2');
+  const silicaData = dj.slice(dj.indexOf("id:'sio2'"), dj.indexOf("id:'sio2'") + 500);
+  must(silica && /struct:'giantcov'/.test(silicaData) && /pairs:\{sym:'Si', lone:0, bond:4\}/.test(silicaData),
+    'SiO₂ 必須以 Si 為中心、0 對孤對和 4 對鍵對加入巨型共價網絡');
+  must(silicaData.includes('each O bridges two Si atoms') && silicaData.includes('no separate SiO₂ molecules'),
+    'SiO₂ 說明必須描述氧橋接兩個矽原子，不能將其當作獨立分子');
+  must(gj.includes('each O bridges 2 Si atoms') && gj.includes('4 single Si–O bonds'),
+    'SiO₂ 電子對圖必須顯示四條 Si–O 單鍵和氧橋接');
+  must(gj.includes('Silicon dioxide (SiO₂) is another') && gj.includes('each O bridges two Si atoms'),
+    '巨型共價結構解釋必須準確包含 SiO₂ 網絡');
+  must(/sio2:\s*\[\['Si',\s*'METALLOID'\],\s*\['O',\s*'NON-METAL'\]\]/.test(gj) &&
+    gj.includes('A metalloid + a non-metal') && gj.includes('Silicon is a metalloid and oxygen is a non-metal'),
+    'SiO₂ 元素題必須準確標示 Si 為類金屬、O 為非金屬');
 
   const c60rec = recs.find((r) => r.id === 'c60');
   must(c60rec && c60rec.struct === 'fullerene',
@@ -1406,7 +1417,7 @@ test('每個化合物都係兩步核心，其餘全部係加分題', () => {
      counting step then the bond step, and openDialog() must route everything
      else into dlg.bonus instead of dlg.kinds. */
   must(/function dialogCore\(c\) \{[\s\S]*?if \(pairsFor\(c\)\) core\.push\('pairs'\);[\s\S]*?core\.push\('bond'\);/.test(gj),
-    'dialogCore() 唔係「先數電子對、再講鍵型」兩步');
+    'dialogCore() 冇為可計數粒子先數電子對');
   must(/const kinds = dialogCore\(c\);\s*\n\s*const bonus = dialogKinds\(c\)\.filter\(k => kinds\.indexOf\(k\) < 0\);/.test(gj),
     'openDialog() 冇把其餘步驟分去加分題');
   must(/bonus, bonusOpen: false, coreLen: kinds\.length/.test(gj),
@@ -1420,8 +1431,88 @@ test('每個化合物都係兩步核心，其餘全部係加分題', () => {
   must(/const atCoreEnd = !hasNext && !dlg\.bonusOpen && dlg\.bonus && dlg\.bonus\.length > 0;/.test(gj),
     '核心答完之後冇得選擇唔玩加分題');
   /* the counting step has to exist for ionic compounds too, not just molecules */
-  must(/if \(pairsFor\(c\) && !GIANT\[c\.id\] && c\.bond !== 3\) kinds\.push\('pairs'\);/.test(gj),
+  must(/if \(pairsFor\(c\) && c\.bond !== 3\) kinds\.push\('pairs'\);/.test(gj),
     '離子化合物仍然冇數電子對嘅步驟');
+});
+
+test('離子電子對圖必須顯示獨立帶電離子，不能畫成共價鍵', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const start = gj.indexOf("} else if (kind === 'pairs') {");
+  const end = gj.indexOf("} else if (c.bond === 1) {", start);
+  const branch = gj.slice(start, end);
+  must(start >= 0 && end > start, '找不到電子對圖分支');
+  must(/const ion = c\.ions && c\.ions\.find/.test(branch), '離子圖沒有辨認陰離子');
+  must(/if \(ion\) \{[\s\S]*?M116 38 h-10 v126 h10 M236 38 h10 v126 h-10/.test(branch),
+    '離子圖沒有畫方括號包住的獨立離子');
+  must(/ionChargeSuffix\(ion\[1\]\)/.test(branch), '離子圖沒有從資料讀取正確電荷');
+  must(/No shared pair or covalent bond/.test(branch), '離子圖沒有明確標示不共享電子');
+  must(!/Math\.max\(1, p\.bond \|\| 1\)/.test(branch), '鍵對為零時仍被強制畫出共價鍵');
+});
+
+test('電子對題幹區分離子化學式單位、巨型共價結構和分子', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  must(/function ionChargeSuffix\(charge\)/.test(gj), '缺少按電荷大小產生上標的共用函式');
+  must(/count the non-bonding outer electron pairs on ' \+ charge \+ '\. Are any bond pairs shared\?/.test(gj),
+    '離子題幹仍未區分非鍵結外層電子與共用鍵對');
+  must(/In the giant covalent structure of ' \+ c\.f/.test(gj),
+    '巨型共價題幹仍然使用 molecule 字眼');
+  must(/ionName: ion \? p\.sym \+ ionChargeSuffix\(ion\[1\]\) : p\.sym/.test(gj),
+    '電子核算沒有按離子資料標出正確電荷大小');
+  must(!/p\.lone \* 2 >= 8 \? '⁻'/.test(gj), '電荷說明仍把所有負電荷寫成單負號');
+});
+
+test('diamond 和 graphite 的電子對題不會套用分子圖或不完整八隅體解釋', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const graphite = dj.slice(dj.indexOf("id:'graphite'"), dj.indexOf("id:'graphite'") + 500);
+  must(/pairs:\{sym:'C', lone:0, bond:3\}/.test(graphite),
+    'graphite 沒有記錄三對共價鍵和零對孤對電子');
+  must(/const graphite = c\.id === 'graphite';/.test(gj) &&
+       /bi\('one per carbon', '每個碳一粒'\)/.test(gj) &&
+       /bi\('moves within the layer', '在層內移動'\)/.test(gj),
+    'graphite 圖沒有把離域電子與三條局部共價鍵分開');
+  must(/\(silica \? 302 : 250\)/.test(gj),
+    '金剛石網絡標籤位置可能超出圖示範圍');
+  must(/if \(c\.id === 'graphite'\) \{[\s\S]*?fourth outer electron is delocalised within the layer[\s\S]*?not an incomplete octet/.test(gj),
+    'graphite 解釋仍把離域電子當成不完整八隅體');
+  must(/In the giant covalent structure of ' \+ c\.f/.test(gj),
+    '巨型共價結構題幹沒有按網絡結構描述');
+});
+
+test('多中心、彎曲與三鍵分子的電子對圖忠實呈現拓撲', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  must(/c2h6: GRAPH_MOL\('C',\s*\[\s*\{ sym: 'C'[\s\S]*?\{ a: 0, b: 1, pairs: 1 \}/.test(gj),
+    'C₂H₆ 圖必須畫出 C–C 單鍵及完整拓撲');
+  must(/c2h4: GRAPH_MOL\('C',\s*\[\s*\{ sym: 'C'[\s\S]*?\{ a: 0, b: 1, pairs: 2 \}/.test(gj),
+    'C₂H₄ 圖必須畫出 C=C 雙鍵及完整拓撲');
+  must(/n2: MOL\('N', \['N', 3\]\)/.test(gj) && /triple bond = 3 pairs/.test(gj),
+    'N₂ 圖必須明確呈現三對共用電子');
+  must(/h2o: BENT_MOL\('O', 104\.5/.test(gj) &&
+       /h2s: BENT_MOL\('S', 92/.test(gj) &&
+       /so2: BENT_MOL\('S', 119/.test(gj),
+    'H₂O、H₂S、SO₂ 的鍵角不可畫成直線');
+  const mg3n2 = dj.slice(dj.indexOf("id:'dc-mg3n2'"), dj.indexOf("id:'dc-n2'"));
+  must(/x:530, y:250, r:60/.test(mg3n2) && /x:790, y:250, r:60/.test(mg3n2),
+    'Mg₃N₂ 的氮離子方括號與電荷必須分開');
+  must(/const right = Math\.max\(\.\.\.atoms\.map\(a => a\.x \+ a\.r\)\) \+ 110/.test(gj),
+    '點叉圖 viewBox 右側沒有預留離子電荷標籤空間');
+});
+
+test('離子電子對用語、SO₂ 八隅體模型及電子數文法清楚', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  must(/non-bonding outer electron pairs/.test(gj) &&
+       /not directional covalent lone pairs/.test(gj),
+    '單原子離子電子對必須說明為非鍵結外層電子');
+  must(/This Lewis model places 10 electrons around period-3 sulfur/.test(gj) &&
+       /octet-respecting resonance representation/.test(gj),
+    'SO₂ 的擴展八隅體 Lewis 模型未說明');
+  must(/outer electron' \+ \(outer === 1 \? '' : 's'\)/.test(gj),
+    '一粒外層電子的文法沒有依數量使用單數');
+  const so2 = dj.slice(dj.indexOf("id:'dc-so2'"), dj.indexOf('\n];', dj.indexOf("id:'dc-so2'")));
+  must(/period-3 sulfur/.test(so2) && /resonance representation/.test(so2),
+    'SO₂ 點叉圖提示沒有交代模型選擇');
 });
 
 test('點叉圖錯嘅時候要指出邊一粒電子錯，唔止講再試一次', () => {
@@ -1680,12 +1771,14 @@ test('Cl⁻ 嘅電子核算要加得埋數，唔可以寫「8 粒留喺 Cl」再
     'pairsExplanation() 冇計「離子由金屬得到幾粒電子」');
   must(/started with ' \+ outer \+ ' outer electron/.test(gj),
     '英文版仍然由中性原子嘅外層電子數講起');
-  must(/and gained ' \+ gained \+ ' from the metal/.test(gj),
+  must(/and gained ' \+ gained \+ ' electron/.test(gj),
     '英文版冇講離子得到幾粒電子');
+  must(!/and gained ' \+ gained \+ ' from the metal/.test(gj),
+    '離子核算假設負離子只會從金屬得到電子');
   must(/' \+ \(p\.lone \* 2\) \+ ' \+ 0 = ' \+ \(p\.lone \* 2\)/.test(gj),
     '英文版算式仍然以中性原子數目結尾，加唔埋數');
   must(/原本只有 ' \+ outer \+ ' 粒外層電子/.test(gj), '中文版仍然由中性原子嘅外層電子數講起');
-  must(/從金屬得到 ' \+ gained \+ ' 粒/.test(gj), '中文版冇講離子得到幾粒電子');
+  must(/後來得到 ' \+ gained \+ ' 粒/.test(gj), '中文版冇講離子得到幾粒電子');
   /* The ion branch must not end on the atom's original count: that is exactly
      the "8 + 0 = 7" that was on screen. The neutral branch still legitimately
      ends on `outer`, because there the sum really is the atom's own count. */
@@ -1697,12 +1790,13 @@ test('Cl⁻ 嘅電子核算要加得埋數，唔可以寫「8 粒留喺 Cl」再
   const zhIon = gj.slice(zhStart, gj.indexOf(": outer !== null", zhStart));
   must(zhIon.length > 150, '搵唔到中文離子分支');
   must(zhIon.indexOf("= ' + outer") < 0, '中文離子分支仍然以中性原子數目收尾（加唔埋數）');
-  /* The recap line must use the same ion-aware numbers, not a second copy of
-     the arithmetic that can drift. */
+  /* The explanation and recap must share one accounting helper, not duplicate
+     arithmetic that can drift. */
   must(/function pairsShort\(c\)/.test(gj), '冇 pairsShort()，總結會用另一套數');
-  must(/const gained = outer !== null && p\.bond === 0 && p\.lone \* 2 > outer \? p\.lone \* 2 - outer : 0;[\s\S]{0,400}function pairsShort/.test(gj) ||
-    /function pairsShort\(c\) \{[\s\S]{0,400}const gained = outer !== null/.test(gj),
-    'pairsShort() 冇重用 gained 計法，總結同算式會講兩個版本');
+  must(/function ionPairAccounting\(c, p\) \{[\s\S]*?const gained = outer !== null && p\.bond === 0 && p\.lone \* 2 > outer \? p\.lone \* 2 - outer : 0;/.test(gj),
+    '離子電子數沒有共用核算 helper');
+  must((gj.match(/ionPairAccounting\(c, p\)/g) || []).length >= 2,
+    'pairsExplanation() 同 pairsShort() 沒有共用離子核算');
   /* Data check: every ion in the deck really does end up holding 8 (or 4 for
      the nitride-like N³⁻ in Mg₃N₂ it is 8 too), so the sentence can be tested
      rather than eyeballed. */
@@ -1956,9 +2050,9 @@ test('C\u2086\u2080 \u4fc2\u5206\u5b50\u56fa\u9ad4\uff0c\u5514\u53ef\u4ee5\u8a71
   must(rev.indexOf('Diamond, graphite and C\u2086\u2080 are one continuous') < 0,
     '\u6eab\u7fd2\u7e3d\u7d50\u4ecd\u5c07 C\u2086\u2080 \u6b78\u5165\u5de8\u578b\u5171\u50f9\u7db2\u7d61');
 
-  /* 5. C60 keeps its counting step: a cage has its own bonds to count. */
-  must(/const GIANT = \{ diamond: 1, graphite: 1 \};/.test(gj),
-    'GIANT \u4ecd\u5305\u542b C\u2086\u2080\uff0c\u6703\u628a\u5b83\u7684\u8a08\u6578\u6b65\u62bd\u8d70');
+  /* 5. The pair filter must not silently drop a countable network atom. */
+  must(/if \(pairsFor\(c\) && c\.bond !== 3\)/.test(gj),
+    '電子對步驟錯誤地排除可計數的網絡原子');
 });
 
 
@@ -2591,7 +2685,7 @@ test('區域卡 3 秒就走，唔會令玩家呆等', () => {
   must(/classList\.remove\('zone-yield'\)/.test(fn), '收走時冇清 zone-yield，HUD 會卡住');
 });
 
-test('66 個化合物逐個作答探針', () => {
+test('67 個化合物逐個作答探針', () => {
   const chrome = ['C:/Program Files/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe'].find((p) => existsSync(p));
   const probe = path.join(ROOT, 'scripts', 'probe-chem-all.mjs');

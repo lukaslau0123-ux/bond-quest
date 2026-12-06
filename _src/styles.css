@@ -40,6 +40,17 @@ body{-webkit-user-select:none;user-select:none}
 .moreLabel{flex:1 1 auto}
 .moreKey{flex:0 0 auto;font-size:17.32px;color:#8fb2a6;padding:1px 7px;border-radius:6px;
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+/* Badges for the four secondary panels. They were gold numbers glued to their
+   own glyph in the row; in the menu they sit at the right edge, so the eye can
+   still read "3 waiting" without hunting for a tiny icon. */
+.moreBadge{flex:0 0 auto;min-width:26px;text-align:right;font-size:17.32px;color:#ffd86a;
+  font-variant-numeric:tabular-nums}
+.moreBadge:empty{display:none}
+#reviewBadge{color:#8ff0c8}
+#indexBadge{color:#a8d4ff}
+.moreDivider{height:1px;margin:5px 4px;background:rgba(143,240,200,.16)}
+.moreItem.ready{background:rgba(255,216,106,.08)}
+.moreItem.ready .moreGlyph{color:#ffd86a}
 .hudSecondary{display:none}
 /* The three pills a new player actually needs never ellipsize: "0 /..." and
    "00:..." were what a beginner saw at 1440 px, because nine pills and thirteen
@@ -378,7 +389,12 @@ body{-webkit-user-select:none;user-select:none}
   #dialogModal .modalCard.quizMode .npcSay{padding:9px 14px 9px 16px}
   #dialogModal .modalCard.quizMode .chemArt{min-height:112px}
   #dialogModal .modalCard.quizMode .chemArt svg{max-height:132px}
-  #dialogModal .modalCard.quizMode{max-height:96vh}
+  /* Raised to 99vh: the longer NON-BONDING OUTER PAIRS / BOND PAIRS labels
+     from the chemistry steps add a wrapped line at the bottom of the pairs
+     input step. 96vh clipped the trailing electronTotal line by 11px at
+     1366x768 and 29px at 1440x900; 99vh keeps the footer inside the viewport
+     (4.5px top gap at 1440x900) with all four answers still on screen. */
+  #dialogModal .modalCard.quizMode{max-height:99vh}
 }
 /* Shorter desktop windows (a 1280x800 laptop is 800 px, so the 720 px rule
    above never fires) need one more tier. The story paragraph and the picture
@@ -581,7 +597,7 @@ body{-webkit-user-select:none;user-select:none}
 .numberStepper button{height:43px;border:1px solid rgba(143,240,200,.25);border-radius:8px;background:rgba(95,208,168,.09);color:#caffeb;font-size:22.7px;cursor:pointer}
 .numberStepper button:hover{background:rgba(95,208,168,.20);border-color:#8ff0c8}
 .pairsAsk .numberStepper input{width:100%;min-width:0;height:43px;font-size:21.75px;padding:0 4px}
-.electronTotal{padding:9px 12px;border-radius:8px;background:rgba(118,207,255,.07);color:#9fcbe0;font-size:17.98px;text-align:center;margin:7px 0 11px}
+.electronTotal{padding:9px 12px;border-radius:8px;background:rgba(118,207,255,.07);color:#9fcbe0;font-size:17.98px;text-align:center;margin:7px 0 7px}
 .pairCheck{margin-top:0!important;padding:11px 18px!important}
 .challengeComplete{padding:15px 18px;border:1px solid rgba(143,240,200,.35);border-radius:14px;background:linear-gradient(110deg,rgba(58,149,116,.16),rgba(61,116,155,.10));text-align:center}
 .challengeComplete>span{font-size:18.28px;font-weight:800;letter-spacing:.11em;color:#9ff0cb}
@@ -1018,7 +1034,7 @@ body{-webkit-user-select:none;user-select:none}
 
 /* ---------- intro / help ---------- */
 /* One sentence, one line: as a flex column every <b> inside it became its own
-   row, so "about 8 minutes" and "66 compounds" printed as three stacked lines. */
+   row, so "about 8 minutes" and "67 compounds" printed as three stacked lines. */
 #startIntro{margin-top:14px;display:block;line-height:1.55}
 .introGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .introBlock{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:13px;padding:13px 15px}
@@ -1715,24 +1731,21 @@ body.tut-active #dodgeMeter{display:none}
 }
 
 /* ---- compact top bar on phones: pills row + buttons row ---- */
-/* The bar holds 8 pills and 11 icon buttons - 1289 px of content - but only has
-   viewport - 286 px (14 px inset + 272 px minimap). Icons now keep their size,
-   so the read-outs that matter least step aside instead, each a little before
-   the remaining pills would start wearing an ellipsis: weapon, active
-   character, session timer, streak, boss/compound counter. */
+/* These thresholds were set when the bar carried thirteen controls and needed
+   1289 px of content in a 994 px strip, so the read-outs stepped aside early:
+   at 1280 the mission counter and the timer were already gone even though four
+   hundred pixels sat empty. The secondary panels now live in the overflow menu
+   (four controls left in the row), which leaves ~485 px of read-outs. The
+   thresholds below are the widths at which that shorter row genuinely runs out
+   of room, measured with the real text rather than guessed. */
 @media (max-width:1580px){#weaponPill{display:none}}
 @media (max-width:1470px){#charPill{display:none}}
-/* 1366x768 laptops are common, and at that width the six read-outs need 1082 px
-   while the bar only has ~1080: every pill ended up wearing an ellipsis. The
-   timer and the mission counter are the two the player can live without here -
-   the counter is already in the MISSIONS panel, and the timer is not a deadline.
-   Dropping both leaves the rest of the row at full text. */
-@media (max-width:1380px){#timerPill,#counterPill{display:none}}
-/* 1200 was the old edge, but the index button pushed the bar to exactly its
-   limit at 1280: the streak, score, gold and the region name all ended in an
-   ellipsis. The streak is a bonus multiplier that the summary card also shows,
-   so it is the one that goes first here. */
-@media (max-width:1300px){#streakPill{display:none}}
+/* 1280x800 still fits every read-out with ~200 px to spare, so neither the
+   counter nor the timer is dropped before ~1150. */
+@media (max-width:1180px){#timerPill{display:none}}
+@media (max-width:1120px){#counterPill{display:none}}
+/* The streak is a bonus multiplier the summary card also shows. */
+@media (max-width:1080px){#streakPill{display:none}}
 /* Last strip before the bar is allowed to wrap onto two rows: the score is also
    on the summary card, so it is the cheapest thing to drop here. */
 @media (max-width:1010px){#scorePill{display:none}}
@@ -1757,7 +1770,10 @@ body.tut-active #dodgeMeter{display:none}
   #topbar .labBtn{width:auto}
   #weaponPill b{max-width:72px}
   #charPill b{max-width:56px}
-  #zoneLabel{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* "Metallic Mountains" is the longest region name: it measures 185 px at this
+     size, and a tighter cap silently cut the pill that answers "which lesson am
+     I in?". 190 px clears it with the bar still inside its 738 px budget. */
+  #zoneLabel{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 /* Below ~1010 px the bar is down to the zone name, the purse and the buttons,
    so the last few pixels come out of the icon size instead of a read-out. */
@@ -1779,15 +1795,16 @@ body.tut-active #dodgeMeter{display:none}
 #streakPill.hot{background:linear-gradient(100deg,rgba(255,174,71,.2),rgba(95,208,168,.12));
   border-color:rgba(255,216,106,.62);box-shadow:0 0 18px rgba(255,180,80,.22)}
 #streakPill.hot #streakMul{color:#fff0a8;font-weight:700}
-.dailyHudBtn,.gachaHudBtn,.reviewHudBtn,.indexHudBtn{width:auto!important;padding:0 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+/* Menu entries for the four panels that used to sit in the row as glyphs. They
+   still light up when something is waiting, but the signal is a tinted row and a
+   gold badge rather than a glowing 34 px icon competing with the readouts. */
 #dailyBadge,#gachaBadge,#reviewBadge,#indexBadge{font-size:17.32px;color:#ffd86a;font-variant-numeric:tabular-nums}
-#dailyBtn.ready,#gachaBtn.ready{border-color:rgba(255,216,106,.62);box-shadow:0 0 14px rgba(255,216,106,.18)}
 #reviewBadge{color:#8ff0c8}
 #indexBadge{color:#a8d4ff}
-#reviewBtn.ready{border-color:rgba(143,240,200,.6);box-shadow:0 0 14px rgba(143,240,200,.16)}
-#indexBtn.ready{border-color:rgba(168,212,255,.5);box-shadow:0 0 14px rgba(168,212,255,.14)}
-#gachaBtn.ready{animation:gachaReady 1.8s ease-in-out infinite}
-@keyframes gachaReady{0%,100%{box-shadow:0 0 10px rgba(255,216,106,.1)}50%{box-shadow:0 0 22px rgba(255,216,106,.34)}}
+#indexBtn.ready{background:rgba(168,212,255,.10)}
+#reviewBtn.ready{background:rgba(143,240,200,.10)}
+#gachaBtn.ready .moreGlyph{animation:gachaReady 1.8s ease-in-out infinite}
+@keyframes gachaReady{0%,100%{opacity:.72}50%{opacity:1}}
 
 /* correct-answer juice */
 .correctParticle{position:fixed;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
@@ -2095,7 +2112,6 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   .gachaFigure{max-height:250px}
 }
 @media (max-width:900px){
-  .dailyHudBtn,.gachaHudBtn{height:30px;padding:0 8px}
   #streakPill{padding:5px 8px}
   #streakPill{min-width:86px}
 }
@@ -2158,7 +2174,6 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   #topbar{gap:5px}
   #topbar .pill{padding:4px 7px;font-size:17.32px}
   #topbar .iconBtn{width:28px;height:28px;font-size:17.72px}
-  .dailyHudBtn,.gachaHudBtn{width:auto!important;min-width:36px;padding:0 6px!important}
 }
 
 @media (max-width:900px){

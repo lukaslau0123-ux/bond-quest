@@ -27,11 +27,7 @@
     <div class="pill hudSecondary" id="charPill" title="Active character · role · squad"><span class="pico">☻</span> <b id="charName">Elara</b> <span id="charRole"></span></div>
     <div class="spacer"></div>
     <button class="iconBtn labBtn" id="labBtn" title="Open the next chemistry challenge">Chem Lab</button>
-    <button class="iconBtn dailyHudBtn" id="dailyBtn" title="Daily 3-question set · double rewards">☀ <span id="dailyBadge">0/3</span></button>
-    <button class="iconBtn reviewHudBtn" id="reviewBtn" title="Practise the steps you got wrong">↻ <span id="reviewBadge">0</span></button>
-<button class="iconBtn indexHudBtn" id="indexBtn" title="Compound index — what you can explain"><span id="indexBadge">▦ 0</span></button>
-    <button class="iconBtn gachaHudBtn" id="gachaBtn" title="Companion draw · one charge per 2 challenges">✦ <span id="gachaBadge"></span></button>
-        <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
+    <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
     <button class="iconBtn" id="helpBtn" title="How to play">?</button>
     <button class="iconBtn moreBtn" id="moreBtn" title="More" aria-haspopup="true" aria-expanded="false">⋯</button>
     <!-- The five buttons below were five more glyphs in the same row, which is
@@ -43,6 +39,11 @@
       <button class="moreItem" id="glossaryBtn" title="Glossary"><span class="moreGlyph">Aa</span><span class="moreLabel" data-more="glossary">Glossary</span></button>
       <button class="moreItem" id="exportBtn" title="Export data"><span class="moreGlyph">↓</span><span class="moreLabel" data-more="export">Export data</span></button>
       <button class="moreItem" id="muteBtn" title="Sound on/off"><span class="moreGlyph" id="muteGlyph">🔊</span><span class="moreLabel" data-more="mute">Sound</span></button>
+      <div class="moreDivider"></div>
+      <button class="moreItem" id="dailyBtn" title="Daily 3-question set · double rewards"><span class="moreGlyph">☀</span><span class="moreLabel" data-more="daily">Daily drill</span><span class="moreBadge" id="dailyBadge">0/3</span></button>
+      <button class="moreItem" id="reviewBtn" title="Practise the steps you got wrong"><span class="moreGlyph">↻</span><span class="moreLabel" data-more="review">Review mistakes</span><span class="moreBadge" id="reviewBadge">0</span></button>
+      <button class="moreItem" id="indexBtn" title="Compound index — what you can explain"><span class="moreGlyph">▦</span><span class="moreLabel" data-more="index">Compound index</span><span class="moreBadge" id="indexBadge">0</span></button>
+      <button class="moreItem" id="gachaBtn" title="Companion draw · one charge per 2 challenges"><span class="moreGlyph">✦</span><span class="moreLabel" data-more="gacha">Companion draw</span><span class="moreBadge" id="gachaBadge"></span></button>
     </div>
   </div>
 
@@ -206,7 +207,7 @@
     <div class="kicker" id="startKicker">F4E Interdisciplinary Project</div>
     <h1>Bond Quest</h1>
     <p class="sub" id="startSub">A chemistry adventure about <b>chemical bonding</b>. Walk to a glowing spirit, answer a few short questions about its compound, and work out whether the atoms are held by ionic, covalent or metallic bonds.</p>
-    <p class="labIntro" id="startIntro">Guided step by step · about 8 minutes · <b>66 compounds</b>, 3 bond types · 9 main stops</p>
+    <p class="labIntro" id="startIntro">Guided step by step · about 8 minutes · <b>67 compounds</b>, 3 bond types · 9 main stops</p>
     <!-- A beginner's first question is "what am I actually doing here?". The
          loop is four steps long, so it is printed as four numbered steps rather
          than described in a sentence. -->

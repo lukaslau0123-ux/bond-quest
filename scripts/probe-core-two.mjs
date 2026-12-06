@@ -40,6 +40,11 @@
     if (c.struct === 'giantcov') return; // no single atom to count around
     fail(k + ' 係 ' + (c.bond === 1 ? 'ionic' : 'covalent') + '，但冇咗數電子對嘅步驟');
   });
+  const silica = B.COMP.sio2;
+  checks.sio2CountsSilicon = !!silica && silica.pairs && silica.pairs.sym === 'Si' &&
+    silica.pairs.lone === 0 && silica.pairs.bond === 4 &&
+    B.dialogChain(silica).indexOf('pairs') >= 0;
+  if (!checks.sio2CountsSilicon) fail('SiO₂ 冇以矽原子進行 0 孤對、4 鍵對嘅計數');
 
   // ---- walk NaCl and read the two core steps ------------------------------
   const nacl = nodeOf('nacl');

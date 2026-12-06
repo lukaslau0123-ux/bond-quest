@@ -1,6 +1,6 @@
 ﻿import { spawn } from 'node:child_process';
 import http from 'node:http';
-/* Walks all 66 compounds through their real dialog chains and asserts, per step,
+/* Walks all 67 compounds through their real dialog chains and asserts, per step,
    that the answer the game itself says is correct is marked correct, that the
    completion card appears, and that no panel text contains undefined / NaN /
    [object Object]. Any failure exits 1 so verify can gate on it.

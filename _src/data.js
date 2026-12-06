@@ -58,7 +58,7 @@ const COMPOUNDS = [
   },
 
   { id:'h2', f:'H₂', zh:'氫氣', comp:2, ebeh:2, bond:2, pairs:{sym:'H', lone:0, bond:1}, tier:1,
-    /* Main-line node n3. Across all 66 compounds the element-type question had
+    /* Main-line node n3. Across all 67 compounds the element-type question had
        NO distractor at all, so LOOK — the first move in the reasoning chain —
        was never tested against a wrong idea. Every other required NPC already
        carried one; this one did not. */
@@ -171,7 +171,11 @@ const COMPOUNDS = [
     note:{ en:'Giant covalent structure: each C atom shares 4 pairs with 4 neighbours — very high melting point, does not conduct.',
            zh:'巨型共價結構：每粒 C 同 4 個鄰居共用 4 對電子 — 熔點極高、唔導電。' } },
 
-  { id:'graphite', f:'C (graphite)', zh:'石墨', comp:2, ebeh:2, bond:2, struct:'giantcov', tier:3,
+  { id:'sio2', f:'SiO₂', zh:'二氧化矽', comp:2, ebeh:2, bond:2, struct:'giantcov', pairs:{sym:'Si', lone:0, bond:4}, tier:3,
+    note:{ en:'Giant covalent network: each Si atom forms four single bonds to O atoms, and each O bridges two Si atoms. There are no separate SiO₂ molecules.',
+           zh:'巨型共價網絡：每個 Si 原子與四個 O 原子形成單鍵；每個 O 連接兩個 Si 原子。沒有獨立的 SiO₂ 分子。' } },
+
+  { id:'graphite', f:'C (graphite)', zh:'石墨', comp:2, ebeh:2, bond:2, struct:'giantcov', pairs:{sym:'C', lone:0, bond:3}, tier:3,
     note:{ en:'Graphite has layers. Each carbon bonds to three neighbours. Delocalised electrons can move along the layers and carry charge.',
            zh:'巨型共價但分層：每粒 C 同 3 個鄰居成鍵；第 4 粒電子喺同一層內離域 — 所以石墨導電。' } },
 
@@ -366,8 +370,8 @@ const DOTCROSS = [
       { sym:'Mg', x:100, y:250, r:66, charge:2, lonePairs:0, bondPairs:0 },
       { sym:'Mg', x:250, y:250, r:66, charge:2, lonePairs:0, bondPairs:0 },
       { sym:'Mg', x:400, y:250, r:66, charge:2, lonePairs:0, bondPairs:0 },
-      { sym:'N',  x:570, y:250, r:74, charge:-3, lonePairs:4, bondPairs:0 },
-      { sym:'N',  x:720, y:250, r:74, charge:-3, lonePairs:4, bondPairs:0 }
+      { sym:'N',  x:530, y:250, r:60, charge:-3, lonePairs:4, bondPairs:0 },
+      { sym:'N',  x:790, y:250, r:60, charge:-3, lonePairs:4, bondPairs:0 }
     ], bonds:[],
     hint:{ en:'This is the hardest charge balance in the course: 3 × Mg²⁺ gives +6, so each N must be N³⁻ to reach −6. Nitrogen gains 3 electrons, so it keeps 4 lone pairs.',
            zh:'這是課程裡最難的電荷平衡：3 × Mg²⁺ 共 +6，所以每粒 N 必須是 N³⁻ 才能達 −6。N 得 3 粒電子，保留 4 對孤對。' } },
@@ -407,8 +411,8 @@ const DOTCROSS = [
       { sym:'O', x:200, y:330, r:78, lonePairs:2, bondPairs:2 },
       { sym:'O', x:600, y:330, r:78, lonePairs:2, bondPairs:2 }
     ], bonds:[{a:0,b:1,pairs:2},{a:0,b:2,pairs:2}],
-    hint:{ en:'S has 6 outer electrons: 4 are shared in two S=O double bonds, leaving 1 lone pair on S. Each O keeps 2 lone pairs.',
-           zh:'S 有 6 粒最外層電子：4 粒在兩條 S=O 雙鍵裡共用，S 上剩 1 對孤對。每粒 O 保留 2 對孤對。' } }
+    hint:{ en:'S has 6 outer electrons: 4 are shared in two S=O double bonds, leaving 1 lone pair on S. Each O keeps 2 lone pairs. This Lewis model places 10 electrons around period-3 sulfur; some courses use an octet-respecting resonance representation instead.',
+           zh:'S 有 6 粒最外層電子：4 粒在兩條 S=O 雙鍵裡共用，S 上剩 1 對孤對。每粒 O 保留 2 對孤對。這個 Lewis 模型把 10 粒電子畫在第三周期硫原子周圍；有些課程會改用符合八隅體的共振表示法。' } }
 ];
 
 /* ---------- glossary ---------- */
@@ -547,7 +551,7 @@ const NODES = [
   { id:'s53',type:'npc',     zone:'C', x:-10, z:80, compound:'li', main:0, label:{en:'Battery Shrine', zh:'鋰祠'} },
   { id:'s54',type:'npc',     zone:'C', x:-30, z:150, compound:'be', main:0, label:{en:'Light Gate', zh:'輕門'} },
   { id:'s55',type:'npc',     zone:'C', x:-140, z:20, compound:'sn', main:0, label:{en:'Tin Foundry', zh:'錫鑄坊'} },
-  { id:'s56',type:'npc',     zone:'C', x:10, z:128, compound:'pb', main:0, label:{en:'Lead Weight', zh:'鉛錘'} },
+  { id:'s56',type:'npc',     zone:'D', x:10, z:128, compound:'pb', main:0, label:{en:'Lead Weight', zh:'鉛錘'} },
   { id:'s57',type:'npc',     zone:'D', x:40, z:130, compound:'cacl2', main:0, label:{en:'Brine Works', zh:'鹽水坊'} },
   { id:'s58',type:'npc',     zone:'D', x:80, z:140, compound:'cabr2', main:0, label:{en:'Calcium Bromide Well', zh:'鈣溴井'} },
   { id:'s59',type:'npc',     zone:'D', x:120, z:100, compound:'cai2', main:0, label:{en:'Iodide Spring', zh:'碘泉'} },

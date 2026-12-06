@@ -50,6 +50,16 @@ const WORLD = (function () {
     { id: 'chimera', x: 124, z: -124, r: 17 },
     { id: 'colossus', x: -130, z: 126, r: 17 }
   ];
+  /* One set-piece landmark per region. Declared up here because scatter() runs
+     before the landmarks are built and has to keep their clearings empty: a
+     monument behind six pines and a boulder is not a landmark, and that is
+     exactly what the first version looked like. */
+  const LANDMARK_SITES = [
+    { zone: 'A', x: -82, z: -22, r: 16 },
+    { zone: 'B', x: 34, z: -94, r: 18 },
+    { zone: 'C', x: -103, z: 44, r: 15 },
+    { zone: 'D', x: 16, z: 44, r: 15 }
+  ];
   const nodeMeshes = new Map();
   let windmillRotor;
   const TOWN = { left: -29, right: 29, front: -3, back: -46, elevation: 0.6 };
@@ -524,17 +534,21 @@ const WORLD = (function () {
   }
 
   /* ---------- objective beacon ---------- */
+  /* The marker is a wayfinding aid, not a landmark. The old numbers made it one:
+     a 38-unit column with a 5.5-unit ground ring and a screen-sized icon that
+     drew through every hill. These defaults keep the beam readable at a glance
+     without standing in for the scenery. */
   const BEACON_CFG = {
     enabled: true,
-    size: 1.2,
-    height: 38,
-    radius: 2.4,
-    ringRadius: 5.5,
+    size: 1.0,
+    height: 22,
+    radius: 1.5,
+    ringRadius: 4.2,
     minDist: 10,
-    fadeStart: 80,
-    fadeEnd: 190,
-    maxDist: 240,
-    through: true,
+    fadeStart: 55,
+    fadeEnd: 130,
+    maxDist: 150,
+    through: false,
     condition: 'all',
     duration: 0,
     offsetY: 0
@@ -669,20 +683,20 @@ const WORLD = (function () {
     beam.visible = true;
     beam.scale.set(R, H, R);
     beam.position.y = H / 2;
-    beam.material.opacity = 0.36 * a * pulse;
+    beam.material.opacity = 0.26 * a * pulse;
     core.scale.set(R * 0.22, H * 0.94, R * 0.22);
     core.position.y = H * 0.47;
-    core.material.opacity = 0.55 * a;
+    core.material.opacity = 0.40 * a;
 
     const rs = cfg.ringRadius * (1 + Math.sin(t * 2.0) * 0.05);
     ringMesh.scale.set(rs, rs, rs);
-    ringMesh.material.opacity = 0.8 * a * (0.85 + Math.sin(t * 3.1) * 0.15);
+    ringMesh.material.opacity = 0.55 * a * (0.85 + Math.sin(t * 3.1) * 0.15);
 
     const iconY = Math.min(H * 0.20, 5.2) + Math.sin(t * 1.5) * 0.5;
-    const sc = Math.max(3.0, Math.min(8.5, dist * 0.085)) * cfg.size;
+    const sc = Math.max(2.0, Math.min(5.4, dist * 0.055)) * cfg.size;
     icon.position.set(0, iconY, 0);
     icon.scale.set(sc, sc, 1);
-    icon.material.opacity = a;
+    icon.material.opacity = 0.82 * a;
     iconGhost.position.set(0, iconY, 0);
     iconGhost.scale.set(sc * 1.08, sc * 1.08, 1);
     iconGhost.visible = !!cfg.through;
@@ -700,6 +714,7 @@ const WORLD = (function () {
     const HUB = new THREE.Color(0.15, 0.285, 0.17);
     const SAND = new THREE.Color(0.58, 0.53, 0.40);
     const SNOW = new THREE.Color(0.93, 0.96, 0.99);
+    const SALT = new THREE.Color(0.62, 0.62, 0.57);
     const zoneCols = {};
     for (const k in ZONES) zoneCols[k] = new THREE.Color(ZONES[k].ground[0], ZONES[k].ground[1], ZONES[k].ground[2]);
 
@@ -720,6 +735,11 @@ const WORLD = (function () {
       }
       const hubW = (1 - smoothstep(34, 96, Math.hypot(x, z))) * Math.max(0, 1 - ws.D * 1.7);
       if (hubW > 0.01) col.lerp(HUB, hubW * 0.85);
+      /* salt flats — the plains are evaporated salt country, so broad pale
+         patches break up the one flat tone the quadrant used to have. They are
+         painted before the grain so the cracks still read as ground. */
+      const saltPatch = Math.max(0, ws.A - 0.30) * smoothstep(0.44, 0.64, fbm(x * 0.043 + 21.7, z * 0.038 - 8.2));
+      if (saltPatch > 0.01) col.lerp(SALT, Math.min(0.80, saltPatch * 0.86));
       const grain = (fbm(x * 0.09 + 3.1, z * 0.09 + 8.4) - 0.5) * 0.26;
       col.addScalar(grain);
       const shade = 0.86 + Math.max(-0.16, Math.min(0.22, h * 0.010));
@@ -903,12 +923,19 @@ const WORLD = (function () {
       return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     })(20261120);
 
+    /* a prop belongs to the region it physically stands in. The soft weight
+       alone reaches ~72 m out, well past the border, so forest plants used to
+       grow in the plains and the cavern and every quadrant read as woodland. */
+    const inZone = (x, z, key) => zoneKeyAt(x, z) === key;
     const nearNode = (x, z, r) => nodes.some(n => Math.hypot(n.x - x, n.z - z) < r)
       || WAYPOINTS.some(w => Math.hypot(w.x - x, w.z - z) < Math.max(r, 8.5))
-      || BOSS_ARENAS.some(a => Math.hypot(a.x - x, a.z - z) < a.r + r * 0.5);
+      || BOSS_ARENAS.some(a => Math.hypot(a.x - x, a.z - z) < a.r + r * 0.5)
+      /* landmark clearings stay empty, or the monument is lost behind timber */
+      || LANDMARK_SITES.some(o => Math.hypot(o.x - x, o.z - z) < o.r + Math.max(r, 1.6));
     const occupied = [];
     function reserve(x, z, radius, nodeBuffer) {
       if (townDistance(x, z) < radius + 1.0 || nearNode(x, z, radius + nodeBuffer)) return false;
+      if (LANDMARK_SITES.some(o => Math.hypot(o.x - x, o.z - z) < o.r + radius)) return false;
       if (occupied.some(o => Math.hypot(o.x - x, o.z - z) < o.radius + radius + 0.45)) return false;
       occupied.push({ x, z, radius });
       return true;
@@ -947,7 +974,7 @@ const WORLD = (function () {
     let placed = 0, guard = 0;
     while (placed < treeN && guard++ < 30000) {
       const x = (rand() * 2 - 1) * 185, z = (rand() * 2 - 1) * 185;
-      if (zoneWeight(x, z, 'B') < 0.68) continue;
+      if (zoneWeight(x, z, 'B') < 0.68 || !inZone(x, z, 'B')) continue;
       if (Math.hypot(x, z) < 26) continue;
       const sc = 0.7 + rand() * 0.9;
       if (!reserve(x, z, 2.6 * sc, 3.8)) continue;
@@ -1009,7 +1036,7 @@ const WORLD = (function () {
     let ln = 0, sn = 0; guard = 0;
     while (ln < logN && guard++ < 4000) {
       const x = (rand() * 2 - 1) * 170, z = (rand() * 2 - 1) * 170;
-      if (zoneWeight(x, z, 'B') < 0.6 || Math.hypot(x, z) < 30) continue;
+      if (zoneWeight(x, z, 'B') < 0.6 || !inZone(x, z, 'B') || Math.hypot(x, z) < 30) continue;
       const sc = 0.8 + rand() * 0.7;
       if (!reserve(x, z, 1.6 * sc, 2.4)) continue;
       const y = heightAt(x, z);
@@ -1023,7 +1050,7 @@ const WORLD = (function () {
     guard = 0;
     while (sn < stumpN && guard++ < 4000) {
       const x = (rand() * 2 - 1) * 175, z = (rand() * 2 - 1) * 175;
-      if (zoneWeight(x, z, 'B') < 0.55 || Math.hypot(x, z) < 28) continue;
+      if (zoneWeight(x, z, 'B') < 0.55 || !inZone(x, z, 'B') || Math.hypot(x, z) < 28) continue;
       const sc = 0.75 + rand() * 0.85;
       if (!reserve(x, z, 0.9 * sc, 2.2)) continue;
       const y = heightAt(x, z);
@@ -1045,7 +1072,7 @@ const WORLD = (function () {
     let sh = 0; guard = 0;
     while (sh < shrubN && guard++ < 6000) {
       const x = (rand() * 2 - 1) * 178, z = (rand() * 2 - 1) * 178;
-      if (zoneWeight(x, z, 'B') < 0.5 || Math.hypot(x, z) < 24) continue;
+      if (zoneWeight(x, z, 'B') < 0.5 || !inZone(x, z, 'B') || Math.hypot(x, z) < 24) continue;
       const y = heightAt(x, z);
       const sc = 0.55 + rand() * 1.0;
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2);
@@ -1146,7 +1173,7 @@ const WORLD = (function () {
     while (pi2 < spireN && guard++ < 4000) {
       const x = (rand() * 2 - 1) * 180, z = (rand() * 2 - 1) * 180;
       if (Math.hypot(x, z) < 30) continue;
-      if (zoneWeight(x, z, 'C') < 0.55) continue;
+      if (zoneWeight(x, z, 'C') < 0.55 || !inZone(x, z, 'C')) continue;
       const sc = 1.0 + rand() * 1.6;
       const hh = 3.4 + rand() * 5.2;
       q.setFromEuler(new THREE.Euler((rand() - 0.5) * 0.18, rand() * Math.PI, (rand() - 0.5) * 0.18));
@@ -1174,7 +1201,7 @@ const WORLD = (function () {
     while (placed < shardN && guard++ < 7000) {
       const x = (rand() * 2 - 1) * 185, z = (rand() * 2 - 1) * 185;
       if (Math.hypot(x, z) < 34) continue;
-      if (zoneWeight(x, z, 'D') < 0.45) continue;
+      if (zoneWeight(x, z, 'D') < 0.45 || !inZone(x, z, 'D')) continue;
       const y = heightAt(x, z);
       const sc = 0.5 + rand() * 2.1;
       p.set(x, y + sc * 0.8, z);
@@ -1206,8 +1233,8 @@ const WORLD = (function () {
     let gi = 0, gg = 0;
     while (gi < grassN && gg++ < 20000) {
       const x = (rand() * 2 - 1) * 186, z = (rand() * 2 - 1) * 186;
-      const wB = zoneWeight(x, z, 'B'), wA = zoneWeight(x, z, 'A');
-      if (wB < 0.45) continue;
+      const wB = zoneWeight(x, z, 'B');
+      if (wB < 0.45 || !inZone(x, z, 'B')) continue;
       if (townDistance(x, z) < 1 || nearNode(x, z, 4)) continue;
       const y = heightAt(x, z);
       if (y < -0.9) continue;
@@ -1239,7 +1266,7 @@ const WORLD = (function () {
     let fn = 0, fguard = 0;
     while (fn < fernN && fguard++ < 9000) {
       const x = (rand() * 2 - 1) * 184, z = (rand() * 2 - 1) * 184;
-      if (zoneWeight(x, z, 'B') < 0.55 || Math.hypot(x, z) < 20) continue;
+      if (zoneWeight(x, z, 'B') < 0.55 || !inZone(x, z, 'B') || Math.hypot(x, z) < 20) continue;
       if (townDistance(x, z) < 1 || nearNode(x, z, 3.4)) continue;
       const y = heightAt(x, z);
       if (y < -0.6) continue;
@@ -1271,7 +1298,7 @@ const WORLD = (function () {
       let mi = 0, mguard = 0;
       while (mi < set.n && mguard++ < 8000) {
         const x = (rand() * 2 - 1) * 182, z = (rand() * 2 - 1) * 182;
-        if (zoneWeight(x, z, 'B') < 0.5 || Math.hypot(x, z) < 18) continue;
+        if (zoneWeight(x, z, 'B') < 0.5 || !inZone(x, z, 'B') || Math.hypot(x, z) < 18) continue;
         if (townDistance(x, z) < 1 || nearNode(x, z, 3)) continue;
         const y = heightAt(x, z);
         if (y < -0.7) continue;
@@ -1299,7 +1326,7 @@ const WORLD = (function () {
     const petals = [0xfff4c2, 0xffc6dd, 0xd8f0ff, 0xffe08a];
     while (fi < flN && fg++ < 6000) {
       const x = (rand() * 2 - 1) * 180, z = (rand() * 2 - 1) * 180;
-      if (zoneWeight(x, z, 'B') < 0.35) continue;
+      if (zoneWeight(x, z, 'B') < 0.35 || !inZone(x, z, 'B')) continue;
       if (townDistance(x, z) < 1 || nearNode(x, z, 4)) continue;
       const y = heightAt(x, z);
       if (y < -0.6) continue;
@@ -1315,6 +1342,61 @@ const WORLD = (function () {
     }
     flowers.count = fi;
     scene.add(flowers);
+
+    /* dry scrub — the plains are salt country, so the only thing that grows
+       there is pale straw tuft and low grey herb. Same tuft geometry as the
+       forest grass, warmed and desaturated, so it costs one draw call; it is
+       also sparser than the forest floor, which is the point. */
+    const scrubN = 360;
+    const scrubMat = animeToonMaterial({
+      color: 0xffffff, vertexColors: true, side: THREE.DoubleSide,
+      rimColor: 0xe8e2c4, rimStrength: 0.10, wind: true
+    });
+    scrubMat.userData.windTime = windTime;
+    const scrub = new THREE.InstancedMesh(gGeo, scrubMat, scrubN);
+    let si2 = 0, sguard = 0;
+    while (si2 < scrubN && sguard++ < 12000) {
+      const x = (rand() * 2 - 1) * 186, z = (rand() * 2 - 1) * 186;
+      if (zoneWeight(x, z, 'A') < 0.55 || !inZone(x, z, 'A')) continue;
+      if (townDistance(x, z) < 1 || nearNode(x, z, 4)) continue;
+      const y = heightAt(x, z);
+      if (y < -0.8 || y > 14) continue;
+      const sc = 0.55 + rand() * 0.8;
+      p.set(x, y - 0.04, z);
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI * 2);
+      s.set(sc * (0.8 + rand() * 0.5), sc * (0.55 + rand() * 0.5), sc * (0.8 + rand() * 0.5));
+      m.compose(p, q, s);
+      scrub.setMatrixAt(si2, m);
+      const w = rand();
+      c.setRGB(0.76 + w * 0.18, 0.73 + w * 0.16, 0.52 + w * 0.16);
+      scrub.setColorAt(si2, c);
+      si2++;
+    }
+    scrub.count = si2;
+    scrub.frustumCulled = false;
+    scene.add(scrub);
+
+    /* slag — the mountains are a worked range, so dark broken stone chips lie
+       across the ground where the plains have straw. */
+    const slagN = 420;
+    const slagMesh = new THREE.InstancedMesh(makeRockGeometry(13.7), rockMat, slagN);
+    let sg = 0, sgguard = 0;
+    while (sg < slagN && sgguard++ < 9000) {
+      const x = (rand() * 2 - 1) * 188, z = (rand() * 2 - 1) * 188;
+      if (zoneWeight(x, z, 'C') < 0.5 || !inZone(x, z, 'C')) continue;
+      if (Math.hypot(x, z) < 24) continue;
+      const sc = 0.22 + rand() * 0.55;
+      q.setFromEuler(new THREE.Euler(rand(), rand() * Math.PI, rand()));
+      s.set(sc * (0.9 + rand() * 0.5), sc * (0.35 + rand() * 0.4), sc * (0.9 + rand() * 0.5));
+      if (!positionRock(slagMesh.geometry, x, z, sc * 0.16)) continue;
+      slagMesh.setMatrixAt(sg, m);
+      c.setRGB(0.16 + rand() * 0.07, 0.15 + rand() * 0.06, 0.15 + rand() * 0.06);
+      slagMesh.setColorAt(sg, c);
+      sg++;
+    }
+    slagMesh.count = sg;
+    slagMesh.receiveShadow = true;
+    scene.add(slagMesh);
 
     /* distant mountain ring */
     for (let mi = 0; mi < 18; mi++) {
@@ -1359,6 +1441,176 @@ const WORLD = (function () {
       scene.add(pl);
     }
   }
+
+  /* ---------- region landmarks ----------
+     Before this the four quadrants differed by tint alone: the plains owned no
+     prop at all, every plant grew only in the forest, and the mountains and the
+     cavern shared the same boulders. Crossing a border told you nothing. Each
+     region now carries one silhouette you can read from the road plus a little
+     ground litter in its own colour — merged or instanced, so the whole
+     addition costs a handful of draw calls instead of a hundred. */
+  const landmarkZones = [];
+  function buildLandmarks() {
+    const rand = (function (seed) {
+      let st = seed;
+      return function () {
+        st |= 0; st = st + 0x6D2B79F5 | 0;
+        let t = Math.imul(st ^ st >>> 15, 1 | st);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    })(20261205);
+
+    const stoneMat = animeToonMaterial({
+      color: 0xffffff, vertexColors: true, flatShading: true, rimStrength: 0.16
+    });
+    /* a landmark may not sit on a quest node, a waypoint, a boss arena, the
+       town, or on another landmark */
+    function siteOf(zone) {
+      return LANDMARK_SITES.find(function (o) { return o.zone === zone; });
+    }
+    function siteClear(x, z, r) {
+      if (townDistance(x, z) < r + 2) return false;
+      if (nodes.some(function (n) { return Math.hypot(n.x - x, n.z - z) < r + 4; })) return false;
+      if (WAYPOINTS.some(function (w) { return Math.hypot(w.x - x, w.z - z) < r + 6.5; })) return false;
+      if (BOSS_ARENAS.some(function (a) { return Math.hypot(a.x - x, a.z - z) < a.r + r; })) return false;
+      if (landmarkZones.some(function (o) { return Math.hypot(o.x - x, o.z - z) < o.r + r; })) return false;
+      landmarkZones.push({ x: x, z: z, r: r });
+      return true;
+    }
+    const pos = new THREE.Vector3(), quat = new THREE.Quaternion(), scl = new THREE.Vector3();
+    const eul = new THREE.Euler();
+    /* one transform record for a merged part. `hex === null` keeps the geometry's
+       own baked vertex colours (weathered rock), otherwise the part is painted
+       flat in that colour. */
+    function part(list, geo, x, y, z, rx, ry, rz, sx, sy, sz, hex, vary) {
+      if (hex != null) paintGeometry(geo, hex, vary);
+      eul.set(rx || 0, ry || 0, rz || 0);
+      quat.setFromEuler(eul);
+      pos.set(x, y, z);
+      scl.set(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz);
+      list.push({ g: geo, m: new THREE.Matrix4().compose(pos, quat, scl) });
+    }
+    function emit(list, shadow) {
+      if (!list.length) return;
+      const mesh = new THREE.Mesh(mergeColored(list), stoneMat);
+      mesh.castShadow = !!shadow; mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
+    function glow(geo, x, y, z, colour, emissive, intensity, sy) {
+      const mesh = new THREE.Mesh(geo, animeToonMaterial({
+        color: colour, emissive: emissive, emissiveIntensity: intensity,
+        flatShading: true, rimColor: 0xffffff, rimStrength: 0.34
+      }));
+      mesh.position.set(x, y, z);
+      if (sy) mesh.scale.y = sy;
+      scene.add(mesh);
+      return mesh;
+    }
+    /* gravel in the region's own colour, so the ground underfoot votes too */
+    function litter(count, x0, z0, spread, inZone, hex, maxSc) {
+      const list = [];
+      for (let i = 0; i < count; i++) {
+        const ang = rand() * Math.PI * 2, rr = 5.5 + rand() * spread;
+        const x = x0 + Math.cos(ang) * rr, z = z0 + Math.sin(ang) * rr;
+        if (zoneKeyAt(x, z) !== inZone) continue;
+        if (townDistance(x, z) < 1.6) continue;
+        if (nodes.some(function (n) { return Math.hypot(n.x - x, n.z - z) < 3.0; })) continue;
+        const sc = 0.2 + rand() * maxSc;
+        part(list, new THREE.OctahedronGeometry(1, 0), x, heightAt(x, z) + sc * 0.30, z,
+          rand() * 0.6, rand() * Math.PI, rand() * 0.6, sc, sc * 0.72, sc, hex, 0.2);
+      }
+      emit(list, false);
+    }
+
+    /* A · Ionic Plains — a salt pan ringed by leaning monoliths. The plain used
+       to read as bare grass; salt is what a dried ionic lake leaves behind.
+       Sited away from the town so the green hub tint does not wash it out. */
+    const siteA = siteOf('A');
+    if (siteClear(siteA.x, siteA.z, siteA.r)) {
+      const ax = siteA.x, az = siteA.z, gy = heightAt(ax, az);
+      const list = [];
+      part(list, new THREE.CylinderGeometry(8.6, 10.4, 0.6, 18), ax, gy + 0.05, az, 0, 0.3, 0, 1, 1, 1, 0xcfd2c6, 0.05);
+      part(list, new THREE.CylinderGeometry(6.2, 7.0, 0.36, 16), ax, gy + 0.34, az, 0, 1.1, 0, 1, 1, 1, 0xdfe2d6, 0.05);
+      for (let i = 0; i < 7; i++) {
+        const ang = i / 7 * Math.PI * 2 + 0.25;
+        const lx = ax + Math.cos(ang) * 8.4, lz = az + Math.sin(ang) * 8.4;
+        const h = 4.4 + rand() * 3.4;
+        const mono = new THREE.CylinderGeometry(0.40 + rand() * 0.22, 0.92 + rand() * 0.34, h, 6);
+        const gyy = heightAt(lx, lz);
+        /* lean every pillar toward the pan: a ring that has been standing a while */
+        part(list, mono, lx, gyy + h * 0.5 - 0.4, lz, 0, rand() * Math.PI, -Math.cos(ang) * 0.09, 1, 1, 1, 0xdfe2d8, 0.10);
+        colliders.push({ x: lx, z: lz, r: 0.95 });
+      }
+      emit(list, true);
+      /* two faintly lit ion shards keep the accent colour in the region */
+      glow(new THREE.OctahedronGeometry(0.55, 0), ax + 2.6, gy + 1.5, az - 2.2, 0x9fd8ff, 0x2f7fc4, 1.1, 2.1);
+      glow(new THREE.OctahedronGeometry(0.44, 0), ax - 3.0, gy + 1.2, az + 2.6, 0xbfe4ff, 0x357fb0, 1.0, 1.8);
+      litter(90, ax, az, 22, 'A', 0xd6d9cf, 0.42);
+    }
+
+    /* B · Covalent Forest — one stone arch over a lit crystal: a shared pair,
+       drawn large enough to read from the treeline. The arch is a half torus so
+       both feet land on the ground wherever the hill slopes. */
+    const siteB = siteOf('B');
+    if (siteClear(siteB.x, siteB.z, siteB.r)) {
+      const bx = siteB.x, bz = siteB.z, gy = heightAt(bx, bz);
+      const list = [];
+      const arch = new THREE.TorusGeometry(3.4, 0.55, 6, 14, Math.PI);
+      part(list, arch, bx, gy + 0.45, bz, 0, 0.42, 0, 1, 1, 1, 0xa9a291, 0.12);
+      part(list, arch.clone(), bx, gy + 0.45, bz - 0.9, 0, 0.42 + Math.PI * 0.52, 0, 0.86, 0.86, 0.86, 0xb9b2a4, 0.12);
+      for (let i = 0; i < 2; i++) {
+        const side = i ? -1 : 1;
+        part(list, new THREE.CylinderGeometry(0.86, 1.18, 1.2, 7), bx + side * 3.4, gy + 0.25, bz + side * 0.05,
+          0, rand() * Math.PI, 0, 1, 1, 1, 0x8f8a7c, 0.12);
+        colliders.push({ x: bx + side * 3.4, z: bz, r: 1.2 });
+      }
+      emit(list, true);
+      const crystal = glow(new THREE.OctahedronGeometry(0.8, 0), bx, gy + 3.9, bz - 0.75, 0x9dffd5, 0x2a8f6a, 1.2, 1.9);
+      crystal.rotation.y = 0.4;
+    }
+
+    /* C · Metallic Mountains — a mine cut: dark slabs prised apart with the ore
+       vein still glowing in the gap. */
+    const siteC = siteOf('C');
+    if (siteClear(siteC.x, siteC.z, siteC.r)) {
+      const cx = siteC.x, cz = siteC.z, gy = heightAt(cx, cz);
+      const list = [];
+      for (let i = 0; i < 3; i++) {
+        const w = 6.4 - i * 1.1, hh = 3.6 + rand() * 1.2, thick = 1.5 + rand() * 0.6;
+        const bx2 = cx - i * 3.1, bz2 = cz + (i - 1) * 2.4;
+        part(list, new THREE.BoxGeometry(w, hh, thick), bx2, heightAt(bx2, bz2) + hh * 0.42, bz2,
+          (rand() - 0.5) * 0.16, (rand() - 0.5) * 0.5, (i - 1) * 0.14, 1, 1, 1, i === 1 ? 0x39393d : 0x2f2f33, 0.10);
+        colliders.push({ x: bx2, z: bz2, r: 2.0 });
+      }
+      emit(list, true);
+      glow(new THREE.BoxGeometry(0.7, 4.2, 0.5), cx + 1.4, gy + 2.0, cz + 0.6, 0xffe08a, 0xffb734, 0.9);
+      glow(new THREE.BoxGeometry(0.45, 2.4, 0.35), cx + 2.1, gy + 1.4, cz - 1.1, 0xffd86a, 0xd98f18, 0.9);
+      litter(60, cx, cz, 18, 'C', 0x3a3a40, 0.40);
+    }
+
+    /* D · Crystal Cavern — a cluster of tall shards, the region's own silhouette
+       rather than another handful of the same scattered crystals. */
+    const siteD = siteOf('D');
+    if (siteClear(siteD.x, siteD.z, siteD.r)) {
+      const dx = siteD.x, dz = siteD.z, gy = heightAt(dx, dz);
+      const list = [];
+      for (let i = 0; i < 7; i++) {
+        const ang = i / 7 * Math.PI * 2 + 0.5;
+        const rr = 1.4 + rand() * 4.6;
+        const lx = dx + Math.cos(ang) * rr, lz = dz + Math.sin(ang) * rr;
+        const hh = 4.2 + rand() * 4.6;
+        const w2 = 0.9 + rand() * 0.9;
+        part(list, new THREE.ConeGeometry(w2, hh, 5), lx, heightAt(lx, lz) + hh * 0.42, lz,
+          (rand() - 0.5) * 0.22, rand() * Math.PI, (rand() - 0.5) * 0.22, 1, 1, 1, 0x6a4ad2, 0.18);
+        if (hh > 5.6) colliders.push({ x: lx, z: lz, r: w2 * 0.8 });
+      }
+      emit(list, true);
+      glow(new THREE.OctahedronGeometry(1.25, 0), dx, gy + 4.4, dz, 0x9b7bff, 0x5a34d8, 1.25, 2.6);
+      litter(55, dx, dz, 16, 'D', 0x4a37a0, 0.34);
+    }
+  }
+
 
   /* ---------- teleport waypoints ---------- */
   const wpMeshes = new Map();
@@ -2020,6 +2272,7 @@ const WORLD = (function () {
       if (opt.double) m.side = THREE.DoubleSide;
       if (opt.back) m.side = THREE.BackSide;
       if (opt.flat) m.flatShading = true;
+      if (opt.vc) m.vertexColors = true;      /* 顏色寫在頂點色裡：一個 mesh 多種顏色仍是 1 個 draw call */
     }
     return m;
   }
@@ -2073,213 +2326,347 @@ const WORLD = (function () {
   }
 
   /* 臉部貼圖（規格 §3.2）：canvas 512×768，phi/theta 逐一換算成像素 */
+  /* ======================================================================
+     角色造型工具（buildPlayer 專用）
+     全部是程序幾何，沒有任何外部模型或貼圖檔。
+     · plTube   環狀放樣管：每一圈可有不同的寬、前後深度、方度與摺皺
+     · plBand   貼合剖面的弧帶（外推 d，用來疊在別的件上面）
+     · plStrand 扁平錐形髮束
+     · plPatch / plStrip  投影到頭骨曲面的臉部貼片
+     角度慣例與 r128 CylinderGeometry 相同：θ=0 在 +z，直接寫角度，不加 π/2。
+     ====================================================================== */
+
+  /* 摺皺：[n, amp, phase, n2, amp2, phase2] → amp·cos(n·a+ph) + amp2·cos(n2·a+ph2) */
+  function plFold(f, a) {
+    if (!f) return 0;
+    let v = 0;
+    if (f[1]) v += f[1] * Math.cos(f[0] * a + (f[2] || 0));
+    if (f[4]) v += f[4] * Math.cos(f[3] * a + (f[5] || 0));
+    return v;
+  }
+
+  /* 環狀放樣。rings 必須由下而上（y 遞增）。
+     ring: { y, rx, rzF, rzB, sq, ox, oz, fold, wob, wave }
+       rx  半寬；rzF / rzB 前 / 後深度（前後不對稱）；sq 超橢圓方度（2=橢圓，>2 較方）
+       fold 徑向摺皺；wob 下擺上下起伏；wave 垂直於表面的波紋（披風用）
+     opt: { a0, aLen, capTop, capBot } */
+  function plTube(rings, seg, opt) {
+    opt = opt || {};
+    const nr = rings.length, cols = seg + 1;
+    const a0 = opt.a0 || 0, aLen = (opt.aLen == null) ? Math.PI * 2 : opt.aLen;
+    const pos = [], uv = [], idx = [];
+    for (let i = 0; i < nr; i++) {
+      const r = rings[i];
+      const rzF = (r.rzF != null) ? r.rzF : r.rx, rzB = (r.rzB != null) ? r.rzB : rzF;
+      const e = 2 / (r.sq || 2);
+      for (let j = 0; j <= seg; j++) {
+        const a = a0 + (j / seg) * aLen;
+        const s = Math.sin(a), c = Math.cos(a), f = 1 + plFold(r.fold, a);
+        pos.push((r.ox || 0) + r.rx * f * Math.sign(s) * Math.pow(Math.abs(s), e),
+          r.y + plFold(r.wob, a),
+          (r.oz || 0) + (c >= 0 ? rzF : rzB) * f * Math.sign(c) * Math.pow(Math.abs(c), e) + plFold(r.wave, a));
+        uv.push(j / seg, i / (nr - 1));
+      }
+    }
+    for (let i = 0; i < nr - 1; i++) {
+      for (let j = 0; j < seg; j++) {
+        const a = i * cols + j, b = a + 1, c = a + cols, d = c + 1;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+    const cap = function (ring, up) {
+      const k = pos.length / 3, r = rings[ring];
+      pos.push(r.ox || 0, r.y, r.oz || 0); uv.push(0.5, up ? 1 : 0);
+      for (let j = 0; j < seg; j++) {
+        const a = ring * cols + j, b = a + 1;
+        if (up) idx.push(k, a, b); else idx.push(k, b, a);
+      }
+    };
+    if (opt.capTop) cap(nr - 1, true);
+    if (opt.capBot) cap(0, false);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    if (aLen >= Math.PI * 2 - 1e-6) {          /* 接縫兩側法線平均，避免一條陰影線 */
+      const n = g.attributes.normal;
+      for (let i = 0; i < nr; i++) {
+        const a = i * cols, b = a + seg;
+        const x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b);
+        const l = Math.hypot(x, y, z) || 1;
+        n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
+      }
+    }
+    return g;
+  }
+
+  /* 在 rings 這條剖面上取 y 高度（線性內插），給疊件與定位用。
+     摺皺的「褶數」不內插（內插會變成非整數、相位整圈跑掉），只內插振幅。 */
+  function plRingAt(rings, y) {
+    let i = 0;
+    while (i < rings.length - 2 && y > rings[i + 1].y) i++;
+    const a = rings[i], b = rings[i + 1];
+    const t = Math.max(0, Math.min(1, (y - a.y) / ((b.y - a.y) || 1)));
+    const L = function (k, d) {
+      const va = (a[k] != null) ? a[k] : d, vb = (b[k] != null) ? b[k] : d;
+      return va + (vb - va) * t;
+    };
+    const F = function (k) {
+      const fa = a[k], fb = b[k];
+      if (!fa && !fb) return null;
+      const src = fa || fb, out = [src[0]];
+      for (let q = 1; q < src.length; q++) {
+        const va = (fa && fa[q] != null) ? fa[q] : 0, vb = (fb && fb[q] != null) ? fb[q] : 0;
+        out.push(va + (vb - va) * t);
+      }
+      return out;
+    };
+    const ra = (a.rzF != null) ? a.rzF : a.rx, rb = (b.rzF != null) ? b.rzF : b.rx;
+    const ba = (a.rzB != null) ? a.rzB : ra, bb = (b.rzB != null) ? b.rzB : rb;
+    return {
+      y: y, rx: L('rx', 0), rzF: ra + (rb - ra) * t, rzB: ba + (bb - ba) * t,
+      sq: L('sq', 2), ox: L('ox', 0), oz: L('oz', 0), fold: F('fold'), wob: F('wob'), wave: F('wave')
+    };
+  }
+
+  /* 貼合弧帶：沿 rings 剖面在 y0..y1 之間取樣，整體外推 d。
+     疊在別的件上面時 d 必須 ≥ 0.015，否則會被埋進去。
+     simple=true 只留上下兩圈（薄邊）；否則上下各收一圈做出厚度（lip=0 時收成水平環）。 */
+  function plBand(rings, y0, y1, d, a0, aLen, seg, rows, simple, lip) {
+    const out = [], n = rows || 1;
+    const edge = (lip == null) ? Math.min(0.010, (y1 - y0) * 0.3) : lip;
+    const push = function (y, dd) {
+      const r = plRingAt(rings, y);
+      r.rx += dd; r.rzF += dd; r.rzB += dd; out.push(r);
+    };
+    if (simple) { push(y0, d); push(y1, d); }
+    else {
+      push(y0, edge ? 0.003 : d - 0.004); push(y0 + edge, d);
+      for (let i = 1; i < n; i++) push(y0 + (y1 - y0) * (i / n), d);
+      push(y1 - edge, d); push(y1, edge ? 0.003 : d - 0.004);
+    }
+    return plTube(out, seg, { a0: a0, aLen: aLen });
+  }
+
+  /* 剖面上 (角度 a, 高度 y) 的點，外推 d */
+  function plSurf(rings, a, y, d) {
+    const r = plRingAt(rings, y), e = 2 / (r.sq || 2);
+    const s = Math.sin(a), c = Math.cos(a), rz = (c >= 0) ? r.rzF : r.rzB;
+    return new THREE.Vector3((r.ox || 0) + (r.rx + d) * Math.sign(s) * Math.pow(Math.abs(s), e),
+      y, (r.oz || 0) + (rz + d) * Math.sign(c) * Math.pow(Math.abs(c), e));
+  }
+
+  /* 幾何合併＋頂點色：items = [{ g, m?, c?, vc? }]
+     c 是 sRGB 色碼（內部轉線性）；vc=true 則沿用幾何自帶的 color 屬性。 */
+  function plMergeV(items) {
+    const gs = items.map(function (it) {
+      let g = it.g.clone();
+      if (it.m) g.applyMatrix4(it.m);
+      if (g.index) g = g.toNonIndexed();
+      return g;
+    });
+    let n = 0;
+    gs.forEach(function (g) { n += g.attributes.position.count; });
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3);
+    let o = 0;
+    gs.forEach(function (g, k) {
+      const it = items[k], cnt = g.attributes.position.count;
+      const cc = (it.c == null) ? null : (it.c.isColor ? it.c : plS(it.c));
+      const gc = (it.vc && g.attributes.color) ? g.attributes.color.array : null;
+      pos.set(g.attributes.position.array, o * 3);
+      if (g.attributes.normal) nor.set(g.attributes.normal.array, o * 3);
+      if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+      for (let i = 0; i < cnt; i++) {
+        const q = (o + i) * 3;
+        if (gc) { col[q] = gc[i * 3]; col[q + 1] = gc[i * 3 + 1]; col[q + 2] = gc[i * 3 + 2]; }
+        else { col[q] = cc ? cc.r : 1; col[q + 1] = cc ? cc.g : 1; col[q + 2] = cc ? cc.b : 1; }
+      }
+      o += cnt;
+    });
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    out.computeBoundingSphere();
+    return out;
+  }
+
+  /* 扁平錐形髮束：pts 是中心線，wAt / tAt 是半寬與半厚，ref 是「外側」的參考點。
+     尖端收成一個頂點（pts 的最後一點）。 */
+  function plStrand(pts, wAt, tAt, sides, ref) {
+    const n = pts.length, pos = [], uv = [], idx = [];
+    const T = new THREE.Vector3(), O = new THREE.Vector3(), B = new THREE.Vector3();
+    for (let i = 0; i < n - 1; i++) {
+      const t = i / (n - 1);
+      T.subVectors(pts[Math.min(n - 1, i + 1)], pts[Math.max(0, i - 1)]).normalize();
+      O.subVectors(pts[i], ref); O.addScaledVector(T, -O.dot(T));
+      if (O.lengthSq() < 1e-8) O.set(0, 0, 1);
+      O.normalize(); B.crossVectors(T, O).normalize();
+      const w = wAt(t), th = tAt(t);
+      for (let j = 0; j < sides; j++) {
+        const a = j / sides * Math.PI * 2, ca = Math.cos(a) * th, sa = Math.sin(a) * w;
+        pos.push(pts[i].x + O.x * ca + B.x * sa, pts[i].y + O.y * ca + B.y * sa, pts[i].z + O.z * ca + B.z * sa);
+        uv.push(j / sides, t);
+      }
+    }
+    for (let i = 0; i < n - 2; i++) {
+      for (let j = 0; j < sides; j++) {
+        const a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+    const k = pos.length / 3, tip = pts[n - 1], base = (n - 2) * sides;
+    pos.push(tip.x, tip.y, tip.z); uv.push(0.5, 1);
+    for (let j = 0; j < sides; j++) idx.push(base + j, base + (j + 1) % sides, k);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  /* 頭骨曲面：phi 方位角（0=+z，往 +x 為正），theta 與 +y 的夾角。
+     與 buildPlayer 的 skullGeo 完全同一組數字，所以貼片一定貼在臉上。 */
+  const PL_SKULL = { rx: 0.315, ry: 0.330, rz: 0.3102 };
+  function plSkull(phi, theta, lift) {
+    const S = PL_SKULL, sr = Math.sin(theta), y = S.ry * Math.cos(theta);
+    const k = 1 - 0.24 * THREE.MathUtils.smoothstep(-y, 0.05, 0.31);
+    const x = S.rx * sr * Math.sin(phi) * k, z = S.rz * sr * Math.cos(phi);
+    let nx = x / (S.rx * S.rx * k), ny = y / (S.ry * S.ry), nz = z / (S.rz * S.rz);
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const d = lift || 0;
+    return [x + nx * d, y + ny * d, z + nz * d, nx, ny, nz];
+  }
+
+  /* 臉部貼片：把 (u,v) 平面上的逆時針外形投影到頭骨，沿法線抬高 lift。
+     inner 是內部縮放圈數（越大越貼合曲面）；flip 用於鏡像的那一側。 */
+  function plPatch(outline, map, lift, inner, color, colorAt, flip) {
+    const n = outline.length, pos = [], nor = [], col = [], idx = [];
+    let cu = 0, cv = 0;
+    outline.forEach(function (p) { cu += p[0]; cv += p[1]; });
+    cu /= n; cv /= n;
+    const put = function (u, v) {
+      const q = map(u, v), p = plSkull(q[0], q[1], lift);
+      pos.push(p[0], p[1], p[2]); nor.push(p[3], p[4], p[5]);
+      const c = colorAt ? colorAt(u, v) : color;
+      if (c) col.push(c.r, c.g, c.b); else col.push(1, 1, 1);
+      return pos.length / 3 - 1;
+    };
+    const c0 = put(cu, cv), rings = [];
+    for (let k = 1; k <= inner; k++) {
+      const s = k / inner, ring = [];
+      for (let i = 0; i < n; i++) ring.push(put(cu + (outline[i][0] - cu) * s, cv + (outline[i][1] - cv) * s));
+      rings.push(ring);
+    }
+    for (let i = 0; i < n; i++) idx.push(c0, rings[0][i], rings[0][(i + 1) % n]);
+    for (let k = 0; k < inner - 1; k++) {
+      for (let i = 0; i < n; i++) {
+        const a = rings[k][i], b = rings[k][(i + 1) % n], c = rings[k + 1][i], d = rings[k + 1][(i + 1) % n];
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    if (flip) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
+  }
+
+  /* 臉部細條（睫毛、眉毛、嘴）：us 是參數樣本，vA / vB 是下緣與上緣 */
+  function plStrip(us, vA, vB, map, lift, color, colorAt, flip) {
+    const pos = [], nor = [], col = [], idx = [];
+    us.forEach(function (u, i) {
+      [vA(u), vB(u)].forEach(function (v, k) {
+        const q = map(u, v), p = plSkull(q[0], q[1], lift);
+        pos.push(p[0], p[1], p[2]); nor.push(p[3], p[4], p[5]);
+        const c = colorAt ? colorAt(u, v, k) : color;
+        if (c) col.push(c.r, c.g, c.b); else col.push(1, 1, 1);
+      });
+      if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    });
+    if (flip) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return g;
+  }
+
+  /* 頭髮外殼：從髮際線（thMax(phi)）往上收成一頂點，lip 是內收的一圈（做出厚度） */
+  function plCap(c, ax, thMax, seg, rows, lip) {
+    const pos = [], uv = [], idx = [], cols = seg + 1, total = rows + (lip ? 1 : 0);
+    const put = function (phi, th, k) {
+      const sr = Math.sin(th);
+      pos.push(c[0] + ax[0] * k * sr * Math.sin(phi), c[1] + ax[1] * k * Math.cos(th), c[2] + ax[2] * k * sr * Math.cos(phi));
+      uv.push(phi / (Math.PI * 2), 1 - th / Math.PI);
+    };
+    for (let i = 0; i <= total; i++) {
+      for (let j = 0; j <= seg; j++) {
+        const phi = (j % seg) / seg * Math.PI * 2, tm = thMax(phi);
+        if (lip && i === 0) put(phi, tm, lip);
+        else put(phi, Math.max(0.10, tm * (1 - (i - (lip ? 1 : 0)) / rows)), 1);
+      }
+    }
+    for (let i = 0; i < total; i++) {
+      for (let j = 0; j < seg; j++) {
+        const a = i * cols + j, b = a + 1, c2 = a + cols, d = c2 + 1;
+        idx.push(a, b, c2, b, d, c2);
+      }
+    }
+    const k = pos.length / 3, top = total * cols;
+    pos.push(c[0], c[1] + ax[1], c[2]); uv.push(0.5, 1);
+    for (let j = 0; j < seg; j++) idx.push(k, top + j, top + j + 1);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const n = g.attributes.normal;
+    for (let i = 0; i <= total; i++) {
+      const a = i * cols, b = a + seg;
+      const x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1;
+      n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
+    }
+    return g;
+  }
+
+  /* 臉部貼圖（規格 §3.2 的座標系）：canvas 512×768。
+     只畫膚色、下顎陰影、腮紅與眼窩陰影；眼睛、眉毛、嘴改成立體幾何。 */
   function makeFaceTexture() {
     const W = 512, H = 768;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d');
-
-    /* 底：膚色 */
-    g.fillStyle = '#E9BC98'; g.fillRect(0, 0, W, H);
-
-    /* 下顎暗面：兩端透明、中段最深，消除 y=470 的硬邊 */
-    const jg = g.createLinearGradient(0, 452, 0, 572);
-    jg.addColorStop(0, 'rgba(217,169,133,0)');
-    jg.addColorStop(0.35, 'rgba(217,169,133,0.22)');
-    jg.addColorStop(1, 'rgba(217,169,133,0)');
-    g.fillStyle = jg; g.fillRect(0, 452, W, 120);
-
-    /* 腮紅（橢圓徑向漸層 rx36 ry22） */
-    [[351, 432], [161, 432]].forEach(function (p) {
-      g.save();
-      g.translate(p[0], p[1]); g.scale(1, 22 / 36);
-      const rg = g.createRadialGradient(0, 0, 0, 0, 0, 36);
-      rg.addColorStop(0, 'rgba(240,144,144,0.45)');
-      rg.addColorStop(1, 'rgba(240,144,144,0)');
-      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 36, 0, Math.PI * 2); g.fill();
-      g.restore();
-    });
-
-    /* 單眼 93×93，local (0,0) = 內眼角上方；mirror 用於左眼 */
-    function eye(ox, oy, mirror) {
-      g.save();
-      g.translate(ox, oy);
-      if (mirror) { g.translate(93, 0); g.scale(-1, 1); }
-
-      /* 眼白：杏仁形，內眼角低、外眼角高 */
-      g.beginPath();
-      g.moveTo(6, 44);
-      g.bezierCurveTo(18, 8, 74, 4, 88, 32);
-      g.bezierCurveTo(90, 60, 62, 88, 30, 86);
-      g.bezierCurveTo(14, 84, 6, 66, 6, 44);
-      g.closePath();
-      g.fillStyle = '#F7F1E8'; g.fill();
-
-      /* 虹膜：上緣被上眼線吃掉（只畫 y ≥ 26） */
-      g.save();
-      g.beginPath(); g.rect(0, 26, 93, 70); g.clip();
-      const ig = g.createLinearGradient(0, 26, 0, 82);
-      ig.addColorStop(0, '#4A2A1D'); ig.addColorStop(0.58, '#8A5A32'); ig.addColorStop(1, '#D2A45C');
-      g.beginPath(); g.arc(52, 52, 30, 0, Math.PI * 2); g.fillStyle = ig; g.fill();
-      g.restore();
-
-      /* 瞳孔 */
-      g.beginPath(); g.arc(52, 56, 15, 0, Math.PI * 2); g.fillStyle = '#24150F'; g.fill();
-      /* 高光 */
-      g.beginPath(); g.arc(42, 40, 9, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill();
-      g.beginPath(); g.arc(64, 70, 5, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,0.85)'; g.fill();
-
-      /* 上眼線：內端細、外端粗且上挑 */
-      g.strokeStyle = '#1A1420'; g.lineCap = 'round';
-      g.lineWidth = 9;
-      g.beginPath(); g.moveTo(5, 43); g.quadraticCurveTo(46, 8, 92, 23); g.stroke();
-      g.lineWidth = 6;
-      g.beginPath(); g.moveTo(84, 27); g.lineTo(100, 15); g.stroke();
-
-      /* 下眼線：只畫外側 65% */
-      g.strokeStyle = 'rgba(201,138,134,0.6)'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(30, 85); g.quadraticCurveTo(66, 86, 87, 73); g.stroke();
-
-      /* 睫毛 3 根 */
-      g.strokeStyle = '#1A1420'; g.lineCap = 'round';
-      g.lineWidth = 3;
-      g.beginPath(); g.moveTo(86, 32); g.lineTo(96, 20); g.stroke();
-      g.lineWidth = 2.5;
-      g.beginPath(); g.moveTo(90, 42); g.lineTo(102, 34); g.stroke();
-      g.beginPath(); g.moveTo(90, 52); g.lineTo(100, 48); g.stroke();
-
-      g.restore();
-    }
-    [[295, false], [138, true]].forEach(([x, mirror]) => {
-      g.save();
-      g.translate(x, 326);
-      g.scale(0.86, 0.73);
-      eye(0, 0, mirror);
-      g.restore();
-    });
-
-    /* 眉：3px 圓頭線，平緩微彎（收細、減斜，避免兇相） */
-    g.strokeStyle = '#7A4A34'; g.lineWidth = 3.0; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(304, 293); g.quadraticCurveTo(338, 290, 372, 290); g.stroke();
-    g.beginPath(); g.moveTo(208, 290); g.quadraticCurveTo(174, 290, 140, 293); g.stroke();
-
-    /* 鼻影 */
-    g.strokeStyle = 'rgba(201,138,134,0.35)'; g.lineWidth = 2; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(256, 400); g.quadraticCurveTo(249, 408, 255, 414); g.stroke();
-
-    /* 嘴：淺微笑 ∪ 形（嘴角微上揚），加深加粗讓遠距離可讀 */
-    g.strokeStyle = '#9C4A44'; g.lineWidth = 4.2; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(239, 450); g.quadraticCurveTo(255, 454, 272, 448); g.stroke();
-    /* 嘴角的小上揚鉤 */
-    g.lineWidth = 3.0;
-    g.beginPath(); g.moveTo(272, 448); g.quadraticCurveTo(276, 446, 277, 443); g.stroke();
-    g.beginPath(); g.moveTo(240, 450); g.quadraticCurveTo(236, 448, 235, 445); g.stroke();
-    /* 下唇淡影 */
-    g.strokeStyle = 'rgba(200,120,110,0.4)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(248, 459); g.quadraticCurveTo(256, 463, 264, 459); g.stroke();
-
+    const x = c.getContext('2d');
+    x.fillStyle = '#E9BC98'; x.fillRect(0, 0, W, H);
+    const soft = function (px, py, r, sy, rgb, a) {
+      const rg = x.createRadialGradient(px, py, 2, px, py, r);
+      rg.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); rg.addColorStop(1, 'rgba(' + rgb + ',0)');
+      x.save(); x.translate(px, py); x.scale(1, sy); x.translate(-px, -py);
+      x.fillStyle = rg; x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill(); x.restore();
+    };
+    const g = x.createLinearGradient(0, 440, 0, H);          /* 下顎陰影 */
+    g.addColorStop(0, 'rgba(201,143,112,0)'); g.addColorStop(1, 'rgba(201,143,112,0.55)');
+    x.fillStyle = g; x.fillRect(0, 440, W, H - 440);
+    soft(351, 432, 40, 0.62, '240,128,128', 0.42);         /* 腮紅 */
+    soft(161, 432, 40, 0.62, '240,128,128', 0.42);
+    soft(372, 362, 54, 0.80, '190,128,100', 0.26);         /* 眼窩陰影（襯托立體眼睛） */
+    soft(140, 362, 54, 0.80, '190,128,100', 0.26);
+    soft(256, 420, 14, 0.55, '201,143,112', 0.45);         /* 鼻底陰影 */
     const t = new THREE.CanvasTexture(c);
-    if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
-    t.wrapS = THREE.ClampToEdgeWrapping;
-    t.wrapT = THREE.ClampToEdgeWrapping;
+    t.encoding = THREE.sRGBEncoding;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.anisotropy = 4;
-    t.needsUpdate = true;
     return t;
-  }
-
-  function taperedHairLock(curve, radiusAt, segments = 22) {
-    const sides = 8;
-    const geo = new THREE.TubeGeometry(curve, segments, 1, sides, false);
-    const pos = geo.attributes.position;
-    const v = new THREE.Vector3();
-    for (let row = 0; row <= segments; row++) {
-      const t = row / segments;
-      const center = curve.getPointAt(t);
-      for (let j = 0; j <= sides; j++) {
-        const i = row * (sides + 1) + j;
-        v.fromBufferAttribute(pos, i).sub(center).multiplyScalar(radiusAt(t)).add(center);
-        pos.setXYZ(i, v.x, v.y, v.z);
-      }
-    }
-    geo.computeVertexNormals();
-    return geo;
-  }
-
-  function buildElaraHair(head, materials) {
-    const point = (angle, angleFromCrown) => new THREE.Vector3(
-      Math.sin(angle) * Math.sin(angleFromCrown) * 0.343,
-      Math.cos(angleFromCrown) * 0.355 + 0.014,
-      Math.cos(angle) * Math.sin(angleFromCrown) * 0.334 - 0.001
-    );
-    const scalp = new THREE.PlaneGeometry(1, 1, 48, 20);
-    const positions = scalp.attributes.position, uv = scalp.attributes.uv;
-    for (let i = 0; i < positions.count; i++) {
-      const angle = uv.getX(i) * Math.PI * 2 - Math.PI;
-      const fringe = 0.96 + 0.55 * (1 - Math.cos(angle)) + 0.065 * Math.sin(angle * 3 + 0.6);
-      const t = THREE.MathUtils.clamp(1 - uv.getY(i), 0, 1);
-      const p = point(angle, t * fringe);
-      positions.setXYZ(i, p.x, p.y, p.z);
-    }
-    scalp.computeVertexNormals();
-    const swept = [
-      [[0.055, 0.355, 0.095], [-0.075, 0.335, 0.152], [-0.185, 0.27, 0.224], [-0.255, 0.155, 0.23], [-0.285, 0.03, 0.18]],
-      [[0.041, 0.349, 0.13], [-0.066, 0.318, 0.205], [-0.156, 0.266, 0.255], [-0.221, 0.193, 0.264], [-0.254, 0.124, 0.24]],
-      [[0.062, 0.347, 0.121], [0.163, 0.318, 0.185], [0.249, 0.252, 0.206], [0.287, 0.153, 0.196], [0.305, 0.06, 0.148]],
-      [[-0.20, 0.268, -0.13], [-0.29, 0.134, -0.18], [-0.32, -0.01, -0.14], [-0.32, -0.12, -0.061]]
-    ];
-    const locks = [{ g: scalp }, { g: buildElaraBraid() }];
-    swept.forEach((points, index) => {
-      const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-      locks.push({ g: taperedHairLock(curve, t => (0.052 - index * 0.004) * Math.sin(Math.PI * t) + 0.006 * (1 - t) + 0.001) });
-    });
-    const mesh = new THREE.Mesh(plMerge(locks), materials.hair);
-    mesh.name = 'Elara swept hair and side braid';
-    mesh.castShadow = true; head.add(mesh);
-    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.009, 6, 16), materials.red);
-    tie.rotation.x = Math.PI / 2;
-    tie.position.set(-0.35, -0.99, 0.38);
-    head.add(tie);
-    const clasp = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.008, 6, 5), materials.gold);
-    clasp.rotation.y = -0.65;
-    clasp.position.set(-0.31, 0.11, 0.18);
-    head.add(clasp);
-  }
-
-  function buildElaraBraid() {
-    const guide = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.202, 0.08, -0.276), new THREE.Vector3(-0.342, -0.10, -0.17),
-      new THREE.Vector3(-0.435, -0.43, 0.16), new THREE.Vector3(-0.409, -0.70, 0.34),
-      new THREE.Vector3(-0.35, -0.99, 0.38), new THREE.Vector3(-0.38, -1.10, 0.385)
-    ]);
-    const strands = [];
-    for (let strand = 0; strand < 3; strand++) {
-      const points = [];
-      for (let i = 0; i <= 32; i++) {
-        const t = i / 32;
-        const angle = (t * 5 + strand / 3) * Math.PI * 2;
-        const width = Math.sin(Math.PI * Math.pow(t, 0.55)) * 0.049;
-        const point = guide.getPoint(t);
-        point.x += width * Math.cos(angle);
-        point.z += width * Math.sin(angle);
-        points.push(point);
-      }
-      strands.push({ g: taperedHairLock(new THREE.CatmullRomCurve3(points), t => 0.046 * (1 - t * t) + 0.005, 42) });
-    }
-    return plMerge(strands);
-  }
-
-  function addEmbroideredSprig(items, x, y, z, scale) {
-    const point = (px, py) => new THREE.Vector3(x + px * scale, y + py * scale, z);
-    items.push({ g: new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(point(0, 0), point(0.025, 0.07), point(0, 0.15)), 6, 0.004, 5, false) });
-    [0.045, 0.082, 0.116].forEach((height, index) => {
-      [-1, 1].forEach(side => {
-        const width = (0.038 - index * 0.007) * side;
-        items.push({ g: new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(point(0.008, height), point(width, height + 0.005), point(width, height + 0.022)), 4, 0.003, 5, false) });
-      });
-    });
   }
 
   function buildPlayer() {
     const CR = plRamps(), G2 = CR.G2, G3 = CR.G3, G4 = CR.G4;
+    const TAU = Math.PI * 2;
 
     /* ---- 比例常數（規格 §1，腳底 y=0、頭頂 3.26） ---- */
     const P = {
@@ -2292,9 +2679,10 @@ const WORLD = (function () {
       shoulderPivX: 0.265, hipPivX: 0.145,
       ZS_TORSO: 0.74, ZS_SKIRT: 0.88
     };
-    /* 臉貼圖方位補償：r128 SphereGeometry 的 u=0.25 對應 +z，故為 0。
-       若實拍臉不在正前方，只調這一個數（單位：貼圖寬度的比例）。 */
+    /* 臉貼圖方位補償：r128 SphereGeometry 的 u=0.25 對應 +z，故為 0。 */
     const FACE_OFFSET = 0;
+    /* 頭部整體縮放（與 ensureCharGear 的 HEAD_Y / SKULL_* 對應，不可改） */
+    const HEAD_SCALE = [0.79, 0.84, 0.83], HEAD_LIFT = 0.035;
 
     /* ---- 配色（§6，全部是上屏目標色，寫進材質由 plMat 轉線性） ---- */
     const C = {
@@ -2308,26 +2696,31 @@ const WORLD = (function () {
       scarf: 0x343A4D, silver: 0xBFC5C8, red: 0xA84335, bedroll: 0xA88764
     };
     const MAT = {
-      coat: plMat(C.coat, G3, { double: true }),
+      coat: plMat(C.coat, G3, { double: true, vc: true }),
       coatDark: plMat(C.coatDark, G3),
       tights: plMat(C.tights, G3),
-      skirt: plMat(C.skirt, G3, { flat: true }),
+      skirt: plMat(C.skirt, G3, { flat: true, double: true, vc: true }),
       skirtIn: plMat(C.skirtIn, G3, { back: true }),
       cream: plMat(C.cream, G3, { double: true }),
       creamDim: plMat(C.creamDim, G3, { double: true }),
       skin: plMat(C.skin, G4),
       skinDim: plMat(C.skinDim, G4),
-      hair: plMat(C.hair, G4),
+      hair: plMat(C.hair, G4, { double: true, vc: true }),
       hairDark: plMat(C.hairDark, G4, { flat: true }),
       leather: plMat(C.leather, G2),
       leatherDark: plMat(C.leatherDark, G2),
       sole: plMat(C.sole, G2),
       gold: plMat(C.gold, G2),
       goldLight: plMat(C.goldLight, G2),
-      scarf: plMat(C.scarf, G3, { double: true }),
+      scarf: plMat(C.scarf, G3, { double: true, vc: true }),
       silver: plMat(C.silver, G2),
       red: plMat(C.red, G3, { double: true }),
-      bedroll: plMat(C.bedroll, G3)
+      bedroll: plMat(C.bedroll, G3),
+      /* 固定色多色材質：顏色寫在頂點色裡，一個 mesh 只要一個 draw call */
+      hard: plMat(0xffffff, G2, { vc: true }),
+      cloth: plMat(0xffffff, G3, { vc: true, double: true }),
+      organic: plMat(0xffffff, G4, { vc: true }),
+      glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, fog: false })
     };
 
     /* Mark character materials for live re-skinning (we clone so world objects are unaffected). */
@@ -2347,411 +2740,514 @@ const WORLD = (function () {
       parent.add(m);
       return m;
     }
+    const V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+    const WHITE = new THREE.Color(1, 1, 1);
+    /* 換色時 applyCharacterLook 用 darken(coat, 0.62)（sRGB 空間），
+       換算成線性就是 0.62^2.2 ≈ 0.349，所以深色部位用頂點色係數就能跟著外套換色 */
+    const COAT_DARK = new THREE.Color(0.349, 0.349, 0.349);
+    const SKIRT_IN = new THREE.Color(0.268, 0.268, 0.268);   /* skirt × 0.55 */
+    const HAIR_SHADE = new THREE.Color(0.72, 0.72, 0.72);
+    const SCARF_SHADE = new THREE.Color(0.72, 0.72, 0.72);
+    const linspace = function (a, b, n) { const o = []; for (let i = 0; i < n; i++) o.push(a + (b - a) * i / (n - 1)); return o; };
+    const plFace = function (a, x, y, z) {      /* 圓盤軸線朝 (sin a, 0, cos a) */
+      return plM(x, y, z, 0, a, 0).multiply(plM(0, 0, 0, Math.PI / 2, 0, 0));
+    };
 
     player = new THREE.Group();
 
     /* ================= 腿 + 靴（pivot 在髖，§2.10） ================= */
     limbs.legs = [];
+    const SHIN = [
+      { y: -0.530, rx: 0.076, rzF: 0.078, rzB: 0.082, sq: 2.1 },
+      { y: -0.300, rx: 0.090, rzF: 0.086, rzB: 0.106, sq: 2.1 },   /* 小腿肚在後 */
+      { y: -0.120, rx: 0.096, rzF: 0.092, rzB: 0.102, sq: 2.1 },
+      { y:  0.000, rx: 0.094, rzF: 0.092, rzB: 0.096, sq: 2.1 }
+    ];
+    const SHAFT = [
+      { y: -0.800, rx: 0.096, rzF: 0.098, rzB: 0.104, sq: 2.2 },
+      { y: -0.640, rx: 0.100, rzF: 0.100, rzB: 0.110, sq: 2.2 },
+      { y: -0.500, rx: 0.112, rzF: 0.112, rzB: 0.120, sq: 2.2 },
+      { y: -0.440, rx: 0.116, rzF: 0.116, rzB: 0.124, sq: 2.2 },   /* 靴口最寬 */
+      { y: -0.400, rx: 0.100, rzF: 0.098, rzB: 0.106, sq: 2.2 }    /* 收向小腿 */
+    ];
+    /* 鞋面：沿腳長放樣（之後轉 90° 讓 y 軸變成 z 軸；rzF=朝下、rzB=朝上） */
+    const FOOT = [
+      { y: -0.130, rx: 0.062, rzF: 0.062, rzB: 0.060, sq: 2.3 },
+      { y: -0.100, rx: 0.088, rzF: 0.070, rzB: 0.092, sq: 2.3 },
+      { y: -0.040, rx: 0.100, rzF: 0.070, rzB: 0.106, sq: 2.3 },
+      { y:  0.030, rx: 0.104, rzF: 0.070, rzB: 0.100, sq: 2.3 },
+      { y:  0.090, rx: 0.100, rzF: 0.070, rzB: 0.082, sq: 2.3 },
+      { y:  0.140, rx: 0.090, rzF: 0.068, rzB: 0.062, sq: 2.3 },
+      { y:  0.172, rx: 0.068, rzF: 0.062, rzB: 0.044, sq: 2.3 },
+      { y:  0.190, rx: 0.036, rzF: 0.046, rzB: 0.026, sq: 2.3 },
+      { y:  0.197, rx: 0.012, rzF: 0.026, rzB: 0.012, sq: 2.3 }    /* 圓頭 */
+    ];
+    const SOLE = FOOT.filter(function (r, i) { return i % 2 === 0; })
+      .map(function (r) { return { y: r.y, rx: r.rx + 0.008, rzF: 0.045, rzB: 0.045, sq: 4 }; });
     [-1, 1].forEach(function (sd) {
       const upperLeg = new THREE.Group();
       upperLeg.position.set(R.hipPivX * sd, P.yHip, 0);
-
+      /* 大腿：上細、中段最寬、膝蓋收細；中心線略向內收，避免髖球戳出裙外 */
+      const THIGH = [
+        { y: -0.575, rx: 0.090, rzF: 0.092, rzB: 0.098, sq: 2.1 },
+        { y: -0.400, rx: 0.100, rzF: 0.104, rzB: 0.110, sq: 2.1, ox: -sd * 0.004 },
+        { y: -0.200, rx: 0.106, rzF: 0.112, rzB: 0.118, sq: 2.1, ox: -sd * 0.008 },
+        { y: -0.040, rx: 0.102, rzF: 0.106, rzB: 0.112, sq: 2.1, ox: -sd * 0.012 },
+        { y:  0.015, rx: 0.096, rzF: 0.098, rzB: 0.104, sq: 2.1, ox: -sd * 0.012 }
+      ];
       put(upperLeg, plMerge([
-        { g: new THREE.SphereGeometry(0.122, 12, 10) },                                    // 髖球
-        { g: new THREE.CylinderGeometry(0.118, 0.100, 0.56, 12), m: plM(0, -0.29, 0) },    // 大腿
-        { g: new THREE.SphereGeometry(0.098, 10, 8), m: plM(0, -0.56, 0) }                 // 膝球
+        { g: new THREE.SphereGeometry(0.100, 8, 5) },
+        { g: plTube(THIGH, 12) },
+        { g: new THREE.SphereGeometry(0.098, 10, 6), m: plM(0, -0.56, 0) }
       ]), MAT.tights);
 
       const lowerLeg = new THREE.Group();
       lowerLeg.position.set(0, -0.56, 0);
-      upperLeg.add(lowerLeg);
-      put(lowerLeg, plMerge([
-        { g: new THREE.CylinderGeometry(0.095, 0.082, 0.48, 12), m: plM(0, -0.24, 0) }     // dark travel tights
-      ]), MAT.tights);
-
-      put(lowerLeg, plMerge([
-        { g: new THREE.CylinderGeometry(0.124, 0.114, 0.13, 14), m: plM(0, -0.16, 0) },
-        { g: new THREE.CylinderGeometry(0.111, 0.095, 0.63, 14), m: plM(0, -0.48, 0) }
-      ]), MAT.leather);
-      const bootLaces = [];
-      for (let i = 0; i < 5; i++) {
-        const y = -0.27 - 0.073 * i;
-        [-1, 1].forEach(side => {
-          bootLaces.push({ g: new THREE.BoxGeometry(0.081, 0.012, 0.012), m: plM(0, y, 0.102, 0, 0, side * 0.44) });
-        });
-      }
-      put(lowerLeg, plMerge(bootLaces), MAT.bedroll, false);
+      put(lowerLeg, plTube(SHIN, 12), MAT.tights);
+      const boot = [
+        { g: plTube(SHAFT, 14), c: C.leather },
+        { g: plBand(SHAFT, -0.475, -0.405, 0.016, 0, TAU, 14, 1), c: C.leather },         /* 翻摺靴口 */
+        { g: plBand(SHAFT, -0.418, -0.392, 0.034, 0, TAU, 14, 1), c: C.cream },          /* 靴口滾邊 */
+        { g: plBand(SHAFT, -0.725, -0.685, 0.016, 0, TAU, 14, 1), c: C.leatherDark }     /* 腳踝束帶 */
+      ];
+      [-0.50, -0.56, -0.62, -0.68].forEach(function (y) {
+        const p = plSurf(SHAFT, 0, y, 0.010);
+        boot.push({ g: new THREE.BoxGeometry(0.074, 0.014, 0.012), m: plM(0, p.y, p.z), c: C.cream });
+      });
+      const bk = plSurf(SHAFT, sd * 0.75, -0.705, 0.022);
+      boot.push({ g: new THREE.BoxGeometry(0.040, 0.052, 0.014), m: plM(bk.x, bk.y, bk.z, 0, sd * 0.75, 0), c: C.gold });
+      put(lowerLeg, plMergeV(boot), MAT.hard);
 
       const foot = new THREE.Group();
       foot.position.set(0, -0.785, 0.055);
-      lowerLeg.add(foot);
-      put(foot, plMerge([
-        { g: new THREE.SphereGeometry(0.10, 12, 10),
-          m: plM(0, 0, 0, 0, 0, 0, 0.98, 0.85, 1.50) },                                   // 圓鞋頭
-        { g: new THREE.CylinderGeometry(0.108, 0.104, 0.022, 14),
-          m: plM(0, -0.070, -0.035, 0, 0, 0, 1, 1, 1.68) }
-      ]), MAT.leather);
-      put(foot, plMerge([
-        { g: new THREE.CylinderGeometry(0.104, 0.098, 0.075, 14),
-          m: plM(0, -0.1175, -0.035, 0, 0, 0, 1, 1, 1.72) }                               // 鞋底
-      ]), MAT.sole);
+      const RX = Math.PI / 2;
+      const footItems = [
+        { g: plTube(FOOT, 10, { capTop: true, capBot: true }), m: plM(0, 0, 0, RX, 0, 0), c: C.leather },
+        { g: plTube(SOLE, 10, { capTop: true, capBot: true }), m: plM(0, -0.105, 0, RX, 0, 0), c: C.sole }
+      ];
+      [-0.070, 0.020, 0.105].forEach(function (z) {          /* 鞋底防滑紋 */
+        footItems.push({ g: new THREE.BoxGeometry(0.150, 0.012, 0.028), m: plM(0, -0.149, z), c: C.sole });
+      });
+      put(foot, plMergeV(footItems), MAT.hard);
 
-      put(lowerLeg, plMerge([
-        { g: new THREE.TorusGeometry(0.121, 0.013, 8, 24), m: plM(0, -0.205, 0, Math.PI / 2) }
-      ]), MAT.leatherDark);
-
-      put(lowerLeg, plMerge([
-        { g: new THREE.TorusGeometry(0.029, 0.007, 6, 4), m: plM(sd * 0.03, -0.165, 0.121, 0, 0, Math.PI / 4) },
-        { g: new THREE.TorusGeometry(0.024, 0.006, 6, 4), m: plM(sd * 0.024, -0.67, 0.106, 0, 0, Math.PI / 4) }
-      ]), MAT.gold);
-
-      upperLeg.userData.lower = lowerLeg;
-      upperLeg.userData.foot = foot;
+      upperLeg.add(lowerLeg); lowerLeg.add(foot);
+      upperLeg.userData = { lower: lowerLeg, foot: foot };
       player.add(upperLeg);
       limbs.legs.push(upperLeg);
     });
 
-    /* ================= 裙（12 褶，§2.7）================= */
+    /* ================= 裙（§2.7） ================= */
     const skirtGrp = new THREE.Group();
     skirtGrpRef = skirtGrp;
     player.add(skirtGrp);
-    const FOLDS = 12, SEG = FOLDS * 2;
+    const SKIRT = [
+      { y: 1.120, rx: 0.402, rzF: 0.352, rzB: 0.356, sq: 2.0, fold: [12, 0.080, 0, 7, 0.020, 1.1], wob: [12, 0.014, 0] },
+      { y: 1.260, rx: 0.338, rzF: 0.292, rzB: 0.298, sq: 2.0, fold: [12, 0.055, 0, 7, 0.012, 1.1] },
+      { y: 1.400, rx: 0.270, rzF: 0.222, rzB: 0.230, sq: 2.0, fold: [12, 0.032, 0, 7, 0.006, 1.1] },
+      { y: 1.520, rx: 0.215, rzF: 0.156, rzB: 0.166, sq: 2.0, fold: [12, 0.014, 0, 7, 0.003, 1.1] },
+      { y: 1.565, rx: 0.195, rzF: 0.136, rzB: 0.146, sq: 2.0 }
+    ];
+    const skirtInner = plTube([SKIRT[0], SKIRT[2], SKIRT[4]], 36);
+    skirtInner.scale(0.975, 1, 0.975);
+    put(skirtGrp, plMergeV([
+      { g: plTube(SKIRT, 36), c: WHITE },
+      { g: skirtInner, c: SKIRT_IN }
+    ]), MAT.skirt);
+    put(skirtGrp, plMergeV([
+      { g: plBand(SKIRT, 1.104, 1.136, 0.016, 0, TAU, 36, 1, true), c: C.gold },           /* 裙擺金邊 */
+      /* 襯裙：比裙擺長一點點，從下面看得到層次 */
+      { g: plTube([
+        { y: 1.085, rx: 0.345, rzF: 0.300, rzB: 0.304, fold: [12, 0.030, 0.3] },
+        { y: 1.300, rx: 0.270, rzF: 0.232, rzB: 0.240 },
+        { y: 1.520, rx: 0.205, rzF: 0.150, rzB: 0.160 }
+      ], 18), c: C.cream }
+    ]), MAT.cloth);
 
-    function skirtFold(geo, ampAt) {
-      const pos = geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const ang = Math.atan2(x, z);                 // 0 = 正前
-        const t = Math.min(1, Math.max(0, (0.22 - y) / 0.44));
-        const amp = ampAt(t);
-        const f = 1 + amp * Math.cos(FOLDS * ang);
-        pos.setXYZ(i, x * f, y + (t > 0.9 ? 0.014 * Math.cos(FOLDS * ang) : 0), z * f);
-      }
-      pos.needsUpdate = true;
-      geo.computeVertexNormals();
-      geo.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, R.ZS_SKIRT));
-      return geo;
-    }
-
-    const skirtGeo = skirtFold(new THREE.CylinderGeometry(0.215, 0.400, 0.44, SEG, 3, true),
-      function (t) { return 0.018 + 0.062 * t; });
-    /* 腰頭（同材質，併進裙 mesh） */
-    const waistGeo = new THREE.CylinderGeometry(0.220, 0.222, 0.045, SEG, 1, true);
-    waistGeo.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.205, 0));
-    const skirtOuter = put(skirtGrp, plMerge([{ g: skirtGeo }, { g: waistGeo }]), MAT.skirt);
-    skirtOuter.position.y = 1.34;
-
-    const underSkirtGeo = skirtGeo.clone();
-    underSkirtGeo.applyMatrix4(new THREE.Matrix4().makeScale(0.92, 1.08, 0.92));
-    const underSkirt = put(skirtGrp, underSkirtGeo, MAT.cream);
-    underSkirt.position.y = 1.30;
-    const frontPanels = [];
-    [-1, 1].forEach(side => {
-      const panel = new THREE.CylinderGeometry(0.225, 0.345, 0.42, 12, 3, true, side > 0 ? 0.12 : -0.98, 0.86);
-      panel.scale(1, 1, 0.95);
-      panel.translate(0, 1.37, 0.035);
-      put(skirtGrp, panel, MAT.coat);
-      for (let j = 0; j < 3; j++) {
-        const angle = side * (0.24 + j * 0.23);
-        addEmbroideredSprig(frontPanels, Math.sin(angle) * 0.311, 1.17, Math.cos(angle) * 0.31 + 0.068, 0.76);
-      }
-    });
-    put(skirtGrp, plMerge(frontPanels), MAT.gold, false);
-
-    /* 裙內殼：同幾何 scale 0.985、BackSide、色 ×0.55 → 仰角不透空 */
-    const skirtInGeo = skirtGeo.clone();
-    skirtInGeo.applyMatrix4(new THREE.Matrix4().makeScale(0.985, 1, 0.985));
-    const skirtInner = put(skirtGrp, skirtInGeo, MAT.skirtIn, false);
-    skirtInner.position.y = 1.34;
-
-    /* 裙擺 trim：同一套褶位移（amp 固定 0.080） */
-    const trimGeo = skirtFold(new THREE.CylinderGeometry(0.404, 0.408, 0.035, SEG * 2, 1, true),
-      function () { return 0.018; });
-    const skirtTrim = put(skirtGrp, trimGeo, MAT.gold);
-    skirtTrim.position.y = 1.1375;
-
-    /* ================= 外套（軀幹，pivot y=1.70，§2.5）================= */
+    /* ================= 軀幹（pivot 必須在 y=1.70） ================= */
     const torsoGrp = new THREE.Group();
     torsoGrp.position.set(0, P.yTorsoPiv, 0);
-    limbs.torso = torsoGrp;
+    limbs.torso = torsoGrp; playerBody = torsoGrp;
     player.add(torsoGrp);
+    const toTorso = plM(0, -P.yTorsoPiv, 0);
 
-    const jacketProfile = [
-      [0.212, -0.160], [0.206, -0.100], [0.200, 0.000], [0.216, 0.100],
-      [0.246, 0.220], [0.262, 0.340], [0.262, 0.440], [0.240, 0.520],
-      [0.190, 0.600], [0.128, 0.640]
+    /* 外套剖面：胸腹前平、後圓，腰最細，肩最寬（不再是正圓柱） */
+    const TORSO = [
+      { y: -0.170, rx: 0.214, rzF: 0.150, rzB: 0.168, sq: 2.2 },
+      { y: -0.100, rx: 0.205, rzF: 0.144, rzB: 0.162, sq: 2.2 },
+      { y:  0.000, rx: 0.198, rzF: 0.140, rzB: 0.156, sq: 2.2 },
+      { y:  0.100, rx: 0.214, rzF: 0.156, rzB: 0.164, sq: 2.3 },
+      { y:  0.220, rx: 0.244, rzF: 0.180, rzB: 0.176, sq: 2.5 },
+      { y:  0.340, rx: 0.260, rzF: 0.192, rzB: 0.180, sq: 2.6 },
+      { y:  0.440, rx: 0.262, rzF: 0.188, rzB: 0.180, sq: 2.6 },
+      { y:  0.520, rx: 0.242, rzF: 0.166, rzB: 0.166, sq: 2.4 },
+      { y:  0.600, rx: 0.192, rzF: 0.132, rzB: 0.136, sq: 2.2 },
+      { y:  0.645, rx: 0.128, rzF: 0.096, rzB: 0.100, sq: 2.0 }
     ];
-    const jacketGeo = plLathe(jacketProfile, 20);
-    jacketGeo.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, R.ZS_TORSO));
+    /* 衣擺：疊在裙的剖面上（同一組摺皺），前方開口 70°，下緣帶滾邊 */
+    const TAIL_A0 = 35 * Math.PI / 180, TAIL_LEN = TAU - 70 * Math.PI / 180;
 
-    const HEM_T0 = THREE.MathUtils.degToRad(35);
-    const HEM_TL = Math.PI * 2 - THREE.MathUtils.degToRad(70);
-    const hemGeo = new THREE.CylinderGeometry(0.216, 0.318, 0.34, 40, 1, true, HEM_T0, HEM_TL);
-    hemGeo.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, 0.76));
-    hemGeo.applyMatrix4(new THREE.Matrix4().makeTranslation(0, -0.33, 0));
-
-    const coatMesh = put(torsoGrp, jacketGeo, MAT.leather);
-    put(torsoGrp, hemGeo, MAT.skirt);
-    playerBody = torsoGrp;
-
-    const mantleGeo = new THREE.CylinderGeometry(0.305, 0.270, 0.22, 20, 1, true);
-    mantleGeo.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, 0.78));
-    mantleGeo.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.48, -0.012));
-    put(torsoGrp, mantleGeo, MAT.coatDark);
-
-    /* 奶油件：立領 + 衣擺底緣 + 翻領 3 段 ×2 */
-    const trimItems = [];
-    trimItems.push({ g: new THREE.CylinderGeometry(0.100, 0.118, 0.13, 16, 1, true), m: plM(0, 0.615, -0.005) });
-    const hemTrim = new THREE.CylinderGeometry(0.320, 0.322, 0.035, 40, 1, true, HEM_T0, HEM_TL);
-    hemTrim.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, 0.76));
-    trimItems.push({ g: hemTrim, m: plM(0, -0.4825, 0) });
-
-    /* 翻領：貼著外套曲面的弧片（半徑 = 外套該高度 r + 0.006），V 型收窄 */
-    [[0.268, 0.196, 0.16, 0.60, 22, 26],
-     [0.268, 0.259, 0.16, 0.44, 20, 20],
-     [0.259, 0.233, 0.14, 0.28, 17, 14]].forEach(function (s) {
-      [-1, 1].forEach(function (sd) {
-        const h = s[2], yTop = s[3];
-        const tc = THREE.MathUtils.degToRad(s[4]), tw = THREE.MathUtils.degToRad(s[5]);
-        /* r128 的 Cylinder theta=0 在 +z（正前），不需要 +PI/2 偏移 */
-        const g = new THREE.CylinderGeometry(s[1], s[0], h, 8, 1, true, sd * tc - tw / 2, tw);
-        g.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, R.ZS_TORSO));
-        trimItems.push({ g: g, m: plM(0, yTop - h / 2, 0) });
-      });
+    const torsoHard = [
+      { g: plTube(TORSO, 20), c: C.leather },
+      { g: plBand(TORSO, -0.176, -0.074, 0.034, 0, TAU, 20, 1, false, 0), c: C.leatherDark },   /* 腰帶 */
+      { g: plBand(TORSO, -0.074, 0.060, 0.016, 0.46, 0.20, 2, 2), c: C.leatherDark },          /* 腰帶耳 */
+      { g: plBand(TORSO, -0.074, 0.060, 0.016, -0.46, 0.20, 2, 2), c: C.leatherDark }
+    ];
+    const bz = plSurf(TORSO, 0, -0.125, 0.046).z;
+    torsoHard.push({ g: new THREE.CylinderGeometry(0.056, 0.056, 0.022, 6), m: plFace(0, 0, -0.125, bz), c: C.gold });
+    torsoHard.push({ g: new THREE.CylinderGeometry(0.026, 0.026, 0.028, 8), m: plFace(0, 0, -0.125, bz + 0.004), c: C.goldLight });
+    const em = plSurf(TORSO, -0.60, 0.320, 0.040);
+    torsoHard.push({ g: new THREE.CylinderGeometry(0.056, 0.056, 0.016, 8), m: plFace(-0.60, em.x, em.y, em.z), c: C.gold });
+    [0.40, 0.28, 0.16].forEach(function (y) {
+      const p = plSurf(TORSO, 0, y, 0.020);
+      torsoHard.push({ g: new THREE.SphereGeometry(0.018, 6, 4), m: plM(0, p.y, p.z), c: C.gold });
     });
-    put(torsoGrp, plMerge(trimItems), MAT.cream);
+    /* 腰間提燈（外殼併進固定色硬面材質） */
+    torsoHard.push({ g: new THREE.CylinderGeometry(0.050, 0.050, 0.120, 8), m: plM(0.39, -0.215, -0.04), c: C.gold });
+    torsoHard.push({ g: new THREE.CylinderGeometry(0.058, 0.058, 0.020, 8), m: plM(0.39, -0.150, -0.04), c: C.goldLight });
+    torsoHard.push({ g: new THREE.BoxGeometry(0.170, 0.018, 0.012), m: plM(0.315, -0.125, -0.04), c: C.leatherDark });
+    put(torsoGrp, plMergeV(torsoHard), MAT.hard);
+    const lantern = put(torsoGrp, new THREE.SphereGeometry(0.046, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffd27a, toneMapped: false, fog: false }));
+    lantern.position.set(0.39, -0.120, -0.04);
 
-    /* 內襯（襯衫）：填住 V 領開口，theta 以 +z 為中心 */
-    const liningGeo = new THREE.CylinderGeometry(0.256, 0.262, 0.36, 12, 1, true, -0.42, 0.84);
-    liningGeo.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, R.ZS_TORSO));
-    put(torsoGrp, liningGeo, MAT.creamDim);
+    /* 肩披（前方開口）＋胸前片＋衣擺：同一個外套材質，深色用頂點色係數 */
+    const MANTLE = [
+      { y: 0.340, rx: 0.300, rzF: 0.212, rzB: 0.218, sq: 2.3 },
+      { y: 0.460, rx: 0.298, rzF: 0.208, rzB: 0.214, sq: 2.3 },
+      { y: 0.560, rx: 0.254, rzF: 0.176, rzB: 0.184, sq: 2.2 },
+      { y: 0.612, rx: 0.202, rzF: 0.142, rzB: 0.150, sq: 2.1 }
+    ];
+    put(torsoGrp, plMergeV([
+      { g: plTube(MANTLE, 20, { a0: 0.87, aLen: TAU - 1.74 }), c: COAT_DARK },
+      { g: plBand(TORSO, 0.020, 0.500, 0.016, -0.24, 0.48, 8, 5), c: WHITE },
+      { g: plBand(SKIRT, 1.220, 1.530, 0.030, TAIL_A0, TAIL_LEN, 30, 4), m: toTorso, c: WHITE }
+    ]), MAT.coat);
 
-    /* 皮件：腰帶 + 側袋 + 袋蓋（腰帶半徑要大於外套，否則整條被外套吃掉） */
-    const beltGeo = new THREE.CylinderGeometry(0.234, 0.234, 0.10, 20);
-    beltGeo.applyMatrix4(new THREE.Matrix4().makeScale(1, 1, 0.78));
-    put(torsoGrp, plMerge([
-      { g: beltGeo, m: plM(0, -0.12, 0) },
-      { g: new THREE.BoxGeometry(0.052, 0.56, 0.026), m: plM(-0.105, 0.18, 0.202, 0, 0, -0.24) },
-      { g: new THREE.BoxGeometry(0.052, 0.56, 0.026), m: plM(0.105, 0.18, 0.202, 0, 0, 0.24) }
-    ]), MAT.leatherDark);
+    const trim = [
+      { g: plBand(SKIRT, 1.206, 1.236, 0.046, TAIL_A0, TAIL_LEN, 30, 1, true), m: toTorso, c: C.cream },   /* 衣擺滾邊 */
+      { g: plBand(SKIRT, 1.220, 1.530, 0.046, TAIL_A0 - 0.035, 0.07, 2, 4), m: toTorso, c: C.cream },       /* 開口滾邊 */
+      { g: plBand(SKIRT, 1.220, 1.530, 0.046, TAIL_A0 + TAIL_LEN - 0.035, 0.07, 2, 4), m: toTorso, c: C.cream },
+      { g: plTube([                                                                  /* 立領 */
+        { y: 0.585, rx: 0.118, rzF: 0.100, rzB: 0.106 },
+        { y: 0.655, rx: 0.104, rzF: 0.090, rzB: 0.096 },
+        { y: 0.700, rx: 0.110, rzF: 0.096, rzB: 0.102 }
+      ], 16), c: C.cream }
+    ];
+    [[0.47, 0.30, 0.32, 0.57, 0.024], [-0.47, 0.30, 0.32, 0.57, 0.024],
+     [0.38, 0.24, 0.10, 0.32, 0.020], [-0.38, 0.24, 0.10, 0.32, 0.020]].forEach(function (l) {   /* 翻領 */
+      trim.push({ g: plBand(TORSO, l[2], l[3], l[4], l[0] - l[1] / 2, l[1], 4, 2), c: C.cream });
+    });
+    for (let i = 0; i < 16; i++) {                                                    /* 縫線 */
+      const a = TAIL_A0 + 0.10 + i * (TAIL_LEN - 0.20) / 15;
+      trim.push({ g: plBand(SKIRT, 1.238, 1.250, 0.050, a - 0.025, 0.05, 1, 1, true), m: toTorso, c: C.leatherDark });
+    }
+    put(torsoGrp, plMergeV(trim), MAT.cloth);
 
-    /* 金屬件：腰帶六角扣 + 扣芯 + 左胸臂章（臂章貼在橢圓胸面上） */
-    put(torsoGrp, plMerge([
-      { g: new THREE.CylinderGeometry(0.058, 0.058, 0.022, 6), m: plM(0, -0.12, 0.182, Math.PI / 2) },
-      { g: new THREE.CylinderGeometry(0.026, 0.026, 0.026, 8), m: plM(0, -0.12, 0.189, Math.PI / 2) },
-      { g: new THREE.CylinderGeometry(0.058, 0.058, 0.016, 8), m: plM(-0.148, 0.32, 0.166, Math.PI / 2) },
-      { g: new THREE.SphereGeometry(0.018, 8, 6), m: plM(0, 0.40, 0.210) },
-      { g: new THREE.SphereGeometry(0.018, 8, 6), m: plM(0, 0.28, 0.214) },
-      { g: new THREE.SphereGeometry(0.018, 8, 6), m: plM(0, 0.16, 0.215) }
-    ]), MAT.gold);
-
-    /* ================= 手臂（pivot 在肩，§2.8）================= */
+    /* ================= 手臂（§2.8，pivot 不動） ================= */
     limbs.arms = [];
     [1, -1].forEach(function (sd) {
       const upperArm = new THREE.Group();
       upperArm.position.set(R.shoulderPivX * sd, P.yShoulder - P.yTorsoPiv, 0);
       upperArm.rotation.z = 0.17 * sd;
-
-      put(upperArm, plMerge([
-        { g: new THREE.SphereGeometry(0.145, 14, 12), m: plM(0, 0, 0, 0, 0, 0, 1.08, 0.82, 1.0) }
+      const SLEEVE = [
+        { y: -0.345, rx: 0.088, rzF: 0.088, rzB: 0.092, sq: 2.1 },
+        { y: -0.220, rx: 0.104, rzF: 0.104, rzB: 0.108, sq: 2.1 },
+        { y: -0.080, rx: 0.118, rzF: 0.118, rzB: 0.122, sq: 2.1 },
+        { y:  0.000, rx: 0.112, rzF: 0.112, rzB: 0.116, sq: 2.1 }
+      ];
+      put(upperArm, plMergeV([
+        { g: new THREE.SphereGeometry(0.145, 12, 8), m: plM(0, 0, 0, 0, 0, 0, 1.08, 0.82, 1.0), c: WHITE },
+        { g: new THREE.SphereGeometry(0.165, 10, 4, 0, TAU, 0, 1.15), m: plM(0, 0.012, 0, 0, 0, 0, 1.12, 0.86, 1.06), c: COAT_DARK }   /* 肩甲 */
       ]), MAT.coat);
-      put(upperArm, plMerge([
-        { g: new THREE.SphereGeometry(0.128, 14, 12), m: plM(0, -0.13, 0, 0, 0, 0, 1.0, 1.18, 0.95) },
-        { g: new THREE.CylinderGeometry(0.118, 0.094, 0.31, 12), m: plM(0, -0.22, 0) }
-      ]), MAT.cream);
-      put(upperArm, plMerge([
-        { g: new THREE.SphereGeometry(0.092, 10, 8), m: plM(0, -0.36, 0) }
-      ]), MAT.skin);
+      put(upperArm, plMergeV([
+        { g: plTube(SLEEVE, 12), c: C.cream },
+        { g: new THREE.SphereGeometry(0.092, 10, 6), m: plM(0, -0.36, 0), c: C.skin }
+      ]), MAT.cloth);
 
       const lowerArm = new THREE.Group();
       lowerArm.position.set(0, -0.36, 0);
-      upperArm.add(lowerArm);
-      put(lowerArm, plMerge([
-        { g: new THREE.CylinderGeometry(0.088, 0.078, 0.23, 12), m: plM(0, -0.115, 0) }
-      ]), MAT.skin);
-
-      put(upperArm, plMerge([
-        { g: new THREE.TorusGeometry(0.134, 0.011, 8, 36), m: plM(0, 0.012, 0, Math.PI / 2) },    // 袖口滾邊
-      ]), MAT.cream);
-      put(lowerArm, plMerge([
-        { g: new THREE.CylinderGeometry(0.102, 0.096, 0.065, 12), m: plM(0, -0.035, 0) },
-        { g: new THREE.TorusGeometry(0.101, 0.010, 8, 24), m: plM(0, -0.068, 0, Math.PI / 2) }
-      ]), MAT.cream);
-      put(lowerArm, new THREE.CylinderGeometry(0.083, 0.072, 0.15, 12).translate(0, -0.29, 0), MAT.leatherDark);
+      const FOREARM = [
+        { y: -0.335, rx: 0.064, rzF: 0.064, rzB: 0.066, sq: 2.1 },
+        { y: -0.270, rx: 0.072, rzF: 0.072, rzB: 0.074, sq: 2.1 },
+        { y: -0.120, rx: 0.084, rzF: 0.084, rzB: 0.086, sq: 2.1 },
+        { y:  0.000, rx: 0.088, rzF: 0.088, rzB: 0.090, sq: 2.1 }
+      ];
+      put(lowerArm, plMergeV([
+        { g: plTube(FOREARM, 12), c: C.skin },
+        { g: plBand(FOREARM, -0.088, -0.014, 0.018, 0, TAU, 12, 1), c: C.cream },       /* 袖口 */
+        { g: plBand(FOREARM, -0.104, -0.080, 0.036, 0, TAU, 12, 1), c: C.gold },        /* 袖口金邊 */
+        { g: plBand(FOREARM, -0.325, -0.165, 0.016, 0, TAU, 12, 2), c: C.leatherDark }  /* 護腕 */
+      ]), MAT.cloth);
 
       const hand = new THREE.Group();
       hand.position.set(0, -0.375, 0.006);
-      lowerArm.add(hand);
-      put(hand, plMerge([
-        { g: new THREE.SphereGeometry(0.072, 12, 10), m: plM(0, 0, 0, 0, 0, 0, 0.86, 1.12, 0.80) }, // 手
-        { g: new THREE.SphereGeometry(0.028, 8, 6),
-          m: plM(0.030 * sd, 0.035, 0.036, 0, 0, -0.5 * sd, 0.85, 1.35, 0.85) }                   // 拇指
-      ]), MAT.leatherDark);
-
+      put(hand, plMergeV([
+        { g: new THREE.SphereGeometry(0.072, 10, 8), m: plM(0, 0, 0, 0, 0, 0, 0.86, 1.12, 0.80), c: C.leatherDark },
+        { g: new THREE.SphereGeometry(0.028, 6, 5), m: plM(0.030 * sd, 0.035, 0.036, 0, 0, -0.5 * sd), c: C.leatherDark }
+      ]), MAT.hard);
       const weaponMount = new THREE.Group();
-      weaponMount.position.set(0, 0, 0);
       hand.add(weaponMount);
-      upperArm.userData.lower = lowerArm;
-      upperArm.userData.hand = hand;
-      upperArm.userData.weaponMount = weaponMount;
+
+      upperArm.add(lowerArm); lowerArm.add(hand);
+      upperArm.userData = { lower: lowerArm, hand: hand, weaponMount: weaponMount };
       torsoGrp.add(upperArm);
       limbs.arms.push(upperArm);
     });
 
-    /* ================= 頭（§3、§4）================= */
+    /* ================= 頭（§3、§4） ================= */
     const headGrp = new THREE.Group();
     headGrp.position.set(0, P.yHeadC - P.yTorsoPiv, 0);
     torsoGrp.add(headGrp);
     limbs.head = headGrp;
 
-    /* 頭骨：UV 重映射，把正前方 ±57° 攤到整張貼圖寬度 */
-    const FACE_HALF = THREE.MathUtils.degToRad(57);
-    const skullGeo = new THREE.SphereGeometry(0.330, 28, 22);
-    (function () {
-      const uv = skullGeo.attributes.uv;
+    const FACE_HALF = 57 * Math.PI / 180;
+    const skullGeo = new THREE.SphereGeometry(0.330, 24, 18);
+    {
+      const uv = skullGeo.attributes.uv, p = skullGeo.attributes.position;
       for (let i = 0; i < uv.count; i++) {
-        const phi = uv.getX(i) * Math.PI * 2;          // phi = π/2 → 正前 (+z)
+        const phi = uv.getX(i) * Math.PI * 2;
         uv.setX(i, (phi - (Math.PI / 2 - FACE_HALF)) / (FACE_HALF * 2) + FACE_OFFSET);
       }
-      uv.needsUpdate = true;
-      skullGeo.scale(0.955, 1.0, 0.94);                // → rx .315 / ry .330 / rz .310
-    })();
-    const skull = skullGeo.attributes.position;
-    for (let i = 0; i < skull.count; i++) {
-      const jaw = THREE.MathUtils.smoothstep(-skull.getY(i), 0.05, 0.31);
-      skull.setX(i, skull.getX(i) * (1 - 0.24 * jaw));
+      skullGeo.scale(0.955, 1.0, 0.94);
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i), jaw = THREE.MathUtils.smoothstep(-y, 0.05, 0.31);
+        p.setX(i, p.getX(i) * (1 - 0.24 * jaw));
+      }
+      skullGeo.computeVertexNormals();
     }
-    skullGeo.computeVertexNormals();
     put(headGrp, skullGeo, animeToonMaterial({
       color: 0xffffff, map: makeFaceTexture(), gradientMap: G4,
       rimColor: 0xffe8d7, rimStrength: 0.28
     }));
 
-    /* 膚色小件：頸 + 鼻 + 耳（鼻只凸 0.012） */
-    put(headGrp, plMerge([
-      { g: new THREE.CylinderGeometry(0.078, 0.072, 0.20, 12), m: plM(0, -0.26, -0.01) },
-      { g: new THREE.SphereGeometry(0.022, 8, 6),
-        m: plM(0, -0.025, 0.303, 0, 0, 0, 1, 0.85, 0.70) },
-      { g: new THREE.SphereGeometry(0.036, 8, 6),
-        m: plM(-0.300, 0.020, -0.020, 0, -0.35, 0, 0.35, 1.0, 0.72) },
-      { g: new THREE.SphereGeometry(0.036, 8, 6),
-        m: plM(0.300, 0.020, -0.020, 0, 0.35, 0, 0.35, 1.0, 0.72) }
-    ]), MAT.skin, false);
+    /* ---- 立體五官：眼白 → 虹膜 → 瞳孔 → 高光 → 睫毛，全部貼在頭骨曲面上 ---- */
+    const SK = {
+      sclera: plS(0xF7F1E8), irisHi: plS(0x2E7FA8), irisLo: plS(0x7FD4CE), pupil: plS(0x16283A),
+      lash: plS(0x1A1420), lashLo: plS(0x8A5A50), brow: plS(0x5A3828), mouth: plS(0xA85E58),
+      skin: plS(C.skin), skinDim: plS(C.skinDim), white: new THREE.Color(1, 1, 1),
+      red: plS(C.red), gold: plS(C.gold)
+    };
+    /* 眼寬 dPhi 讓「眼白 + 睫毛」在世界空間約 0.124 寬、0.134 高（規格 §3.2：0.115×0.125 ±10%） */
+    const EYE = { phi: 0.45, dPhi: 0.222, th: 1.4798, dTh: 0.270, v0: 0.15 };
+    const lidUp = function (u) { return 0.92 * Math.pow(Math.max(0, 1 - u * u), 0.75) + 0.10 * u; };
+    const lidLo = function (u) { return -0.62 * Math.pow(Math.max(0, 1 - u * u), 0.85) + 0.06 * u; };
+    const clampU = function (u) { return Math.max(-1, Math.min(1, u)); };
+    const eyeOutline = function (n) {
+      const pts = [];
+      for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n; pts.push([u, lidLo(u)]); }
+      for (let i = n - 1; i >= 1; i--) { const u = -1 + 2 * i / n; pts.push([u, lidUp(u)]); }
+      return pts;
+    };
+    const ellipse = function (cx, cy, rx, ry, n, clampFn) {
+      const pts = [];
+      for (let i = 0; i < n; i++) {
+        const a = i / n * TAU;
+        const u = cx + rx * Math.cos(a);
+        let v = cy + ry * Math.sin(a);
+        if (clampFn) v = clampFn(u, v);
+        pts.push([u, v]);
+      }
+      return pts;
+    };
+    const irisCol = function (u, v) { return SK.irisLo.clone().lerp(SK.irisHi, Math.max(0, Math.min(1, (v + 0.62) / 1.52))); };
+    const lashT = function (u) { return 0.10 + 0.10 * Math.max(0, 1 - u * u) + 0.07 * Math.max(0, u); };
+    const flick = function (u) { return u > 1 ? (u - 1) * 0.9 : 0; };
+    const browC = function (u) { return 1.52 + 0.16 * u - 0.12 * u * u; };
+    const browH = function (u) { return 0.075 * (1 - 0.55 * (u + 0.95) / 2.03) + 0.012; };
+    const face = [], shine = [];
+    [1, -1].forEach(function (s) {
+      const map = function (u, v) { return [s * (EYE.phi + u * EYE.dPhi), EYE.th - (v - EYE.v0) * EYE.dTh]; };
+      const flip = s < 0;
+      face.push({ g: plPatch(eyeOutline(8), map, 0.005, 2, SK.sclera, null, flip), vc: true });
+      face.push({ g: plPatch(ellipse(0.02, 0.16, 0.70, 0.78, 16, function (u, v) {
+        return Math.max(lidLo(u) + 0.02, Math.min(lidUp(u) - 0.03, v));
+      }), map, 0.010, 2, null, irisCol, flip), vc: true });
+      face.push({ g: plPatch(ellipse(0.02, 0.10, 0.30, 0.34, 12), map, 0.014, 1, SK.pupil, null, flip), vc: true });
+      face.push({ g: plStrip(linspace(-1.10, 1.16, 14),
+        function (u) { return lidUp(clampU(u)) - lashT(u) * 0.55 - flick(u); },
+        function (u) { return lidUp(clampU(u)) + lashT(u) * 0.45 + flick(u); },
+        map, 0.018, SK.lash, null, flip), vc: true });
+      face.push({ g: plStrip(linspace(-0.10, 1.02, 8),
+        function (u) { return lidLo(u) - 0.055; }, function (u) { return lidLo(u) + 0.010; },
+        map, 0.012, SK.lashLo, null, flip), vc: true });
+      face.push({ g: plStrip(linspace(-0.75, 0.85, 8),
+        function (u) { return lidUp(u) + 0.300; }, function (u) { return lidUp(u) + 0.345; },
+        map, 0.006, SK.skinDim, null, flip), vc: true });                           /* 眼皮摺線 */
+      face.push({ g: plStrip(linspace(-0.95, 1.08, 8),
+        function (u) { return browC(u) - browH(u); }, function (u) { return browC(u) + browH(u); },
+        map, 0.009, SK.brow, null, flip), vc: true });
+      shine.push({ g: plPatch(ellipse(-0.28 * s, 0.50, 0.17, 0.19, 10), map, 0.022, 1, SK.white, null, flip), vc: true });
+      shine.push({ g: plPatch(ellipse(0.30 * s, -0.12, 0.09, 0.10, 8), map, 0.022, 1, SK.white, null, flip), vc: true });
+    });
+    /* 鼻樑：沿中線的一道隆起，愈往下愈高，兩側用暗一階的膚色 */
+    {
+      const pos = [], nor = [], col = [], idx = [];
+      for (let i = 0; i <= 5; i++) {
+        const t = i / 5, th = 1.18 + t * 0.42, hw = 0.035 + 0.055 * t, lift = 0.004 + 0.022 * t * t;
+        [[-hw, 0.003, SK.skinDim], [0, lift, SK.skin], [hw, 0.003, SK.skinDim]].forEach(function (q) {
+          const p = plSkull(q[0], th, q[1]);
+          pos.push(p[0], p[1], p[2]); nor.push(p[3], p[4], p[5]); col.push(q[2].r, q[2].g, q[2].b);
+        });
+        if (i) { const a = (i - 1) * 3; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.setIndex(idx);
+      face.push({ g: g, vc: true });
+    }
+    const mouthMap = function (u, v) { return [u * 0.085, 1.8415 - v * 0.115]; };
+    const mouthC = function (u) { return 0.16 * u * u - 0.05; };
+    const mouthH = function (u) { return 0.055 * (1 - 0.6 * u * u) + 0.012; };
+    face.push({ g: plStrip(linspace(-1, 1, 10),
+      function (u) { return mouthC(u) - mouthH(u); }, function (u) { return mouthC(u) + mouthH(u); },
+      mouthMap, 0.007, SK.mouth, null, false), vc: true });
+    face.push({ g: plStrip(linspace(-0.45, 0.45, 6),
+      function (u) { return -0.34 + 0.06 * u * u - 0.035; }, function (u) { return -0.34 + 0.06 * u * u + 0.035; },
+      mouthMap, 0.005, SK.skinDim, null, false), vc: true });                       /* 下唇陰影 */
+    /* 頸、鼻頭、髮帶與髮扣 */
+    face.push({ g: plTube([
+      { y: -0.520, rx: 0.078, rzF: 0.072, rzB: 0.080 },
+      { y: -0.300, rx: 0.074, rzF: 0.068, rzB: 0.076 },
+      { y: -0.160, rx: 0.080, rzF: 0.074, rzB: 0.082 }
+    ], 12), c: SK.skin });
+    face.push({ g: new THREE.SphereGeometry(0.022, 8, 6), m: plM(0, -0.022, 0.318, 0, 0, 0, 1, 0.85, 0.75), c: SK.skin });
+    face.push({ g: new THREE.TorusGeometry(0.050, 0.017, 5, 10), m: plM(-0.36, -0.98, 0.375, 0.55, 0, 0), c: SK.red });
+    face.push({ g: new THREE.TorusGeometry(0.046, 0.012, 5, 10), m: plM(-0.345, -0.86, 0.365, 0.55, 0, 0), c: SK.gold });
+    put(headGrp, plMergeV(face), MAT.organic);
+    put(headGrp, plMergeV(shine), MAT.glow, false);
 
-    /* 髮：髮冠 + 7 束瀏海 + 2 側髮 + 馬尾 3 段 + 呆毛（全部一個 mesh） */
-    buildElaraHair(headGrp, MAT);
-    headGrp.scale.set(0.79, 0.84, 0.83);
-    headGrp.position.y += 0.035;
+    /* ---- 頭髮：外殼 + 劉海 + 側髮 + 後髮 + 麻花辮 + 呆毛 ---- */
+    const hairItems = [], HC = V(0, 0, 0);
+    const capC = [0, 0.010, -0.012], capA = [0.337, 0.353, 0.332];
+    const capTh = function (phi) {
+      const a = Math.abs(Math.atan2(Math.sin(phi), Math.cos(phi)));
+      return 0.80 + 1.15 * THREE.MathUtils.smoothstep(a, 0.55, 1.75);
+    };
+    hairItems.push({ g: plCap(capC, capA, capTh, 28, 7, 0.90), c: WHITE });
+    const BANG = [
+      [-0.62, -0.70, 0.215, 0.050], [-0.42, -0.47, 0.185, 0.058], [-0.22, -0.24, 0.205, 0.052], [-0.02, -0.05, 0.190, 0.062],
+      [0.18, 0.20, 0.210, 0.054], [0.38, 0.44, 0.185, 0.060], [0.58, 0.68, 0.215, 0.050]
+    ];
+    BANG.forEach(function (b, i) {
+      const th1 = Math.acos(b[2] / PL_SKULL.ry), pts = [];
+      for (let k = 0; k <= 5; k++) {
+        const t = k / 5, q = plSkull(b[0] + (b[1] - b[0]) * t, 0.66 + (th1 - 0.66) * t, 0.026 + 0.012 * Math.sin(Math.PI * t));
+        pts.push(V(q[0], q[1], q[2]));
+      }
+      hairItems.push({ g: plStrand(pts,
+        function (t) { return b[3] * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.12))) * (1 - 0.75 * t * t); },
+        function (t) { return 0.020 * (1 - 0.7 * t); }, 5, HC), c: (i % 2) ? HAIR_SHADE : WHITE });
+    });
+    [[1.05, 1.12, 2.05, 0.045], [1.45, 1.52, 2.25, 0.055], [2.10, 2.20, 2.35, 0.060]].forEach(function (s) {
+      [1, -1].forEach(function (sd) {
+        const pts = [];
+        for (let k = 0; k <= 7; k++) {
+          const t = k / 7, q = plSkull(sd * (s[0] + (s[1] - s[0]) * t), 0.75 + (s[2] - 0.75) * t, 0.030 + 0.014 * Math.sin(Math.PI * t));
+          pts.push(V(q[0], q[1], q[2]));
+        }
+        hairItems.push({ g: plStrand(pts,
+          function (t) { return s[3] * (0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, t + 0.15))) * (1 - 0.7 * t * t); },
+          function (t) { return 0.022 * (1 - 0.7 * t); }, 5, HC), c: (sd > 0) ? WHITE : HAIR_SHADE });
+      });
+    });
+    [[0, 0.070], [0.1746, 0.062], [-0.1746, 0.062]].forEach(function (b, i) {      /* 後髮：垂在外殼外面 */
+      const pts = [V(b[0] * 0.95, -0.030, -0.325), V(b[0] * 1.02, -0.150, -0.338), V(b[0] * 1.04, -0.250, -0.346), V(b[0] * 0.92, -0.335, -0.326)];
+      hairItems.push({ g: plStrand(pts,
+        function (t) { return b[1] * (1 - 0.6 * t * t); }, function (t) { return 0.026 * (1 - 0.6 * t); }, 5, HC),
+        c: (i === 1) ? HAIR_SHADE : WHITE });
+    });
+    const braidGuide = new THREE.CatmullRomCurve3([
+      V(-0.20, 0.02, -0.29), V(-0.33, -0.12, -0.20), V(-0.42, -0.40, 0.08),
+      V(-0.41, -0.68, 0.30), V(-0.36, -0.94, 0.37), V(-0.37, -1.05, 0.375)
+    ]);
+    for (let s = 0; s < 3; s++) {
+      const pts = [];
+      for (let k = 0; k <= 18; k++) {
+        const t = k / 18, p = braidGuide.getPoint(t), tg = braidGuide.getTangent(t);
+        const n1 = V(0, 1, 0).cross(tg).normalize(), n2 = tg.clone().cross(n1).normalize();
+        const a = (t * 5 + s / 3) * TAU, r = 0.044 * (1 - t * t) + 0.006;
+        pts.push(p.clone().addScaledVector(n1, Math.cos(a) * r).addScaledVector(n2, Math.sin(a) * r));
+      }
+      hairItems.push({ g: plStrand(pts,
+        function (t) { return 0.040 * (1 - t * t) + 0.006; }, function (t) { return 0.040 * (1 - t * t) + 0.006; }, 5, HC),
+        c: (s === 1) ? HAIR_SHADE : WHITE });
+    }
+    /* 呆毛：尖端剛好落在總高 3.26（頭部縮放 0.84、抬升 0.035 之後） */
+    const ahoge = [V(0.020, 0.330, -0.040), V(0.050, 0.420, -0.050), V(0.070, 0.500, -0.020), V(0.050, 0.555, 0.030), V(0.010, 0.5893, 0.070)];
+    hairItems.push({ g: plStrand(ahoge,
+      function (t) { return 0.024 * (1 - 0.5 * t); }, function (t) { return 0.014 * (1 - 0.5 * t); }, 5, HC), c: WHITE });
+    const hairMesh = put(headGrp, plMergeV(hairItems), MAT.hair);
+    hairMesh.name = 'Elara swept hair and side braid';
 
+    headGrp.scale.set(HEAD_SCALE[0], HEAD_SCALE[1], HEAD_SCALE[2]);
+    headGrp.position.y += HEAD_LIFT;
+
+    /* ================= 領巾 + 披風（§2.11，pivot 在領口） ================= */
     const cape = new THREE.Group();
     cape.position.set(0, 2.34 - P.yTorsoPiv, -0.16);
-    limbs.cape = cape;
     torsoGrp.add(cape);
+    limbs.cape = cape;
+    const SCARF = [
+      { y: -0.078, rx: 0.142, rzF: 0.128, rzB: 0.134, oz: 0.15, fold: [5, 0.030, 0.3, 3, 0.020, 1.0] },
+      { y: -0.020, rx: 0.150, rzF: 0.136, rzB: 0.140, oz: 0.15, fold: [5, 0.035, 0.6, 3, 0.020, 1.4] },
+      { y:  0.046, rx: 0.138, rzF: 0.124, rzB: 0.130, oz: 0.15, fold: [5, 0.030, 0.9, 3, 0.020, 1.8] }
+    ];
+    put(cape, plMergeV([
+      { g: plTube(SCARF, 16), c: WHITE },
+      { g: new THREE.SphereGeometry(0.052, 8, 6), m: plM(0.075, -0.035, 0.305, 0, 0, 0, 1.15, 0.85, 0.75), c: WHITE },   /* 結 */
+      { g: plStrand([V(0.070, -0.060, 0.395), V(0.082, -0.150, 0.400), V(0.078, -0.250, 0.392)],
+        function (t) { return 0.046 - 0.010 * t; }, function () { return 0.014; }, 5, V(0, -0.1, 0)), c: WHITE },
+      { g: plStrand([V(0.088, -0.060, 0.392), V(0.120, -0.135, 0.396), V(0.130, -0.215, 0.386)],
+        function (t) { return 0.040 - 0.010 * t; }, function () { return 0.013; }, 5, V(0, -0.1, 0)), c: SCARF_SHADE }
+    ]), MAT.scarf);
 
-    /* 圍頸兩圈：半徑要大於立領，否則整條領巾被領子吃掉 */
-    const band1 = new THREE.CylinderGeometry(0.126, 0.134, 0.085, 16, 1, true);
-    band1.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.020, 0.15));
-    const band2 = new THREE.CylinderGeometry(0.126, 0.140, 0.080, 16, 1, true);
-    band2.applyMatrix4(new THREE.Matrix4().makeTranslation(0, -0.040, 0.15));
-    put(cape, plMerge([{ g: band1 }, { g: band2 }]), MAT.scarf);
-
-    const capeSegments = [];
     const capeLengths = [0.42, 0.54, 0.66];
-    const capeWidths = [[0.68, 0.73], [0.73, 0.91], [0.91, 1.16]];
+    const capeWidths = [[0.68, 0.74], [0.74, 0.92], [0.92, 1.16]];
+    const capeSegments = [];
     let capeParent = cape;
-    capeLengths.forEach(function (len, i) {
+    for (let i = 0; i < 3; i++) {
       const joint = new THREE.Group();
       joint.position.set(0, i ? -capeLengths[i - 1] : -0.07, i ? -0.025 : -0.02);
       joint.rotation.x = 0.10 + i * 0.07;
-      const panel = new THREE.PlaneGeometry(1, len, 12, 8);
-      const panelPos = panel.attributes.position;
-      for (let vi = 0; vi < panelPos.count; vi++) {
-        const localY = panelPos.getY(vi);
-        const t = (len / 2 - localY) / len;
-        const width = capeWidths[i][0] + (capeWidths[i][1] - capeWidths[i][0]) * t;
-        const across = panelPos.getX(vi);
-        const fold = Math.cos(across * Math.PI * 9) * 0.027;
-        panelPos.setXYZ(vi, across * width, localY - len / 2 + (i === 2 ? t * Math.abs(across) * 0.18 : 0),
-          fold + across * across * 0.47);
+      const w0 = capeWidths[i][0] / 2 / 0.717, w1 = capeWidths[i][1] / 2 / 0.717, len = capeLengths[i];
+      const rings = [
+        { y: -len, rx: w1, rzF: 0, rzB: 0.10 + i * 0.03, sq: 2.0, wave: [7, 0.036, 0.4 + i, 3, 0.014, 1.1] },
+        { y: -len * 0.5, rx: (w0 + w1) / 2, rzF: 0, rzB: 0.09 + i * 0.03, sq: 2.0, wave: [7, 0.024, 0.4 + i, 3, 0.010, 1.1] },
+        { y: 0, rx: w0, rzF: 0, rzB: 0.08 + i * 0.03, sq: 2.0, wave: [7, 0.012, 0.4 + i, 3, 0.006, 1.1] }
+      ];
+      put(joint, plMergeV([{ g: plTube(rings, 14, { a0: Math.PI - 0.80, aLen: 1.60 }), c: WHITE }]), MAT.coat);
+      if (i === 2) {                                                  /* 披風下緣金邊 */
+        put(joint, plMergeV([{ g: plBand(rings, -len - 0.004, -len + 0.034, 0.016, Math.PI - 0.80, 1.60, 14, 1, true), c: C.gold }]), MAT.cloth);
       }
-      panelPos.needsUpdate = true;
-      panel.computeVertexNormals();
-      put(joint, panel, MAT.coat);
-      if (i === 2) {
-        const embroidery = [];
-        [-0.52, -0.36, -0.18, 0, 0.18, 0.36, 0.52].forEach(x => {
-          const across = x / capeWidths[i][1];
-          const z = Math.cos(across * Math.PI * 9) * 0.027 + across * across * 0.47;
-          addEmbroideredSprig(embroidery, x, -len + 0.06 + Math.abs(across) * 0.18, z - 0.018, 1.1);
-        });
-        put(joint, plMerge(embroidery), MAT.gold, false);
-      }
-      capeParent.add(joint);
-      capeSegments.push(joint);
-      capeParent = joint;
-    });
+      capeParent.add(joint); capeParent = joint; capeSegments.push(joint);
+    }
     cape.userData.segments = capeSegments;
 
+    /* ================= 背包 ================= */
     const backpack = new THREE.Group();
     backpack.position.set(0, 0.12, -0.245);
     backpack.rotation.x = -0.10;
+    put(backpack, plMergeV([
+      { g: new THREE.BoxGeometry(0.50, 0.64, 0.24), m: plM(0, 0.16, -0.02), c: C.leather },
+      { g: new THREE.BoxGeometry(0.56, 0.20, 0.035), m: plM(0, 0.42, -0.155), c: C.bedroll },
+      { g: new THREE.BoxGeometry(0.18, 0.25, 0.16), m: plM(0.17, 0.03, -0.158), c: C.leatherDark },
+      { g: new THREE.BoxGeometry(0.18, 0.25, 0.16), m: plM(-0.17, 0.03, -0.158), c: C.leatherDark },
+      { g: new THREE.BoxGeometry(0.055, 0.065, 0.02), m: plM(0.17, 0.075, -0.245), c: C.gold },
+      { g: new THREE.BoxGeometry(0.055, 0.065, 0.02), m: plM(-0.17, 0.075, -0.245), c: C.gold },
+      { g: new THREE.CylinderGeometry(0.125, 0.125, 0.50, 10), m: plM(0, 0.50, -0.055, 0, 0, Math.PI / 2), c: C.bedroll },
+      { g: new THREE.TorusGeometry(0.140, 0.022, 5, 10), m: plM(0.25, 0.53, -0.035, 0, Math.PI / 2, 0), c: C.leatherDark },
+      { g: new THREE.TorusGeometry(0.140, 0.022, 5, 10), m: plM(-0.25, 0.53, -0.035, 0, Math.PI / 2, 0), c: C.leatherDark },
+      { g: new THREE.BoxGeometry(0.44, 0.055, 0.03), m: plM(0, -0.06, -0.243), c: C.gold }
+    ]), MAT.hard);
     torsoGrp.add(backpack);
-    const packBody = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.64, 0.24), MAT.leather);
-    packBody.position.set(0, 0.16, -0.02);
-    backpack.add(packBody);
-    const packFlap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.20, 0.035), MAT.bedroll);
-    packFlap.position.set(0, 0.42, -0.155);
-    backpack.add(packFlap);
-    [-1, 1].forEach(function (side) {
-      const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.25, 0.16), MAT.leather);
-      pocket.position.set(side * 0.17, 0.03, -0.158);
-      backpack.add(pocket);
-      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.065, 0.02), MAT.gold);
-      buckle.position.set(side * 0.17, 0.075, -0.245);
-      backpack.add(buckle);
-    });
-    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.50, 12), MAT.bedroll);
-    roll.rotation.z = Math.PI / 2;
-    roll.position.set(0, 0.50, -0.055);
-    backpack.add(roll);
-    [-1, 1].forEach(function (side) {
-      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.022, 6, 18), MAT.leatherDark);
-      strap.rotation.y = Math.PI / 2;
-      strap.position.set(side * 0.25, 0.53, -0.035);
-      backpack.add(strap);
-    });
-    const packStraps = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.055, 0.03), MAT.gold);
-    packStraps.position.set(0, -0.06, -0.243);
-    backpack.add(packStraps);
-    limbs.backpack = backpack;
+    limbs.backpack = backpack; limbs.backMount = null;
 
-    /* The back scabbard used to live here. The backpack occupies the whole back volume
-       (z -0.43..-0.13, y 1.66..2.30 in design space), so a second sheath plus its two
-       ribbons cut straight through the pack from behind — the visible 穿模. Every
-       character carries their weapon in hand, so the sheath was decoration only. */
-    limbs.backMount = null;
-
-    const lantern = new THREE.Group();
-    lantern.position.set(0.39, -0.12, -0.04);
-    const lanternBody = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.16, 8), MAT.gold);
-    lanternBody.position.y = -0.085;
-    lantern.add(lanternBody);
-    const lanternGlass = new THREE.Mesh(new THREE.SphereGeometry(0.047, 8, 8), animeToonMaterial({
-      color: 0xffcf74, emissive: 0xff9b42, emissiveIntensity: 0.85,
-      rimColor: 0xffe6a8, rimStrength: 0.6
+    /* ================= 法球（§2.9） ================= */
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), animeToonMaterial({
+      color: 0xc8fff0, emissive: 0x35e0b0, emissiveIntensity: 1.5, rimColor: 0xffffff, rimStrength: 0.65
     }));
-    lanternGlass.position.y = -0.085;
-    lantern.add(lanternGlass);
-    torsoGrp.add(lantern);
-
-    /* ================= 左手寶珠（玩法道具；右手留給武器）================= */
-    const orb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.115, 14, 12),
-      animeToonMaterial({
-        color: 0xc8fff0, emissive: 0x35e0b0, emissiveIntensity: 1.5,
-        rimColor: 0xffffff, rimStrength: 0.65
-      })
-    );
     orb.position.set(-0.02, 0, 0.085);
     limbs.arms[0].userData.hand.add(orb);
     const orbLight = new THREE.PointLight(0x54e3b0, 0.8, 7, 2);
@@ -2759,21 +3255,16 @@ const WORLD = (function () {
     limbs.arms[0].userData.hand.add(orbLight);
     limbs.orb = [orb, orbLight];
 
-    /* ================= 地面接觸陰影 + 地面光環（原樣保留，§2.12）================= */
-    const shadow = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.0, 2.0),
-      new THREE.MeshBasicMaterial({ map: softDot(64), color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false })
-    );
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.02;
+    /* ================= 影子與腳下光圈（§2.12，數值是玩法提示，不動） ================= */
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({
+      map: softDot(64), transparent: true, opacity: 0.42, depthWrite: false
+    }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02;
     player.add(shadow);
-
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.9, 1.24, 32),
-      new THREE.MeshBasicMaterial({ color: 0x9ff5d0, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.04;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.24, 32), new THREE.MeshBasicMaterial({
+      color: 0x9ff5d0, transparent: true, opacity: 0.5, side: THREE.DoubleSide
+    }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.04;
     player.add(ring);
 
     player.position.set(0, heightAt(0, 0), 0);
@@ -2826,6 +3317,7 @@ const WORLD = (function () {
     buildTerrain();
     buildTown();
     scatter();
+    buildLandmarks();
     buildNodeMeshes();
     buildWaypoints();
     buildPlayer();
@@ -3059,7 +3551,16 @@ const WORLD = (function () {
       if (result && result.catch) result.catch(() => { setLockState('dragging'); });
     } catch (e) { setLockState('dragging'); }
   }
-  function relock() { if (everLocked && !locked) requestLock(); }
+  /* Every panel calls setLocked(true); this is the only call the closers make
+     on the way back out. Clearing `locked` here as well as asking for the mouse
+     is the whole job: on a machine where the pointer lock never actually landed
+     (touch, the drag-look fallback, a headless run) `everLocked` stays false, so
+     the old body did nothing at all and the world ignored every key for the
+     rest of the session after one challenge was closed. */
+  function relock() {
+    if (locked) locked = false;
+    if (everLocked && !document.pointerLockElement) requestLock();
+  }
 
   /* Tell the game layer what the look controls actually are on this machine.
      game.js paints the training banner from this, so the two can never drift:
@@ -5629,6 +6130,8 @@ const WORLD = (function () {
           m.position.set(Math.cos(a) * r, OY + (i % 3) * 0.16 + Math.sin(elapsed * 3.1 + i * 1.3) * 0.06, Math.sin(a) * r);
         });
       }
+      /* Metallic lattice: the electron sea drifts around the cation array. */
+      if (g.userData.sea) g.userData.sea.rotation.y += dt * (g.userData.seaSpeed || 2.2);
       if (en.hitFlash > 0) { en.hitFlash -= dt; g.scale.setScalar(en.type.scale * (1 + en.hitFlash * 0.8)); } else g.scale.setScalar(en.type.scale * (en.telegraph > 0 ? 1.04 : 1));
     });
     updateCompanions(dt);
@@ -5980,6 +6483,13 @@ const WORLD = (function () {
     g.add(ring);
     g.userData.ring = ring;
 
+    /* Draw-call trim: the plate/bone/rift pieces above are static, so bake them
+       into one mesh per material. `chest` stays a separate mesh because the
+       squash test reads parts.body, and the shard crown is a child group so it
+       keeps spinning. 63 draw calls → 13. */
+    plBakeStatic(g, [chest, ring]);
+    legs.forEach(function (pivot) { plBakeStatic(pivot); });
+
     g.userData.height = 2.70;
     g.userData.parts = parts;
     return g;
@@ -6008,6 +6518,44 @@ const WORLD = (function () {
   }
   function bossMat(color, emissive) {
     return new THREE.MeshToonMaterial({ color:color, gradientMap:TOON, emissive:emissive || 0x000000, emissiveIntensity:0.55 });
+  }
+  /* Draw-call trim for boss bodies: the meshes that sit directly on one pivot
+     group and share a material are baked (world transform → pivot space) and
+     emitted as ONE mesh per material. A mesh the animation writes to (anything
+     carrying userData.spin / orbit / shell / float, any InstancedMesh) is kept
+     as-is, and meshes that live inside a child pivot are never pulled out of it,
+     so leg/arm swings keep their geometry. Call it once per pivot group. */
+  function plBakeStatic(group, skip) {
+    const skipSet = new Set(skip || []);
+    const buckets = new Map();
+    const sources = [];
+    group.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+    for (let i = 0; i < group.children.length; i++) {
+      const o = group.children[i];
+      if (!o.isMesh || skipSet.has(o) || o.isInstancedMesh || Array.isArray(o.material)) continue;
+      if (!o.geometry || !o.geometry.attributes.position) continue;
+      const ud = o.userData || {};
+      if (ud.spin || ud.orbit !== undefined || ud.shell !== undefined || ud.float !== undefined) continue;
+      let b = buckets.get(o.material);
+      if (!b) { b = { items: [], cast: false, recv: false }; buckets.set(o.material, b); }
+      b.items.push({ g: o.geometry, m: new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld) });
+      if (o.castShadow) b.cast = true;
+      if (o.receiveShadow) b.recv = true;
+      sources.push(o);
+    }
+    const merged = [];
+    buckets.forEach(function (b, mat) {
+      const mesh = new THREE.Mesh(plMerge(b.items), mat);
+      mesh.castShadow = b.cast;
+      mesh.receiveShadow = b.recv;
+      group.add(mesh);
+      merged.push(mesh);
+    });
+    /* detach only the recorded sources — the merged meshes share their material
+       keys, so a material-based filter here would delete the new geometry too */
+    sources.forEach(function (o) { if (o.parent === group) group.remove(o); });
+    return merged;
   }
   function buildIonicGolem() {
     const g = new THREE.Group(), rock=bossMat(0x344b63), edge=bossMat(0x6286a5), glow=bossMat(0x7be5ff,0x237eae), core=bossMat(0xd3f9ff,0x53c9ff);
@@ -6150,7 +6698,7 @@ const WORLD = (function () {
   function buildMolecularColossus() {
     /* Covalent guardian: a heavy body studded with shared-pair dumbbells that
        visibly detach when it splits into molecules. */
-    const g=new THREE.Group(),mass=bossMat(0x3f6b3a),bark=bossMat(0x6f9a5c),glow=bossMat(0xd6ff9a,0x74bc3f),pairMat=bossMat(0xeaffd0,0xa8e861);
+    const g=new THREE.Group(),mass=bossMat(0x3f6b3a),bark=bossMat(0x6f9a5c),glow=bossMat(0xd6ff9a,0x74bc3f);
     function M(geo,mat,x,y,z,parent){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;(parent||g).add(m);return m;}
     const trunk=M(new THREE.SphereGeometry(.86,12,10),mass,0,1.42,0);trunk.scale.set(1.05,1.12,.92);
     M(new THREE.CylinderGeometry(.62,.78,.50,9),bark,0,2.10,0);
@@ -6167,13 +6715,39 @@ const WORLD = (function () {
       M(new THREE.CylinderGeometry(.16,.20,1.02,7),mass,sd*.16,-.42,0,arm);
       M(new THREE.DodecahedronGeometry(.30,0),bark,sd*.24,-.98,.04,arm);
     });
-    /* shared-pair dumbbells: two lobes and the bond between them */
+    /* simple-molecule studs: each "dumbbell" hold is now a real molecule drawn
+       ball-and-stick, so the fourth structure class is visible in the world and not
+       only in the preview page. Angles come from the geometry itself:
+         H2O  — bent, H–O–H = 104.5°  (lobes at ±52.25° from the +y axis)
+         CO2  — linear, O=C=O = 180°   (lobes on the ±x axis)
+         CH4  — tetrahedral, H–C–H = 109.5° (lobes at the cube corners (1,1,1)…)
+       The animation contract is unchanged: updateBoss() spins `userData.dumbbells`
+       around Y and wobbles Z, so each hold is still one Group of rigid children. */
+    const O_RED=0xd9483b,H_WHITE=0xf2f4f6,C_GREY=0x2b3036,STICK=0x8f9aa6;
+    const oMat=bossMat(O_RED,0x5a120c),hMat=bossMat(H_WHITE,0x6a6f76),cMat=bossMat(C_GREY,0x0c0e12),stickMat=bossMat(STICK,0x20262c);
+    /* build one ball-and-stick molecule inside `hold` from a list of
+       {el, r, p:[x,y,z]} atoms and [i,j] bonds; merged per element + one stick mesh */
+    const ballGeo=(r,x,y,z)=>new THREE.SphereGeometry(r,10,8).applyMatrix4(new THREE.Matrix4().makeTranslation(x,y,z));
+    const strutGeo=(a,b,rad)=>{const d=new THREE.Vector3().subVectors(b,a),len=d.length();const m=new THREE.Matrix4();
+      m.makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()));
+      m.setPosition(a.x+d.x*.5,a.y+d.y*.5,a.z+d.z*.5);
+      return new THREE.CylinderGeometry(rad,rad,len,7,1,false).applyMatrix4(m);};
+    const molecule=(hold,atoms,bonds,sr)=>{
+      const by={};
+      atoms.forEach(a=>{(by[a.el]=by[a.el]||[]).push(ballGeo(a.r,a.p[0],a.p[1],a.p[2]));});
+      Object.keys(by).forEach(el=>{const mesh=new THREE.Mesh(plMerge(by[el].map(g=>({g}))),el==='O'?oMat:el==='H'?hMat:cMat);mesh.castShadow=true;hold.add(mesh);});
+      if(bonds.length){const sticks=bonds.map(b=>strutGeo(new THREE.Vector3().fromArray(atoms[b[0]].p),new THREE.Vector3().fromArray(atoms[b[1]].p),sr));
+        const sm=new THREE.Mesh(plMerge(sticks.map(g=>({g}))),stickMat);sm.castShadow=true;hold.add(sm);}
+    };
+    const H2O=(()=>{const half=104.5/2*Math.PI/180,bl=.30;return {atoms:[{el:'O',r:.20,p:[0,0,0]},{el:'H',r:.13,p:[Math.sin(half)*bl,Math.cos(half)*bl,0]},{el:'H',r:.13,p:[-Math.sin(half)*bl,Math.cos(half)*bl,0]}],bonds:[[0,1],[0,2]]};})();
+    const CO2={atoms:[{el:'C',r:.17,p:[0,0,0]},{el:'O',r:.20,p:[.40,0,0]},{el:'O',r:.20,p:[-.40,0,0]}],bonds:[[0,1],[0,2]]};
+    const CH4=(()=>{const q=.22;return {atoms:[{el:'C',r:.18,p:[0,0,0]},{el:'H',r:.12,p:[q,q,q]},{el:'H',r:.12,p:[q,-q,-q]},{el:'H',r:.12,p:[-q,q,-q]},{el:'H',r:.12,p:[-q,-q,q]}],bonds:[[0,1],[0,2],[0,3],[0,4]]};})();
     const dumbbells=[];
-    [[0,3.04,0,1],[-.72,2.30,-.30,.75],[.74,2.26,.28,.75],[0,1.30,-.86,.9],[0,1.24,.90,.9]].forEach(cfg=>{
+    /* [x, y, z, scale, molecule] — the crown is H2O, the shoulders CH4, the chest
+       and back are CO2, so every glance shows all three shapes. */
+    [[0,3.10,0,1.25,H2O],[-.80,2.32,-.30,1.0,CH4],[.82,2.28,.28,1.0,CH4],[0,1.32,-.92,1.0,CO2],[0,1.26,.94,1.0,CO2]].forEach(cfg=>{
       const hold=new THREE.Group();hold.position.set(cfg[0],cfg[1],cfg[2]);hold.scale.setScalar(cfg[3]);g.add(hold);
-      const a=new THREE.Mesh(new THREE.SphereGeometry(.20,8,7),pairMat);a.position.x=-.24;a.castShadow=true;hold.add(a);
-      const b=new THREE.Mesh(new THREE.SphereGeometry(.20,8,7),pairMat);b.position.x=.24;b.castShadow=true;hold.add(b);
-      const link=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.30,6),glow);link.rotation.z=Math.PI/2;hold.add(link);
+      molecule(hold,cfg[4].atoms,cfg[4].bonds,cfg[4]===CO2?.045:.05);
       dumbbells.push(hold);
     });
     const ring=new THREE.Mesh(new THREE.RingGeometry(.96,1.06,48),new THREE.MeshBasicMaterial({color:0x9be86a,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);
