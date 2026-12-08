@@ -1044,17 +1044,10 @@
     document.body.classList.remove('tut-cramped');
     /* A chapter card deferred because coaching was on screen gets its turn now.
        The class is already cleared, so showChapter() will paint it rather than
-       defer it again. */
-    if (pendingChapter) {
-      const ch = pendingChapter; pendingChapter = null;
-      setTimeout(function () { if (state === STATE.WORLD) showChapter(ch); }, 420);
-    }
-    /* A region card held back because coaching was on screen gets its turn
-       too. Delayed past the chapter card so the two never overlap. */
-    if (pendingZoneCard) {
-      const zk = pendingZoneCard;
-      setTimeout(function () { if (pendingZoneCard === zk) showZoneCard(zk, false); }, 420);
-    }
+       defer it again. It clears the pending slot itself, only when it really
+       paints - clearing here first would drop the card if a guard still holds
+       (a dialog opened in the same tick, for one). */
+    if (pendingChapter || pendingZoneCard) setTimeout(flushTrialDeferrals, 420);
   }
 
   function tutProgress(k) {
@@ -1270,14 +1263,8 @@
         document.body.classList.contains('intro-trial') ||
         document.body.classList.contains('tut-active') ||
         !!document.querySelector('.modal.show')) return;
-    if (pendingChapter) {
-      const ch = pendingChapter; pendingChapter = null;
-      showChapter(ch);
-    }
-    if (pendingZoneCard) {
-      const zk = pendingZoneCard; pendingZoneCard = null;
-      showZoneCard(zk, false);
-    }
+    if (pendingChapter) showChapter(pendingChapter);   /* clears itself if it paints */
+    if (pendingZoneCard) showZoneCard(pendingZoneCard, false);   /* ditto */
   }
 
   function finishIntroTrial() {
@@ -5000,7 +4987,9 @@ function chemistryDiagram(c, kind) {
   }
   /* A chapter card is a world-space announcement: it must never sit on top of a
      question, a recap or the dot-and-cross board. Every modal open clears it. */
+  let chapterHideTimer = 0;
   function hideChapter() {
+    clearTimeout(chapterHideTimer); chapterHideTimer = 0;
     const el = $('chapterCard');
     if (el) el.classList.remove('show');
   }
@@ -5044,9 +5033,14 @@ function chemistryDiagram(c, kind) {
     }
     nextLine.textContent = ch.next ? '→ ' + bi(ch.next, ch.zhNext || ch.next) : '';
     nextLine.style.display = ch.next ? '' : 'none';
+    /* Re-arming without clearing the previous timer is a real bug: a card that
+       was deferred and then re-shown had its 8.2 s hide fire against the NEW
+       card 466 ms after it painted (measured), so the announcement vanished
+       almost instantly. Every path that hides the card clears it too. */
+    clearTimeout(chapterHideTimer);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     /* A route instruction needs time to be read, not a five-second lore flash. */
-    setTimeout(function () { el.classList.remove('show'); }, 8200);
+    chapterHideTimer = setTimeout(function () { chapterHideTimer = 0; el.classList.remove('show'); }, 8200);
     return true;
   }
 
@@ -5323,7 +5317,7 @@ function chemistryDiagram(c, kind) {
 
   function closeDialog(next) {
     closeModal('dialogModal');
-    if (pendingChapter) { const ch = pendingChapter; pendingChapter = null; setTimeout(function () { if (state === STATE.WORLD) showChapter(ch); }, 420); }
+    if (pendingChapter) setTimeout(flushTrialDeferrals, 420);
     setState(STATE.WORLD);
     $('dialogCloseBtn').textContent = bi('Leave', '離開');
     dlg = null;
@@ -6240,7 +6234,7 @@ function chemistryDiagram(c, kind) {
     if (next === true) return;
     checkAllMainDone();
     if (closedId) chapterTransition();
-    if (pendingChapter) { const ch = pendingChapter; pendingChapter = null; setTimeout(function () { if (state === STATE.WORLD) showChapter(ch); }, 420); }
+    if (pendingChapter) setTimeout(flushTrialDeferrals, 420);
     WORLD.relock();
   }
 
@@ -6332,7 +6326,7 @@ function chemistryDiagram(c, kind) {
     closeModal('vocabModal');
     setState(STATE.WORLD);
     chapterTransition();
-    if (pendingChapter) { const ch = pendingChapter; pendingChapter = null; setTimeout(function () { if (state === STATE.WORLD) showChapter(ch); }, 420); }
+    if (pendingChapter) setTimeout(flushTrialDeferrals, 420);
     SFX.unlock();
     toast('✓ Vocabulary collected: <b>' + TERM[vocabNode.term].en + '</b> — added to your glossary');
     vocabNode = null;

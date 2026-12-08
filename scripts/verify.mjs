@@ -291,11 +291,20 @@ test('教學期間手機 banner 唔會壓住血量計同按鈕', () => {
   const lift = css.match(/body\.tut-active #bigHint\.bh\{bottom:([0-9.]+)px/);
   must(lift !== null, '教學期間 banner 冇抬高，會同手機按鈕簇重疊');
   must(parseFloat(lift[1]) >= 240, `教學期間 banner 只抬高 ${lift[1]}px，仍會撞到按鈕簇`);
+  /* Two assertions here used to pin the literal source shape of the deferral:
+     `{ pendingChapter = ch; return; }` followed by `if (pendingChapter) {`.
+     showChapter() now returns a boolean and the flush goes through
+     flushTrialDeferrals(), so both literals stopped matching while the
+     behaviour was intact - and the deploy gate failed on a correct build.
+     Assert the behaviour: the tut-active guard parks the card and returns
+     without painting, and some path later replays the parked card. */
+  const tutGuard = /contains\('tut-active'\)\)\s*\{\s*pendingChapter = ch;\s*return (?:false|undefined|null);?\s*\}/.exec(js);
+  must(tutGuard, '章節卡冇喺教學期間讓路，會蓋住 banner 頂部');
   must(
-    /if \(document\.body\.classList\.contains\('tut-active'\)\) \{\s*pendingChapter = ch;\s*return;/.test(js),
-    '章節卡冇喺教學期間讓路，會蓋住 banner 頂部',
+    /flushTrialDeferrals/.test(js) &&
+    /if \(pendingChapter\)|pendingChapter \|\| pendingZoneCard/.test(js),
+    '被推遲的章節卡冇喺教學完結後補播',
   );
-  must(/if \(pendingChapter\) \{/.test(js), '被推遲的章節卡冇喺教學完結後補播');
   // A 360x640 phone cannot show the map, the banner and the buttons at once.
   must(
     /@media \(max-height:700px\)\{[^}]*body\.tut-active #minimap\{display:none\}/.test(
