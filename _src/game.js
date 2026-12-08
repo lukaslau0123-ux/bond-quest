@@ -4772,7 +4772,7 @@ function chemistryDiagram(c, kind) {
       (gained > 0
         ? name + ' started with ' + outer + ' outer electron' + (outer === 1 ? '' : 's') + ' and gained ' + gained + ' electron' + (gained === 1 ? '' : 's') + ', so ' + ionName + ' holds ' + (p.lone * 2) + ': all ' + (p.lone * 2) + ' stay on ' + name + ' as ' + p.lone + ' ' + pairNoun(p.lone, lonePair) + ' and none are shared — ' + (p.lone * 2) + ' + 0 = ' + (p.lone * 2) + '. '
         : outer !== null
-          ? 'Account for the ' + outer + ' outer electron' + (outer === 1 ? '' : 's') + ' of ' + name + ': ' + (p.lone * 2) + ' stay on ' + name + ' as ' + p.lone + ' ' + pairNoun(p.lone, lonePair) + ', and ' + p.bond + (p.bond === 1 ? ' electron goes' : ' electrons go') + ' into shared bonds (one per bond) — ' + (p.lone * 2) + ' + ' + p.bond + ' = ' + outer + '. '
+          ? 'Account for the ' + outer + ' outer electron' + (outer === 1 ? '' : 's') + ' of ' + name + ': ' + (p.lone * 2) + ' stay on ' + name + ' as ' + p.lone + ' ' + pairNoun(p.lone, lonePair) + ', and ' + p.bond + (p.bond === 1 ? ' electron goes' : ' electrons go') + ' into shared bonds (one per shared pair) — ' + (p.lone * 2) + ' + ' + p.bond + ' = ' + outer + '. '
           : '') +
       'Counting around ' + name + ': ' + (p.lone * 2) + ' + ' + (p.bond * 2) + ' = ' + around + ' electrons' + octet +
       (ion
@@ -4785,7 +4785,7 @@ function chemistryDiagram(c, kind) {
       (gained > 0
         ? name + ' 原本只有 ' + outer + ' 粒外層電子，後來得到 ' + gained + ' 粒，所以 ' + ionName + ' 一共有 ' + (p.lone * 2) + ' 粒：全部 ' + (p.lone * 2) + ' 粒留在 ' + name + ' 上做 ' + p.lone + ' 對' + lonePairZh + '，冇一粒共用 —— ' + (p.lone * 2) + ' + 0 = ' + (p.lone * 2) + '。'
         : outer !== null
-          ? '數一數 ' + name + ' 的 ' + outer + ' 粒外層電子：' + (p.lone * 2) + ' 粒成為 ' + p.lone + ' 對' + lonePairZh + '，' + p.bond + ' 粒用於共用（每條 bond 出一粒）—— ' + (p.lone * 2) + ' + ' + p.bond + ' = ' + outer + '。'
+          ? '數一數 ' + name + ' 的 ' + outer + ' 粒外層電子：' + (p.lone * 2) + ' 粒成為 ' + p.lone + ' 對' + lonePairZh + '，' + p.bond + ' 粒用於共用（每對共用電子出一粒）—— ' + (p.lone * 2) + ' + ' + p.bond + ' = ' + outer + '。'
           : '') +
       '圍繞 ' + name + ' 計算：' + (p.lone * 2) + ' + ' + (p.bond * 2) + ' = ' + around + ' 粒電子' +
       (around === 8 ? '，達到完整 octet。' : around === 6 ? '，只有 6 粒，是 incomplete octet，所以這個分子較特別。' : around === 2 ? '，氫只需 2 粒就滿殼。' : '。') +

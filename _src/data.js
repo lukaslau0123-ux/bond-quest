@@ -459,7 +459,7 @@ const GLOSSARY = [
   { id:'giantcov', en:'Giant covalent structure', zh:'巨型共價結構',
     def:{ en:'A huge 3-D network of atoms joined by covalent bonds, e.g. diamond — very high melting point.',
           zh:'原子以共價鍵連成巨大三維網絡，例如鑽石 — 熔點極高。' } },
-  { id:'electroneg', en:'Dot-and-cross diagram', zh:'點叉圖',
+  { id:'dotcross', en:'Dot-and-cross diagram', zh:'點叉圖',
     def:{ en:'A diagram showing ONLY the outer-shell electrons of each atom, using dots for one atom and crosses for the other.',
           zh:'只顯示每粒原子最外層電子的圖，用點代表一方原子、叉代表另一方。' } }
 ];
