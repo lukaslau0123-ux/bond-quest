@@ -98,8 +98,11 @@
     }
     const rec = { el: d };
     toastLive.set(msg, rec);
+    /* A toast arriving while a banner is up must land below it, so the offsets
+       are recomputed before the toast is painted in its slot. */
+    layoutTrialStack();
     rec.t1 = setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity .3s'; }, dur);
-    rec.t2 = setTimeout(() => { d.remove(); toastLive.delete(msg); }, dur + 400);
+    rec.t2 = setTimeout(() => { d.remove(); toastLive.delete(msg); layoutTrialStack(); }, dur + 400);
   }
 
   /* ---------------- sound effects (procedural WebAudio, no files) ---------------- */
@@ -959,7 +962,7 @@
                             '<b>NaCl</b> 係巨型離子晶格，唔係分子 — 化學式只表示 Na⁺ 同 Cl⁻ 嘅 1:1 比例。') },
            chemShort: bi('<b>NaCl</b> = giant ionic lattice, not a molecule.', '<b>NaCl</b> = 巨型離子晶格，唔係分子。'),
            loop: 4,
-           sub: bi('Elements → electrons → bond type. A wrong pick costs nothing in training.', '元素 → 電子 → 鍵型。絃習中答錯唔會扣任何嘢。'),
+           sub: bi('Elements → electrons → bond type. A wrong pick costs nothing in training.', '元素 → 電子 → 鍵型。練習中答錯唔會扣任何嘢。'),
            short: bi('A wrong pick costs nothing in training.', '練習中答錯唔會扣任何嘢。') }
     }[step];
     if (!S) return;
@@ -1162,12 +1165,72 @@
     return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   }
 
+  /* The trial HUD, the big banner and the toast stack are three fixed layers
+     anchored to the same point (top centre), so with fixed offsets they painted
+     over each other - measured 26 520 px2 of HUD/toast overlap at 1920x1080 and
+     55 848 px2 of HUD/banner overlap at 1200x720. This publishes the offsets the
+     stylesheet reads, measured from the HUD's own edges: its height changes with
+     the language (the Chinese goal line wraps) and again once the continue
+     button appears in .complete (187.8 px vs 246.8 px), so a constant would be
+     wrong on one of them.
+     offsetTop/offsetHeight are used rather than getBoundingClientRect because
+     the HUD carries a translate(-50%,-12px) while hidden and a -14px one while
+     celebrating, and a transform must not move the reserved band. */
+  function layoutTrialStack() {
+    const root = document.documentElement;
+    if (!document.body.classList.contains('intro-trial')) {
+      root.style.removeProperty('--trialBannerTop');
+      root.style.removeProperty('--trialComboTop');
+      root.style.removeProperty('--trialToastTop');
+      return;
+    }
+    const hud = $('trialHud');
+    const hudTop = hud ? hud.offsetTop : 78;
+    const hudH = hud ? hud.offsetHeight : 187.8;
+    /* A celebrating HUD fades out, so the banner inherits the vacated slot
+       instead of leaving a HUD-sized hole above itself. */
+    const celebrating = !!(hud && hud.classList.contains('celebrating'));
+    const banner = $('perfectBanner');
+    const bannerOn = !!(banner && banner.classList.contains('show'));
+    /* While hidden the banner still has its layout box (visibility:hidden, not
+       display:none), so its height is readable whether or not it is up - which
+       is what lets a toast reserve the banner band before the banner appears. */
+    const bannerH = banner ? banner.offsetHeight : 96;
+    const bannerTop = celebrating ? hudTop : hudTop + hudH + 8;
+    const toastTop = bannerTop + (bannerOn ? bannerH + 10 : 0);
+    root.style.setProperty('--trialBannerTop', bannerTop.toFixed(1) + 'px');
+    root.style.setProperty('--trialToastTop', toastTop.toFixed(1) + 'px');
+    /* The combo flash goes last: it is the shortest-lived layer, so putting it
+       at the end means it never pushes the banner or a toast the player is
+       already reading. */
+    const toastH = $('toastWrap') ? $('toastWrap').offsetHeight : 0;
+    root.style.setProperty('--trialComboTop', (toastTop + toastH + 10).toFixed(1) + 'px');
+  }
+  /* Watching the banner's own class rather than calling layoutTrialStack from
+     each show/hide path: the banner is toggled from showBanner, from
+     completeIntroTrial and from QA, and any path that forgets the call leaves a
+     toast sitting in the banner's slot (that is exactly what the first version
+     did). One observer covers every caller, including ones added later. */
+  (function watchBannerSlot() {
+    const el = $('perfectBanner');
+    if (!el || typeof MutationObserver !== 'function') return;
+    new MutationObserver(function () { layoutTrialStack(); })
+      .observe(el, { attributes: true, attributeFilter: ['class'] });
+  })();
+
   function startIntroTrial() {
     if (!started) return;
     tutStep = 0; tutCelebrate = 0; tutHide();
     introTrial = { started: performance.now(), kills: 0, collected: 0, total: 3, done: false, firstKill: false };
     document.body.classList.add('intro-trial'); setQuestCollapsed(true);
+    /* The trial takes the top band. A chapter or region card already on screen
+       would sit straight on top of the HUD (measured 121.8 px of overlap at
+       1440x900), and the trial is the thing the player has to read right now -
+       the same reason every modal open clears the chapter card. */
+    hideChapter();
+    const zcEl = $('zoneCard'); if (zcEl) zcEl.classList.remove('show');
     const hud = $('trialHud'); hud.classList.add('show'); hud.classList.remove('complete');
+    layoutTrialStack();
     $('trialTimer').textContent = '0:00';
     $('trialGoal').textContent = bi('Defeat the ionic, covalent and metallic bond enemies', '擊敗離子鍵、共價鍵、金屬鍵三隻敵人');
     document.querySelectorAll('.trialPip').forEach(p => p.classList.remove('got'));
@@ -1187,18 +1250,48 @@
     saveCombat(); updateCombatHUD();
     const hud = $('trialHud'); hud.classList.add('complete'); $('trialTimer').textContent = formatTrialTime(elapsed);
     $('trialGoal').textContent = bi('ALL 3 BONDS BROKEN · ' + elapsed.toFixed(1) + 's · Chem Lab unlocked', '3 種鍵全破 · ' + elapsed.toFixed(1) + 's · 化學實驗室已解鎖');
+    /* .complete adds the continue button, so the HUD is 59 px taller - the
+       offsets have to be re-read before the banner is placed under it. */
+    layoutTrialStack();
     showBanner('FIRST BOND', bi('Ionic chain · Covalent bind · Metallic shockwave · Chem Lab unlocked', '離子鏈 · 共價束 · 金屬震波 · 化學實驗室已解鎖'));
-    SFX.perfect(); burstAt(innerWidth / 2, innerHeight * 0.46, '#ffd86a', 54); setCombatMode(true); hud.classList.add('celebrating'); setTimeout(function () { if (introTrial) hud.classList.remove('celebrating'); }, 2300);
+    SFX.perfect(); burstAt(innerWidth / 2, innerHeight * 0.46, '#ffd86a', 54); setCombatMode(true); hud.classList.add('celebrating'); setTimeout(function () { if (introTrial) hud.classList.remove('celebrating'); layoutTrialStack(); }, 2300);
     logEvent({ type: 'bond_trial_complete', elapsed: +elapsed.toFixed(2), kills: introTrial.kills });
   }
+  /* Everything the trial deferred gets its turn once the trial's own follow-up
+     is out of the way. It cannot be flushed on a fixed timer: finishIntroTrial
+     calls openNextLab(), which opens a question immediately, and showChapter
+     deliberately refuses to paint over a modal. So this clears nothing when it
+     is blocked - the cards simply stay pending, and closeDialog()/tutHide()
+     flush them when the screen really is free. The old one-shot flush cleared
+     the slot first and then failed to paint, which lost the card outright. */
+  function flushTrialDeferrals() {
+    if (!pendingChapter && !pendingZoneCard) return;
+    if (state !== STATE.WORLD ||
+        document.body.classList.contains('intro-trial') ||
+        document.body.classList.contains('tut-active') ||
+        !!document.querySelector('.modal.show')) return;
+    if (pendingChapter) {
+      const ch = pendingChapter; pendingChapter = null;
+      showChapter(ch);
+    }
+    if (pendingZoneCard) {
+      const zk = pendingZoneCard; pendingZoneCard = null;
+      showZoneCard(zk, false);
+    }
+  }
+
   function finishIntroTrial() {
     if (!introTrial || !introTrial.done) return;
     clearInterval(introTrialTicker); introTrialTicker = 0; WORLD.stopBondTrial(); WORLD.setBondTrialHooks(null); introTrial = null; document.body.classList.remove('intro-trial'); $('trialHud').classList.remove('show', 'complete', 'celebrating'); setQuestCollapsed(false);
+    /* The trial owned the top band for its whole run; anything it deferred gets
+       its turn now. */
+    layoutTrialStack();
     /* First run: walk the player through the chemistry loop before throwing a
        lab challenge at them. openNextLab() would teleport straight into a
        question with no explanation. */
-    if (!tutSeen() && !mainDone()) { tutStartAfterTrial(); return; }
+    if (!tutSeen() && !mainDone()) { tutStartAfterTrial(); flushTrialDeferrals(); return; }
     openNextLab();
+    flushTrialDeferrals();
   }
 
   function tickTutorial() {
@@ -2297,8 +2390,8 @@
       p3: '每天去 <b>每日作業</b> 做三題，獎勵雙倍。每完成 2 題就得一次抽伙伴機會，按畫面右上角的 <b>✦</b> 或開隊伍選單抽。',
       p4: '在世界裡，用 W、A、S、D 行，滑鼠轉視線，E 互動。觸屏就用左邊搖杆、拖拽轉視線、按互動。',
       combat: '探索時開啟戰鬥',
-      p5: '開了戰鬥之後：左鍵或 J 出四連擊（最後一擊是收尾），按住 <b>F</b> 再放手出蓄力重擊，<b>K</b> 出元素技能。<b>B</b> 開裝備店，<b>1</b>–<b>7</b> 即時換角色。',
-      p6: '隊伍：只有你控制的角色會出場 — 未接管過的不會出現在世界裡。按 <b>1</b>–<b>7</b> 接管角色（或 <b>C</b> 輪流），身體即時換。<b>Q</b> 換武器，<b>☻</b> 開隊伍名單。',
+      p5: '開了戰鬥之後：左鍵或 J 出四連擊（最後一擊是收尾），按住 <b>F</b> 再放手出蓄力重擊，<b>K</b> 出元素技能。<b>B</b> 開裝備店，<b>1</b>–<b>8</b> 即時換角色。',
+      p6: '隊伍：只有你控制的角色會出場 — 未接管過的不會出現在世界裡。按 <b>1</b>–<b>8</b> 接管角色（或 <b>C</b> 輪流），身體即時換。<b>Q</b> 換武器，<b>☻</b> 開隊伍名單。',
       tut: '重玩教學', review: '練我錯過的', index: '化合物圖鑑',
       record: '試玩紀錄', mis: '錯誤觀念診所', coach: '重看文字指引', close: '知道了，開始玩'
     };
@@ -3067,6 +3160,15 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
           en: 'Both atoms in ' + f + ' are non-metals; neither loses electrons easily, so no complete transfer happens.',
           zh: f + ' 的原子都是 non-metal，兩者都不易失去電子，所以沒有完整 electron transfer。'
         };
+        /* Graphite really does have delocalised electrons inside its layers, so
+           the generic "there is no sea of delocalised electrons" reply would be
+           false for it. The bonds that hold graphite together are still covalent
+           (shared pairs); the delocalised fourth electron is an extra feature of
+           the layer, not a metal-type electron sea holding the solid together. */
+        if (c.struct === 'giantcov' && c.id === 'graphite') return {
+          en: 'Graphite does have delocalised electrons along each layer, but they are not a metal-style sea holding the solid together: every carbon is held to three neighbours by shared covalent bond pairs, and only its fourth outer electron is delocalised. The bonding that holds graphite together is covalent.',
+          zh: '石墨每層之內確實有離域電子，但那不是金屬式的電子海：每個碳原子與三個鄰居靠共用的共價鍵對結合，只有第 4 粒外層電子離域。把石墨結合在一起的是共價鍵。'
+        };
         return {
           en: 'There is no metal lattice in ' + f + ', so there is no "sea" of delocalised electrons.',
           zh: f + ' 沒有 metal lattice，所以沒有 delocalised electron sea。'
@@ -3104,11 +3206,11 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     }
     if (chosen === 1) return {
       en: 'There are no positive and negative ions in ' + f + '; it is positive metal ions surrounded by delocalised electrons.',
-      zh: f + ' 沒有正、負 ions；它是由正金屬離子與周圍 delocalised electrons 組成。'
+      zh: f + ' 裏面冇獨立嘅正、負離子對；而係正金屬離子被離域電子包圍住。'
     };
     return {
       en: 'There are no shared pairs in ' + f + '; the valence electrons are delocalised.',
-      zh: f + ' 沒有 shared pairs；其 valence electrons 是 delocalised。'
+      zh: f + ' 裏面冇共用電子對；外層電子已經離域。'
     };
   }
 
@@ -3283,7 +3385,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     if (ion) {
       const charge = sym + ionChargeSuffix(ion[1]);
       return bi('In ' + c.f + ', count the non-bonding outer electron pairs on ' + charge + '. Are any bond pairs shared?',
-        c.f + ' 中的 ' + charge + ' 有多少對非鍵結外層電子？有共用鍵對嗎？');
+        c.f + ' 中的 ' + charge + ' 有多少對孤對電子（非鍵結外層電子對）？有共用鍵對嗎？');
     }
     if (c.struct === 'giantcov') {
       return bi('In the giant covalent structure of ' + c.f + ', how many lone pairs and bond pairs does each ' + sym + ' atom have?',
@@ -3420,7 +3522,18 @@ const MOLECULES = {
   bcl3: MOL('B', ['Cl', 1], ['Cl', 1], ['Cl', 1]),
   bh3: MOL('B', ['H', 1], ['H', 1], ['H', 1]),
   h2s: BENT_MOL('S', 92, ['H', 1], ['H', 1]),
-  h2o2: MOL('O', ['H', 1], ['O', 1]),
+  /* H-O-O-H: four atoms and three single bonds. The old spec was O linked to
+     H and to O, which stops at O-O and leaves the second oxygen with one bond
+     instead of two. */
+  h2o2: GRAPH_MOL('O', [
+    { sym: 'O', x: 170, y: 100 }, { sym: 'O', x: 250, y: 100 },
+    { sym: 'H', x: 105, y: 60 }, { sym: 'H', x: 315, y: 60 }
+  ], [
+    { a: 0, b: 1, pairs: 1 }, { a: 0, b: 2, pairs: 1 }, { a: 1, b: 3, pairs: 1 }
+  ], {
+    en: 'Hydrogen peroxide is H-O-O-H: the two O atoms are joined by an O-O single bond, each O also forms one O-H single bond, and each O keeps two lone pairs.',
+    zh: '過氧化氫是 H-O-O-H：每個 O 有一條 O-H 單鍵和一條 O-O 單鍵，每個 O 另有兩對孤對電子。'
+  }),
   c2h6: GRAPH_MOL('C', [
     { sym: 'C', x: 145, y: 100 }, { sym: 'C', x: 225, y: 100 },
     { sym: 'H', x: 85, y: 50 }, { sym: 'H', x: 85, y: 150 }, { sym: 'H', x: 145, y: 28 },
@@ -3445,10 +3558,64 @@ const MOLECULES = {
   })
 };
 
+/* Diagram helpers used by the bond step. Each diagram has to show the ions or
+   the molecule the formula actually names: a generic "M⁺ + X⁻" picture is wrong
+   for MgO (Mg²⁺/O²⁻), wrong for Na₂O (2:1, not 1:1), wrong for NH₄Cl (no metal
+   at all) and wrong for every transition metal whose ion is not 1+. The ratio is
+   derived from the two charges, never typed a second time, so the pairs drawn
+   and the charges written can never drift apart. */
+const ION_SUB = { 0: '₀', 1: '₁', 2: '₂', 3: '₃', 4: '₄', 5: '₅', 6: '₆', 7: '₇', 8: '₈', 9: '₉' };
+function ionSymbolText(sym) { return String(sym).replace(/\d/g, d => ION_SUB[d]); }
+function gcdInt(a, b) { while (b) { const t = a % b; a = b; b = t; } return a || 1; }
+
+/* The charge of the ion a metal forms, at the level this game teaches. Group 1
+   gives 1+, group 2 gives 2+, aluminium 3+. Iron, copper and tin form more than
+   one ion; the value used here is the common one in school equations, and the
+   caption says so rather than pretending there is only one. */
+const METAL_ION_CHARGE = {
+  Li: 1, Na: 1, K: 1, Ag: 1, Au: 1,
+  Be: 2, Mg: 2, Ca: 2, Zn: 2, Cu: 2, Hg: 2, Mn: 2, Sn: 2, Pb: 2, Pt: 2,
+  Fe: 3, Al: 3
+};
+const METAL_VARIABLE = { Fe: 'Fe²⁺/Fe³⁺', Cu: 'Cu⁺/Cu²⁺', Sn: 'Sn²⁺/Sn⁴⁺', Pb: 'Pb²⁺/Pb⁴⁺', Au: 'Au⁺/Au³⁺', Pt: 'Pt²⁺/Pt⁴⁺', Hg: 'Hg²⁺/Hg₂²⁺' };
+/* "Fe³⁺" -> 3, "Hg₂²⁺" -> 2. Used to keep a drawn charge and a written ion
+   label from disagreeing. */
+const IONSIGN = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4 };
+function ionChargesOf(text) {
+  const m = String(text).match(/([⁰¹²³⁴]+)\s*([⁺⁻])\s*$/);
+  if (!m) return [];
+  const v = m[1].split('').reduce((n, ch) => n * 10 + (IONSIGN[ch] || 0), 0);
+  return [m[2] === '⁻' ? -v : v];
+}
+
+/* Ions of the formula in their smallest whole-number ratio. */
+function ionRatio(c) {
+  const ions = c.ions || [];
+  if (ions.length !== 2) return null;
+  const a = Math.abs(ions[0][1]), b = Math.abs(ions[1][1]);
+  if (!a || !b) return null;
+  const g = gcdInt(a, b);
+  return [
+    { sym: ions[0][0], ch: ions[0][1], n: b / g },
+    { sym: ions[1][0], ch: ions[1][1], n: a / g }
+  ];
+}
+function ionWrite(sym, ch, n) {
+  return ionSymbolText(sym) + ionChargeSuffix(ch) + (n > 1 ? ' ×' + n : '');
+}
+
 function chemistryDiagram(c, kind) {
     const f = c.f;
     const formula = '<div class="chemFormula">' + f + '</div>';
     let art = '', caption = '';
+    /* Legends live in HTML, not inside the SVG. An SVG <text> cannot wrap and
+       cannot reflow, so the only way to fit an enlarged type scale was to widen
+       the viewBox — which just shrinks the whole drawing, and at 1024px wide the
+       legend fell to 10.7px on screen. HTML text wraps and keeps its real size. */
+    let legend = '';
+    const legendRow = (items) => items.filter(Boolean).length
+      ? '<div class="bondLegend">' + items.filter(Boolean).map(s => '<span>' + s + '</span>').join('') + '</div>'
+      : '';
     if (kind === 'comp') {
       /* The cards must show the particles that are actually in the formula.
          The old fallback was [f, f], so a single-element metal rendered as
@@ -3505,27 +3672,27 @@ function chemistryDiagram(c, kind) {
             '<circle cx="' + (mx + uy * 4) + '" cy="' + (my - ux * 4) + '" r="3.5" fill="#76cfff"/>';
         });
         placed.forEach(({ x, y }) => {
-          art += '<circle cx="' + x + '" cy="' + y + '" r="' + pr + '" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" fill="#efffff" font-size="15">' + (silica ? 'O' : 'C') + '</text>';
+          art += '<circle cx="' + x + '" cy="' + y + '" r="' + pr + '" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + 6) + '" text-anchor="middle" fill="#efffff" font-size="19">' + (silica ? 'O' : 'C') + '</text>';
           if (silica) {
             const dx = (x - cx) / dist, dy = (y - cy) / dist;
             const sx = x + dx * 10, sy = y + dy * 10;
             const ex = x + dx * 30, ey = y + dy * 30;
             art += '<line x1="' + sx + '" y1="' + sy + '" x2="' + ex + '" y2="' + ey + '" stroke="#70d8c0" stroke-width="3"/>' +
-              '<text x="' + (ex + dx * 5) + '" y="' + (ey + dy * 5 + 5) + '" text-anchor="middle" fill="#a5f5d5" font-size="12">Si</text>';
+              '<text x="' + (ex + dx * 5) + '" y="' + (ey + dy * 5 + 5) + '" text-anchor="middle" fill="#a5f5d5" font-size="15">Si</text>';
           }
         });
-        art += '<circle cx="' + cx + '" cy="' + cy + '" r="' + cr + '" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="' + cx + '" y="' + (cy + 7) + '" text-anchor="middle" fill="white" font-weight="700" font-size="18">' + (silica ? 'Si' : 'C') + '</text>';
+        art += '<circle cx="' + cx + '" cy="' + cy + '" r="' + cr + '" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="' + cx + '" y="' + (cy + 7) + '" text-anchor="middle" fill="white" font-weight="700" font-size="23">' + (silica ? 'Si' : 'C') + '</text>';
         if (graphite) {
           art += '<rect x="294" y="58" width="204" height="88" rx="12" fill="#163a3e" stroke="#4aa89a"/>' +
-            '<text x="314" y="91" fill="#76cfff" font-size="18" font-weight="700">e⁻</text>' +
-            '<text x="348" y="88" fill="#efffff" font-size="14">' + bi('delocalised', '離域') + '</text>' +
-            '<text x="314" y="112" fill="#a9c9bf" font-size="13">' + bi('one per carbon', '每個碳一粒') + '</text>' +
-            '<text x="314" y="132" fill="#a9c9bf" font-size="13">' + bi('moves within the layer', '在層內移動') + '</text></svg>';
+            '<text x="314" y="91" fill="#76cfff" font-size="23" font-weight="700">e⁻</text>' +
+            '<text x="348" y="88" fill="#efffff" font-size="18">' + bi('delocalised', '離域') + '</text>' +
+            '<text x="314" y="112" fill="#a9c9bf" font-size="16">' + bi('one per carbon', '每個碳一粒') + '</text>' +
+            '<text x="314" y="132" fill="#a9c9bf" font-size="16">' + bi('moves within the layer', '在層內移動') + '</text></svg>';
           caption = bi('Each carbon forms 3 covalent bond pairs. Its fourth outer electron is delocalised within the layer, not a lone pair or an incomplete octet.',
             '每個碳形成 3 對共價鍵對；第 4 粒外層電子在同一層內離域，並非孤對，也不代表八隅體不完整。');
         } else {
-          art += '<text x="302" y="83" fill="#a5f5d5" font-size="16">' + bi(silica ? '4 single Si–O bonds' : '4 single covalent bonds', silica ? '4 條 Si–O 單鍵' : '4 條共價單鍵') + '</text>' +
-            '<text x="' + (silica ? 302 : 250) + '" y="116" fill="#a9c9bf" font-size="14">' + bi(silica ? 'each O bridges 2 Si atoms' : 'each carbon connects to 4 neighbours', silica ? '每個 O 連接 2 個 Si 原子' : '每個碳連接 4 個鄰居') + '</text></svg>';
+          art += '<text x="302" y="83" fill="#a5f5d5" font-size="20">' + bi(silica ? '4 single Si–O bonds' : '4 single covalent bonds', silica ? '4 條 Si–O 單鍵' : '4 條共價單鍵') + '</text>' +
+            '<text x="' + (silica ? 302 : 250) + '" y="116" fill="#a9c9bf" font-size="18">' + bi(silica ? 'each O bridges 2 Si atoms' : 'each carbon connects to 4 neighbours', silica ? '每個 O 連接 2 個 Si 原子' : '每個碳連接 4 個鄰居') + '</text></svg>';
           caption = silica
             ? bi('Each Si forms four single bonds to O atoms. Each O bridges two Si atoms, extending the continuous network; there are no separate SiO₂ molecules.',
               '每個 Si 與四個 O 原子形成單鍵；每個 O 連接兩個 Si 原子，延伸成連續網絡，沒有獨立的 SiO₂ 分子。')
@@ -3540,13 +3707,13 @@ function chemistryDiagram(c, kind) {
           { x: cx, y: 154, dx: 5, dy: 0 },
           { x: cx - 52, y: cy, dx: 0, dy: 5 }
         ];
-        art = '<svg class="moleculeSvg ionicPairsSvg" viewBox="0 0 520 200" role="img" aria-label="' +
+        art = '<svg class="moleculeSvg ionicPairsSvg" viewBox="0 0 680 200" role="img" aria-label="' +
           bi('One bracketed negative ion with lone pairs and no shared bond pairs', '一個帶方括號的負離子，周圍有孤對電子，沒有共用鍵對') +
-          '"><rect width="520" height="200" rx="16" fill="#0c2026"/>' +
-          '<text x="34" y="35" fill="#8bded1" font-size="14">' + bi('IONIC · ONE ION SHOWN', '離子化合物 · 顯示一個離子') + '</text>' +
+          '"><rect width="680" height="200" rx="16" fill="#0c2026"/>' +
+          '<text x="34" y="35" fill="#8bded1" font-size="18">' + bi('IONIC · ONE ION SHOWN', '離子化合物 · 顯示一個離子') + '</text>' +
           '<path d="M116 38 h-10 v126 h10 M236 38 h10 v126 h-10" fill="none" stroke="#8bded1" stroke-width="3"/>' +
-          '<text x="' + cx + '" y="' + (cy + 9) + '" text-anchor="middle" fill="#efffff" font-size="30" font-weight="700">' + p.sym + '</text>' +
-          '<text x="' + (cx + 19) + '" y="' + (cy - 22) + '" fill="#ffd86a" font-size="19">' + ionChargeSuffix(ion[1]) + '</text>';
+          '<text x="' + cx + '" y="' + (cy + 9) + '" text-anchor="middle" fill="#efffff" font-size="38" font-weight="700">' + p.sym + '</text>' +
+          '<text x="' + (cx + 19) + '" y="' + (cy - 22) + '" fill="#ffd86a" font-size="24">' + ionChargeSuffix(ion[1]) + '</text>';
         const outer = OUTER_SHELL[p.sym] || 0;
         const transferred = Math.max(0, p.lone * 2 - outer);
         let electronIndex = 0;
@@ -3558,9 +3725,11 @@ function chemistryDiagram(c, kind) {
             art += '<circle cx="' + (pair.x + dx) + '" cy="' + (pair.y + dy) + '" r="4" fill="' + (isTransferred ? '#76cfff' : '#ffd86a') + '"/>';
           }
         });
-        art += '<text x="285" y="77" fill="#a5f5d5" font-size="18">' + p.lone + ' ' + bi('non-bonding outer electron pairs', '對非鍵結外層電子') + '</text>' +
-          '<text x="285" y="111" fill="#a5f5d5" font-size="18">0 ' + bi('bond pairs', '對鍵對電子') + '</text>' +
-          '<text x="285" y="146" fill="#a9c9bf" font-size="14">' + bi('No shared pair or covalent bond', '沒有共用電子對或共價鍵') + '</text></svg>';
+        art += '<text x="285" y="77" fill="#a5f5d5" font-size="23">' + p.lone + ' ' + bi('non-bonding outer electron pairs', '對非鍵結外層電子') + '</text>' +
+          '<text x="285" y="111" fill="#a5f5d5" font-size="23">0 ' + bi('bond pairs', '對鍵對電子') + '</text>' +
+          '<text x="285" y="146" fill="#a9c9bf" font-size="18">' + (c.id === 'nh4cl'
+            ? bi('No shared pair on Cl⁻ — the N–H bonds inside NH₄⁺ are covalent', 'Cl⁻ 上沒有共用電子對 — NH₄⁺ 內的 N–H 鍵是共價鍵')
+            : bi('No shared pair or covalent bond', '沒有共用電子對或共價鍵')) + '</text></svg>';
         caption = bi('Ionic compounds form giant lattices, not molecules. These are non-bonding outer-electron pairs on an ion, not directional covalent lone pairs.',
           '離子化合物形成巨型晶格，並非分子。圖中是離子上的非鍵結外層電子對，並非有方向性的共價孤對電子。');
       } else {
@@ -3593,12 +3762,25 @@ function chemistryDiagram(c, kind) {
             (focus ? '#245849' : '#243c54') + '" stroke="' + (focus ? '#a5f5d5' : '#8bded1') +
             '" stroke-width="' + (focus ? 3 : 2) + '"/><text x="' + a.x + '" y="' + (a.y + (a.sym === 'H' ? 5 : 6)) +
             '" text-anchor="middle" fill="#efffff" font-weight="' + (focus ? 700 : 400) +
-            '" font-size="' + (a.sym === 'H' ? 12 : 15) + '">' + a.sym + '</text>';
+            '" font-size="' + (a.sym === 'H' ? 15 : 19) + '">' + a.sym + '</text>';
         });
         const maxOrder = Math.max(...graph.bonds.map(b => b.pairs));
-        art += '<text x="330" y="48" fill="#ffd86a" font-size="16">' + bi('● = one shared pair', '● = 一對共用電子') +
-          '</text><text x="330" y="80" fill="#a5f5d5" font-size="14">' +
-          bi(maxOrder === 2 ? 'C=C double bond' : 'C–C single bond', maxOrder === 2 ? 'C=C 雙鍵' : 'C–C 單鍵') +
+        /* The label has to name the atoms that actually carry the heaviest
+           bond, not carbon by default: H2O2's heaviest bond is O-O, and a
+           graph molecule with a double bond would otherwise say "C=C" even
+           when neither atom is carbon. */
+        const keyBond = graph.bonds.find(b => b.pairs === maxOrder);
+        const bondSep = maxOrder === 3 ? '≡' : maxOrder === 2 ? '=' : '–';
+        const pairSym = keyBond ? graph.atoms[keyBond.a].sym + bondSep + graph.atoms[keyBond.b].sym : 'C–C';
+        const heavyEn = maxOrder === 3 ? 'triple bond = 3 pairs'
+          : maxOrder === 2 ? 'double bond = 2 pairs'
+            : 'single bond = 1 pair';
+        const heavyZh = maxOrder === 3 ? '三鍵 = 3 對'
+          : maxOrder === 2 ? '雙鍵 = 2 對'
+            : '單鍵 = 1 對';
+        art += '<text x="330" y="48" fill="#ffd86a" font-size="20">' + bi('●● = one shared pair', '●● = 一對共用電子') +
+          '</text><text x="330" y="80" fill="#a5f5d5" font-size="18">' +
+          bi(pairSym + ' · ' + heavyEn, pairSym + ' · ' + heavyZh) +
           '</text></svg>';
         caption = bi(graph.caption.en, graph.caption.zh);
       } else {
@@ -3644,32 +3826,262 @@ function chemistryDiagram(c, kind) {
         }
       });
       placed.forEach(({ L, x, y }) => {
-        art += '<circle cx="' + x + '" cy="' + y + '" r="' + geom.pr + '" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + geom.pr * 0.32) + '" text-anchor="middle" fill="#efffff" font-size="' + Math.round(geom.pr * 0.86) + '">' + L.sym + '</text>';
+        art += '<circle cx="' + x + '" cy="' + y + '" r="' + geom.pr + '" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + geom.pr * 0.32) + '" text-anchor="middle" fill="#efffff" font-size="' + Math.round(geom.pr * 1.08) + '">' + L.sym + '</text>';
       });
-      art += '<circle cx="' + cx + '" cy="' + cy + '" r="' + geom.cr + '" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="' + cx + '" y="' + (cy + geom.cr * 0.3) + '" text-anchor="middle" fill="white" font-weight="700" font-size="' + Math.round(geom.cr * 0.8) + '">' + centre + '</text>';
+      /* The counting step asks how many lone pairs sit on the centre atom, so the
+         picture has to show them. They were never drawn: the scaffold only ever
+         painted the bond pairs, and a player who counted what was on screen got
+         zero every time. They fan out on the side away from the bonds. */
+      const loneCount = Math.max(0, (p && p.lone) || 0);
+      if (loneCount > 0) {
+        const firstAngle = geom.angles[0] * Math.PI / 180 + Math.PI;
+        for (let i = 0; i < loneCount; i++) {
+          const spread = (i - (loneCount - 1) / 2) * 0.62;
+          const a = firstAngle + spread;
+          const lx = cx + Math.cos(a) * (geom.cr + 9), ly = cy + Math.sin(a) * (geom.cr + 9);
+          const ox = -Math.sin(a) * 4.5, oy = Math.cos(a) * 4.5;
+          art += '<circle cx="' + (lx + ox) + '" cy="' + (ly + oy) + '" r="3.5" fill="#ffd86a"/>' +
+            '<circle cx="' + (lx - ox) + '" cy="' + (ly - oy) + '" r="3.5" fill="#ffd86a"/>';
+        }
+      }
+      art += '<circle cx="' + cx + '" cy="' + cy + '" r="' + geom.cr + '" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="' + cx + '" y="' + (cy + geom.cr * 0.3) + '" text-anchor="middle" fill="white" font-weight="700" font-size="' + Math.round(geom.cr * 1) + '">' + centre + '</text>';
       const maxOrder = Math.max(...links.map(L => L.pairs));
       const bondLabel = maxOrder === 3 ? bi('triple bond = 3 pairs', '三鍵 = 3 對')
         : maxOrder === 2 ? bi('double bond = 2 pairs', '雙鍵 = 2 對')
           : bi('single bond = 1 pair', '單鍵 = 1 對');
-      art += '<text x="330" y="48" fill="#ffd86a" font-size="17">' + bi('● lone pair = 2', '● 孤對 = 2') + '</text><text x="330" y="82" fill="#a9d9ff" font-size="17">' + bi('● ● bond pair', '● ● 鍵對') + '</text><text x="330" y="119" fill="#a9c9bf" font-size="14">' + bi('shared between atoms', '由兩粒原子共用') + '</text><text x="330" y="144" fill="#a9c9bf" font-size="14">' + bondLabel + '</text></svg>';
+      art += '<text x="330" y="44" fill="#ffd86a" font-size="19">' + bi('●● lone pair = 2 electrons', '●● 孤對 = 2 粒電子') + '</text>' +
+        '<text x="330" y="76" fill="#a9d9ff" font-size="19">' + bi('● ● bond pair', '● ● 鍵對') + '</text>' +
+        '<text x="330" y="112" fill="#a9c9bf" font-size="18">' + bi('shared between atoms', '由兩粒原子共用') + '</text>' +
+        '<text x="330" y="140" fill="#a9c9bf" font-size="18">' + bondLabel + '</text></svg>';
       caption = spec && spec.angles
         ? bi('Bent molecule: the two bonds meet at an angle, not 180°.', '彎曲分子：兩條鍵以角度相交，並非 180° 直線。')
         : bi('Scaffold only: count every shared region once. A multiple bond contains one shared pair per bond order.', '計數支架：每個共用區域要數；多重鍵的共用電子對數等於鍵級。');
       }
       }
     } else if (c.bond === 1) {
-      art = '<svg class="bondSvg" viewBox="0 0 420 150"><defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ffd86a"/></marker></defs><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="102" cy="70" r="42" fill="#285276" stroke="#82c8ff" stroke-width="3"/><circle cx="318" cy="70" r="48" fill="#285a47" stroke="#91e9c4" stroke-width="3"/><text x="102" y="78" text-anchor="middle" fill="white" font-size="27">M⁺</text><text x="318" y="78" text-anchor="middle" fill="white" font-size="27">X⁻</text><line x1="157" y1="68" x2="250" y2="68" stroke="#ffd86a" stroke-width="4" marker-end="url(#arrI)"/><text x="204" y="48" text-anchor="middle" fill="#ffd86a" font-size="15">' + bi('e⁻ transfer', 'e⁻ 轉移') + '</text><text x="210" y="127" text-anchor="middle" fill="#c0d5d0" font-size="14">' + bi('opposite charges attract in a giant lattice', '相反電荷在巨型晶格中互相吸引') + '</text></svg>';
-      caption = bi('Electrons transfer; the bond is electrostatic attraction between ions.', '電子轉移；離子鍵是正負離子之間的靜電吸引。');
+      const pair = ionRatio(c);
+      const cation = pair ? pair[0] : null;
+      const anion = pair ? pair[1] : null;
+      /* NH₄Cl is the one ionic compound here with no metal in it. Nothing is
+         transferred from a metal to a non-metal, so the picture must not draw a
+         transfer arrow at all: the lattice is held by the attraction between
+         NH₄⁺ and Cl⁻, and the four N–H bonds inside NH₄⁺ stay covalent. */
+      const ammonium = c.id === 'nh4cl';
+      const perCation = cation ? Math.abs(cation.ch) : 1;
+      const moved = cation ? cation.n * perCation : 1;
+      art = '<svg class="bondSvg ionBondSvg" viewBox="0 0 420 150"><defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ffd86a"/></marker></defs><rect width="420" height="150" rx="16" fill="#0c2026"/>' +
+        '<circle cx="96" cy="72" r="46" fill="#285276" stroke="#82c8ff" stroke-width="3"/>' +
+        '<circle cx="324" cy="72" r="46" fill="#285a47" stroke="#91e9c4" stroke-width="3"/>' +
+        '<text x="96" y="80" text-anchor="middle" fill="white" font-size="' + ((ammonium ? 25 : 30)) + '">' + (cation ? ionWrite(cation.sym, cation.ch, cation.n) : 'M⁺') + '</text>' +
+        '<text x="324" y="80" text-anchor="middle" fill="white" font-size="' + (ammonium ? 24 : 24) + '">' + (anion ? ionWrite(anion.sym, anion.ch, anion.n) : 'X⁻') + '</text>' +
+        (ammonium
+          ? '<text x="210" y="62" text-anchor="middle" fill="#ffd86a" font-size="18">' + bi('electrostatic attraction', '靜電吸引') + '</text>' +
+            '<line x1="150" y1="78" x2="268" y2="78" stroke="#ffd86a" stroke-width="3" stroke-dasharray="7 6"/>'
+          : '<line x1="150" y1="70" x2="268" y2="70" stroke="#ffd86a" stroke-width="4" marker-end="url(#arrI)"/>' +
+            '<text x="210" y="50" text-anchor="middle" fill="#ffd86a" font-size="19">' + bi(moved + ' e⁻ transferred', moved + ' e⁻ 轉移') + '</text>') +
+        '<text x="210" y="128" text-anchor="middle" fill="#c0d5d0" font-size="18">' + bi('opposite charges attract in a giant lattice', '相反電荷在巨型晶格中互相吸引') + '</text></svg>';
+      caption = ammonium
+        ? bi('NH₄⁺ and Cl⁻ attract electrostatically in a giant lattice. The four N–H bonds inside NH₄⁺ are covalent.', 'NH₄⁺ 同 Cl⁻ 在巨型晶格中靜電吸引；NH₄⁺ 內的四條 N–H 鍵是共價鍵。')
+        : bi('Electrons transfer: each ' + (cation ? cation.sym : 'metal') + ' atom gives ' + perCation + ' electron' + (perCation === 1 ? '' : 's') +
+            ', forming ' + (cation ? ionWrite(cation.sym, cation.ch, 1) : 'a cation') + '; ' + moved + ' electron' + (moved === 1 ? '' : 's') + (moved === 1 ? ' moves' : ' move') + ' in total for ' + c.f +
+            '. The bond is the electrostatic attraction between the ions.',
+            '電子轉移：每個 ' + (cation ? cation.sym : '金屬') + ' 原子出 ' + perCation + ' 粒電子，成為 ' + (cation ? ionWrite(cation.sym, cation.ch, 1) : '陽離子') +
+            '；' + c.f + ' 整個化學式單位共轉移 ' + moved + ' 粒。離子鍵是正負離子之間的靜電吸引。');
     } else if (c.bond === 3) {
-      art = '<svg class="bondSvg" viewBox="0 0 420 150"><rect width="420" height="150" rx="16" fill="#0c2026"/>';
-      [[105,48],[210,48],[315,48],[105,105],[210,105],[315,105]].forEach(q => { art += '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="23" fill="#665633" stroke="#ffd86a" stroke-width="2"/><text x="'+q[0]+'" y="'+(q[1]+7)+'" text-anchor="middle" fill="#fff3c2" font-size="20">M⁺</text>'; });
-      [[158,48],[263,48],[158,105],[263,105],[60,76],[365,76]].forEach(q => { art += '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="6" fill="#76d9ff"/><text x="'+(q[0]+11)+'" y="'+(q[1]+5)+'" fill="#76d9ff" font-size="13">e⁻</text>'; });
-      art += '</svg>'; caption = bi('Positive metal ions sit in a sea of delocalised electrons.', '正金屬離子處於離域電子海中。');
+      /* Every metal was drawn as six "M⁺" discs with six electrons, which states
+         a 1+ ion per electron for all of them. Mg, Ca and Be lose two electrons,
+         Al three, and Fe/Cu never form a simple 1+ ion worth drawing, so the
+         label now comes from the element itself. */
+      const sym = c.f;
+      const charge = METAL_ION_CHARGE[sym] || 1;
+      const variable = METAL_VARIABLE[sym];
+      /* Pick the listed ion that matches the charge actually drawn, so the disc
+         never says Fe²⁺ next to three electrons. */
+      const ionLabel = variable
+        ? (variable.split('/').find(v => ionChargesOf(v)[0] === charge) || sym + ionChargeSuffix(charge))
+        : sym + ionChargeSuffix(charge);
+      art = '<svg class="bondSvg metalBondSvg" viewBox="0 0 420 150"><rect width="420" height="150" rx="16" fill="#0c2026"/>';
+      [[105, 46], [210, 46], [315, 46], [105, 104], [210, 104], [315, 104]].forEach(q => {
+        art += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="23" fill="#665633" stroke="#ffd86a" stroke-width="2"/>' +
+          '<text x="' + q[0] + '" y="' + (q[1] + 7) + '" text-anchor="middle" fill="#fff3c2" font-size="' + ((ionLabel.length > 3 ? 18 : 21)) + '">' + ionLabel + '</text>';
+      });
+      /* One dot per electron the ion actually released, so the charge written on
+         the disc and the number of dots always agree. */
+      [[158, 46], [263, 46], [158, 104], [263, 104], [52, 76], [368, 76]].forEach(q => {
+        for (let k = 0; k < charge; k++) {
+          art += '<circle cx="' + (q[0] + (k - (charge - 1) / 2) * 14) + '" cy="' + q[1] + '" r="5" fill="#76d9ff"/>';
+        }
+      });
+      art += '<text x="210" y="140" text-anchor="middle" fill="#c0d5d0" font-size="18">' +
+        bi(charge + ' delocalised electron' + (charge === 1 ? '' : 's') + ' per ion', '每個離子 ' + charge + ' 粒離域電子') + '</text></svg>';
+      caption = bi('Positive metal ions sit in a sea of delocalised electrons. Each ' + ionLabel + ' ion released ' + charge + ' electron' + (charge === 1 ? '' : 's') + '.' +
+        (variable ? ' ' + sym + ' also forms ' + variable.split('/').filter(v => !v.startsWith(sym + ionChargeSuffix(charge))).join(' and ') + ', so this is not its only ion.' : ''),
+        '正金屬離子處於離域電子海中；每個 ' + ionLabel + ' 放出 ' + charge + ' 粒電子。' +
+        (variable ? sym + ' 亦會形成 ' + variable.split('/').filter(v => !v.startsWith(sym + ionChargeSuffix(charge))).join(' 及 ') + '，所以這不是它唯一的離子。' : ''));
     } else {
-      art = '<svg class="bondSvg" viewBox="0 0 420 150"><rect width="420" height="150" rx="16" fill="#0c2026"/><circle cx="128" cy="73" r="45" fill="#244d5a" stroke="#7bdddc" stroke-width="3"/><circle cx="292" cy="73" r="45" fill="#244d5a" stroke="#7bdddc" stroke-width="3"/><text x="128" y="81" text-anchor="middle" fill="white" font-size="24">A</text><text x="292" y="81" text-anchor="middle" fill="white" font-size="24">B</text><ellipse cx="210" cy="73" rx="55" ry="27" fill="#5fd0a833" stroke="#8ff0c8" stroke-width="2"/><circle cx="198" cy="73" r="7" fill="#ffd86a"/><circle cx="222" cy="73" r="7" fill="#76cfff"/><text x="210" y="130" text-anchor="middle" fill="#c0d5d0" font-size="14">' + bi('one shared pair · one electron from each atom', '一對共用電子 · 每粒原子各出一個') + '</text></svg>';
-      caption = bi('Atoms share pairs; shared electrons are attracted to both nuclei.', '原子共用電子對；共用電子同時受兩個原子核吸引。');
+      /* Every covalent compound used to be drawn as two anonymous discs "A" and
+         "B" joined by a single shared pair, whatever the formula: O₂ (a double
+         bond), CO₂ (two double bonds, three nuclei), CH₄ (five atoms, four
+         bonds), H₂O and SO₂ (bent), NH₃, BF₃ — all the same false picture, and
+         one that contradicted each compound's own counting step. The real
+         molecule is drawn from MOLECULES, so the two screens agree. */
+      const spec = MOLECULES[c.id];
+      const pB = pairsFor(c) || { sym: '?', lone: 0, bond: 0 };
+      if (spec && spec.graph) {
+        const graph = spec.graph;
+        const radiusOf = sym => sym === 'H' ? 12 : 18;
+        /* The legend used to be SVG <text> at x=330; it now lives outside the
+           drawing (see `legend` above), so the box only has to hold the atoms —
+           which here means the H at x=315 with its 12-unit radius. */
+        art = '<svg class="bondSvg moleculeBondSvg" viewBox="50 10 290 160" role="img" aria-label="' +
+          bi('Full bond-pair diagram of ' + c.f, c.f + ' 的完整鍵對圖') + '"><rect x="50" y="10" width="290" height="160" rx="16" fill="#0c2026"/>';
+        graph.bonds.forEach(b => {
+          const a = graph.atoms[b.a], o = graph.atoms[b.b];
+          const dx = o.x - a.x, dy = o.y - a.y, len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len, uy = dy / len, px = -uy, py = ux;
+          const start = radiusOf(a.sym), end = len - radiusOf(o.sym);
+          art += '<line x1="' + (a.x + ux * start) + '" y1="' + (a.y + uy * start) + '" x2="' + (a.x + ux * end) + '" y2="' + (a.y + uy * end) + '" stroke="#70d8c0" stroke-width="3"/>';
+          for (let k = 0; k < b.pairs; k++) {
+            const along = start + (end - start) * (k + 1) / (b.pairs + 1);
+            const x = a.x + ux * along, y = a.y + uy * along;
+            art += '<circle cx="' + (x + px * 4.5) + '" cy="' + (y + py * 4.5) + '" r="3.2" fill="#ffd86a"/>' +
+              '<circle cx="' + (x - px * 4.5) + '" cy="' + (y - py * 4.5) + '" r="3.2" fill="#77cfff"/>';
+          }
+        });
+        graph.atoms.forEach((a, idx) => {
+          const r = radiusOf(a.sym), focus = idx === graph.focus;
+          art += '<circle cx="' + a.x + '" cy="' + a.y + '" r="' + r + '" fill="' + (focus ? '#245849' : '#243c54') + '" stroke="' + (focus ? '#a5f5d5' : '#8bded1') + '" stroke-width="' + (focus ? 3 : 2) + '"/><text x="' + a.x + '" y="' + (a.y + (a.sym === 'H' ? 5 : 6)) + '" text-anchor="middle" fill="#efffff" font-weight="' + (focus ? 700 : 400) + '" font-size="' + (a.sym === 'H' ? 15 : 19) + '">' + a.sym + '</text>';
+        });
+        const orders = graph.bonds.map(b => b.pairs);
+        const maxO = Math.max(...orders), minO = Math.min(...orders);
+        art += '</svg>';
+        legend = legendRow([
+          bi('● ● = one shared pair', '● ● = 一對共用電子'),
+          bi(maxO === 2 ? 'C=C = ' + maxO + ' shared pairs' : maxO + ' shared pair' + (maxO === 1 ? '' : 's') + ' per bond', maxO === 2 ? 'C=C = ' + maxO + ' 對共用電子' : '每條鍵 ' + maxO + ' 對共用電子'),
+          minO < maxO ? bi('H bonds = ' + minO + ' pair', 'H 鍵 = ' + minO + ' 對') : ''
+        ]);
+        caption = bi(graph.caption.en, graph.caption.zh);
+      } else if (spec) {
+        const links = spec.links;
+        const n = links.length;
+        const maxPairs = Math.max(1, ...links.map(L => L.pairs || 1));
+        const geom = n >= 4 ? { cr: 26, pr: 18, angles: [-135, -45, 45, 135] }
+          : n === 3 ? { cr: 28, pr: 20, angles: [-90, 30, 150] }
+            : n === 2 ? { cr: 30, pr: 22, angles: spec.angles ? spec.angles : [180, 0] }
+              : { cr: 30, pr: 22, angles: [0] };
+        const dist = geom.cr + geom.pr + Math.max(24, maxPairs * 12);
+        const cx = 150, cy = 74;
+        /* The legend moved out of the drawing into `legend`, so the box returns to
+           the width the molecule actually needs. */
+        art = '<svg class="bondSvg moleculeBondSvg" viewBox="0 0 420 150" role="img" aria-label="' +
+          bi('Bond-pair diagram of ' + c.f, c.f + ' 的鍵對圖') + '"><rect width="420" height="150" rx="16" fill="#0c2026"/>';
+        const placed = links.map((L, idx) => {
+          const a = geom.angles[idx % geom.angles.length] * Math.PI / 180;
+          return { L, ux: Math.cos(a), uy: Math.sin(a), x: cx + Math.cos(a) * dist, y: cy + Math.sin(a) * dist };
+        });
+        placed.forEach(({ ux, uy, x, y }) => {
+          art += '<line x1="' + (cx + ux * geom.cr) + '" y1="' + (cy + uy * geom.cr) + '" x2="' + (x - ux * geom.pr) + '" y2="' + (y - uy * geom.pr) + '" stroke="#70d8c0" stroke-width="4"/>';
+          placed.length; /* keep the same bond line for every partner */
+        });
+        placed.forEach(({ L, ux, uy }) => {
+          const px = -uy, py = ux;
+          const along = geom.cr + (dist - geom.cr - geom.pr) * 0.5;
+          for (let k = 0; k < L.pairs; k++) {
+            const off = (k - (L.pairs - 1) / 2) * 9;
+            const ax = cx + ux * along + px * off, ay = cy + uy * along + py * off;
+            art += '<circle cx="' + (ax + ux * 4.5) + '" cy="' + (ay + uy * 4.5) + '" r="3.5" fill="#ffd86a"/>' +
+              '<circle cx="' + (ax - ux * 4.5) + '" cy="' + (ay - uy * 4.5) + '" r="3.5" fill="#77cfff"/>';
+          }
+        });
+        placed.forEach(({ L, x, y }) => {
+          art += '<circle cx="' + x + '" cy="' + y + '" r="' + geom.pr + '" fill="#243c54" stroke="#8bded1" stroke-width="2"/><text x="' + x + '" y="' + (y + geom.pr * 0.34) + '" text-anchor="middle" fill="#efffff" font-size="' + Math.round(geom.pr * 1.08) + '">' + L.sym + '</text>';
+        });
+        art += '<circle cx="' + cx + '" cy="' + cy + '" r="' + geom.cr + '" fill="#245849" stroke="#a5f5d5" stroke-width="3"/><text x="' + cx + '" y="' + (cy + geom.cr * 0.3) + '" text-anchor="middle" fill="white" font-weight="700" font-size="' + Math.round(geom.cr * 1) + '">' + spec.centre + '</text>';
+        const maxOrder = Math.max(...links.map(L => L.pairs));
+        const totalPairs = links.reduce((sum, L) => sum + L.pairs, 0);
+        art += '</svg>';
+        legend = legendRow([
+          bi('● ● = one shared pair', '● ● = 一對共用電子'),
+          bi(links.length + ' bond' + (links.length === 1 ? '' : 's') + ' in ' + c.f + ' · ' + totalPairs + ' shared pair' + (totalPairs === 1 ? '' : 's'), c.f + ' 有 ' + links.length + ' 條鍵 · ' + totalPairs + ' 對共用電子'),
+          bi(maxOrder === 3 ? 'triple bond = 3 pairs' : maxOrder === 2 ? 'double bond = 2 pairs' : 'single bond = 1 pair', maxOrder === 3 ? '三鍵 = 3 對' : maxOrder === 2 ? '雙鍵 = 2 對' : '單鍵 = 1 對')
+        ]);
+        caption = spec.angles
+          ? bi('Bent molecule: the two bonds meet at an angle, not 180°.', '彎曲分子：兩條鍵以角度相交，並非 180° 直線。')
+          : bi('Every bond pair is shared by both nuclei and counted once around the centre atom.', '每一對鍵對都由兩個原子核共用，在中心原子周圍只計一次。');
+      } else if (c.struct === 'fullerene' || c.id === 'c60') {
+        /* C60 is a molecular solid, but the molecule is a 60-atom cage: every
+           carbon has three single bonds and one lone pair, so the two-disc
+           "A-B single pair" picture was wrong on every count. */
+        art = '<svg class="bondSvg moleculeBondSvg" viewBox="0 0 420 150" role="img" aria-label="' +
+          bi('C60 cage: each carbon has three single bonds', 'C60 籠狀分子：每個碳有三條單鍵') + '"><rect width="420" height="150" rx="16" fill="#0c2026"/>';
+        /* A cube projection: 8 vertices, every one of them joined to exactly
+           three others. The previous 7-point ringed shape gave its last vertex
+           only two bonds, which contradicts the "each C: 3 bonds" legend right
+           next to it. In C60 each carbon really is three-connected. */
+        const cage = [[180, 40], [262, 68], [180, 96], [98, 68],
+                      [180, 76], [262, 104], [180, 132], [98, 104]];
+        const cageEdges = [[0, 1], [1, 2], [2, 3], [3, 0],
+                           [4, 5], [5, 6], [6, 7], [7, 4],
+                           [0, 4], [1, 5], [2, 6], [3, 7]];
+        cageEdges.forEach(e => {
+          art += '<line x1="' + cage[e[0]][0] + '" y1="' + cage[e[0]][1] + '" x2="' + cage[e[1]][0] + '" y2="' + cage[e[1]][1] + '" stroke="#70d8c0" stroke-width="3"/>';
+        });
+        cage.forEach(q => {
+          art += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="11" fill="#243c54" stroke="#8bded1" stroke-width="2"/>' +
+            '<text x="' + q[0] + '" y="' + (q[1] + 4.5) + '" text-anchor="middle" fill="#efffff" font-size="13">C</text>';
+        });
+        art += '</svg>';
+        legend = legendRow([
+          bi('single bonds only', '只有單鍵'),
+          bi('each C: 3 bonds + 1 lone pair', '每個 C：3 條鍵 + 1 對孤對'),
+          bi('60 C atoms in one cage', '60 個碳原子組成一個籠')
+        ]);
+        caption = bi('Every carbon in the C60 cage forms three single covalent bonds, so each one also holds a lone pair. Separate cage molecules are held to each other only by weak forces, which is why C60 melts at a low temperature.',
+          'C60 籠中每個碳都形成三條單鍵共價鍵，因此每個碳另帶一對孤對。籠與籠之間只靠弱作用力，所以 C60 融點低。');
+      } else if (c.struct === 'giantcov') {
+        /* A giant covalent solid has no molecule to draw: the honest picture is
+           the repeating unit, each atom with the number of bonds it really has. */
+        art = '<svg class="bondSvg moleculeBondSvg" viewBox="0 0 420 150" role="img" aria-label="' +
+          bi('Network of single covalent bonds', '共價鍵網狀結構') + '"><rect width="420" height="150" rx="16" fill="#0c2026"/>';
+        const net = [[130, 40], [210, 26], [290, 44], [130, 104], [210, 118], [290, 100], [210, 72]];
+        const netEdges = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [0, 3], [2, 5]];
+        netEdges.forEach(e => {
+          art += '<line x1="' + net[e[0]][0] + '" y1="' + net[e[0]][1] + '" x2="' + net[e[1]][0] + '" y2="' + net[e[1]][1] + '" stroke="#70d8c0" stroke-width="3"/>';
+        });
+        /* SiO2 is not the only network here: diamond and graphite are pure
+           carbon, so the element labels have to follow the compound. */
+        const netCentre = c.id === 'sio2' ? 'Si' : 'C';
+        net.forEach((q, i) => {
+          const isCentre = i === 6;
+          const rad = isCentre ? 17 : 12;
+          art += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + rad + '" fill="' + (isCentre ? '#245849' : '#243c54') + '" stroke="' + (isCentre ? '#a5f5d5' : '#8bded1') + '" stroke-width="2"/>';
+          /* The circles have to say which element they are, or the network does
+             not show that Si and O alternate: the legend alone cannot carry it. */
+          const sym = isCentre ? netCentre : (c.id === 'sio2' ? 'O' : 'C');
+          art += '<text x="' + q[0] + '" y="' + (q[1] + (isCentre ? 6 : 4.5)) + '" text-anchor="middle" fill="#efffff" font-weight="' + (isCentre ? 700 : 400) + '" font-size="' + (isCentre ? 17 : 13) + '">' + sym + '</text>';
+        });
+        const perCentre = c.id === 'graphite'
+          ? bi('each C: 3 bonds', '每個 C：3 條鍵')
+          : bi('each ' + netCentre + ': 4 bonds', '每個 ' + netCentre + '：4 條鍵');
+        art += '</svg>';
+        legend = legendRow([
+          bi('single bonds only', '只有單鍵'),
+          perCentre,
+          c.id === 'sio2'
+            ? bi('each O: 2 bonds', '每個 O：2 條鍵')
+            : bi('no separate molecules', '沒有獨立分子')
+        ]);
+        caption = c.id === 'graphite'
+          ? bi('In graphite each carbon forms three single covalent bonds within a layer, and the fourth outer electron is delocalised along the layer. The layers are held together only by weak forces, which is why graphite is soft and conducts.',
+            '石墨中每個碳在層內形成三條單鍵，第四粒外層電子在層內離域。層與層之間只靠弱作用力，所以石墨軟且導電。')
+          : c.id === 'sio2'
+            ? bi('In the giant covalent network of SiO₂, each Si atom forms four single covalent bonds and each O atom bridges two Si atoms. There are no separate SiO₂ molecules to draw.',
+              'SiO₂ 的巨型共價網狀結構中，每個 Si 原子形成四條單鍵，每個 O 原子連接兩個 Si。沒有獨立的 SiO₂ 分子可畫。')
+            : bi('In diamond each carbon forms four single covalent bonds in one continuous giant lattice. There are no separate molecules to draw.',
+              '金剛石中每個碳在一個連續的巨型晶格內形成四條單鍵。沒有獨立分子可畫。');
+      }
     }
-    return '<aside class="chemVisual ' + (kind === 'comp' ? 'isElements' : '') + '">' + formula + '<div class="chemArt">' + art + '</div><div class="chemCaption">' + caption + '</div><div class="chemKey"><span><i class="dotGold"></i> ' + bi('electron', '電子') + '</span><span><i class="dotBlue"></i> ' + bi('electron from another atom', '另一粒原子帶來的電子') + '</span></div></aside>';
+    return '<aside class="chemVisual ' + (kind === 'comp' ? 'isElements' : '') + '">' + formula + '<div class="chemArt">' + art + '</div>' + legend + '<div class="chemCaption">' + caption + '</div><div class="chemKey"><span><i class="dotGold"></i> ' + bi('electron', '電子') + '</span><span><i class="dotBlue"></i> ' + bi('electron from another atom', '另一粒原子帶來的電子') + '</span></div></aside>';
   }
 
   function questionShell(c, kind, content) {
@@ -3949,7 +4361,7 @@ function chemistryDiagram(c, kind) {
       bond: '什麼鍵把 ' + c.f + ' 結合在一起？',
       pairs: (() => {
         const ion = c.ions && c.ions.find(q => q[0] === sym && q[1] < 0);
-        if (ion) return '數一數 ' + c.f + ' 中的 ' + sym + ionChargeSuffix(ion[1]) + ' 有多少對非鍵結外層電子？有共用鍵對嗎？';
+        if (ion) return '數一數 ' + c.f + ' 中的 ' + sym + ionChargeSuffix(ion[1]) + ' 有多少對孤對電子（非鍵結外層電子對）？有共用鍵對嗎？';
         if (c.struct === 'giantcov') return c.f + ' 的巨型共價結構中，每個 ' + sym + ' 原子有多少對孤對電子和鍵對電子？';
         return '數一數 ' + c.f + ' 一個分子中，' + sym + ' 原子外圍有多少對孤對電子、多少對鍵對電子？';
       })(),
@@ -3978,9 +4390,15 @@ function chemistryDiagram(c, kind) {
     }
     const shuffled = order.map(i => opts[i]);
 
+    /* NH₄Cl's middle step asks what holds the ions together, not what happens to
+       the outer electrons, so its dot must not be labelled "Electrons". */
+    const stepKindLabel = function (k) {
+      if (k === 'ebeh' && c.id === 'nh4cl') return bi('Attraction', '吸引力');
+      return ({ comp: bi('Elements', '元素'), ebeh: bi('Electrons', '電子'), bond: bi('Bond type', '鍵型'), pairs: bi('Electron pairs', '電子對'), structure: bi('Structure', '結構') })[k];
+    };
     $('stepDots').innerHTML = kinds.map((k, i) =>
       '<div class="d ' + (i < dlg.step ? 'done' : i === dlg.step ? 'on' : '') + '">' +
-      '<i>' + (i + 1) + '</i><span>' + ({ comp: bi('Elements', '元素'), ebeh: bi('Electrons', '電子'), bond: bi('Bond type', '鍵型'), pairs: bi('Electron pairs', '電子對'), structure: bi('Structure', '結構') })[k] + '</span></div>').join('');
+      '<i>' + (i + 1) + '</i><span>' + stepKindLabel(k) + '</span></div>').join('');
 
     if (pairsStep) {
       /* Electron counting: the player types the two numbers the brief asks for. */
@@ -3995,12 +4413,14 @@ function chemistryDiagram(c, kind) {
         '<input type="text" id="pairLone" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0"><button type="button" data-step="pairLone:1" aria-label="' + bi('Increase ' + loneLabel.toLowerCase(), '增加' + loneLabelZh) + '">+</button></div></label>' +
         '<label><span>' + bi('BOND PAIRS around ' + sym, sym + ' 周圍的鍵對') + '<small>' + bi('shared between atoms', '由兩粒原子共用') + '</small></span><div class="numberStepper"><button type="button" data-step="pairBond:-1" aria-label="' + bi('Decrease bond pairs', '減少鍵對') + '">−</button>' +
         '<input type="text" id="pairBond" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="0"><button type="button" data-step="pairBond:1" aria-label="' + bi('Increase bond pairs', '增加鍵對') + '">+</button></div></label>' +
-        '</div><div class="electronTotal" id="electronTotal">0 electrons counted around ' + sym + '</div>' +
+        '</div><div class="electronTotal" id="electronTotal">' + bi('Fill both boxes to see the total around ' + sym, '填滿兩個格就會見到 ' + sym + ' 周圍的總數') + '</div>' +
         '<div class="fb" id="dlgFb" role="status" aria-live="polite"></div>';
       $('dialogBody').innerHTML = questionShell(c, kind, pairContent);
       const syncElectronTotal = () => {
         const l = Math.max(0, Number($('pairLone').value) || 0), b = Math.max(0, Number($('pairBond').value) || 0);
-        $('electronTotal').textContent = bi((l * 2 + b * 2) + ' electrons around ' + sym + '  =  ' + l + '×2 ' + (ionPairs ? 'non-bonding' : 'lone') + '  +  ' + b + '×2 bond', sym + ' 周圍共 ' + (l * 2 + b * 2) + ' 粒電子 ＝ ' + (ionPairs ? '非鍵結外層電子' : '孤對電子') + ' ' + l + '×2 ＋ 鍵對 ' + b + '×2');
+        $('electronTotal').textContent = (l === 0 && b === 0)
+          ? bi('Fill both boxes to see the total around ' + sym, '填滿兩個格就會見到 ' + sym + ' 周圍的總數')
+          : bi((l * 2 + b * 2) + ' electrons around ' + sym + '  =  ' + l + '×2 ' + (ionPairs ? 'non-bonding' : 'lone') + '  +  ' + b + '×2 bond', sym + ' 周圍共 ' + (l * 2 + b * 2) + ' 粒電子 ＝ ' + (ionPairs ? '非鍵結外層電子' : '孤對電子') + ' ' + l + '×2 ＋ 鍵對 ' + b + '×2');
       };
       $('dialogBody').querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
         const parts = b.dataset.step.split(':'), inp = $(parts[0]);
@@ -4241,7 +4661,19 @@ function chemistryDiagram(c, kind) {
     const main = el.querySelector('b'); if (main) main.textContent = title;
     const sub = $('perfectSub'); if (sub) sub.textContent = subtext || '';
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    setTimeout(() => el.classList.remove('show'), 2400);
+    /* The toast stack sits below this banner, so the offsets are recomputed
+       before the banner starts to fade - not after, or a toast raised by the
+       same event would still be positioned for a banner-free screen. */
+    layoutTrialStack();
+    /* On the way out the toast stack is left where it is: the toast raised with
+       this banner is still being read, and moving it up mid-sentence would be
+       worse than letting it finish in the lower slot. Only a screen with no
+       toast left gets the tighter layout back. */
+    setTimeout(() => {
+      el.classList.remove('show');
+      const tw = $('toastWrap');
+      if (!tw || !tw.children.length) layoutTrialStack();
+    }, 2400);
   }
   function showPerfectBond(subtext) {
     showBanner('PERFECT BOND', subtext || bi('All steps clean · bonus secured', '全部一次答對 · 額外獎勵已取得'));
@@ -4573,21 +5005,34 @@ function chemistryDiagram(c, kind) {
     if (el) el.classList.remove('show');
   }
   function showChapter(ch) {
-    const el = $('chapterCard'); if (!el) return;
+    const el = $('chapterCard'); if (!el) return false;
     /* A chapter card is an announcement over the world. If the player has a
        question, the recap or the map open, the moment has
        passed - showing it would just paint text on top of that dialog. */
-    if (state !== STATE.WORLD) return;
-    if (helpOpen || mapOpen || wpOpen || coachOn) return;
-    if (document.querySelector('.modal.show')) return;
+    if (state !== STATE.WORLD) return false;
+    if (helpOpen || mapOpen || wpOpen || coachOn) return false;
+    if (document.querySelector('.modal.show')) return false;
     /* Training outranks chapter lore: on a phone the two cards claim the same
        band of screen, and the banner is the thing the player must read right
        now. Defer the card instead of dropping it - it is shown by tutHide once
        coaching ends, so no story is lost. */
     if (document.body.classList.contains('tut-active')) {
       pendingChapter = ch;
-      return;
+      return false;
     }
+    /* The bond trial owns the top of the screen with its own panel and its own
+       countdown; a chapter card in that band covered 121.8 px of the HUD at
+       1440x900. Deferred, not dropped - finishIntroTrial flushes it. */
+    if (document.body.classList.contains('intro-trial')) {
+      pendingChapter = ch;
+      return false;
+    }
+    /* The slot is cleared HERE, on the path that actually paints - never by the
+       caller beforehand. Every flush site sits right after a screen change
+       (openNextLab -> openDialog, closeDialog -> setState) whose modal class
+       lands a frame later, so clearing first and then failing a guard dropped
+       the card outright. */
+    pendingChapter = null;
     $('chapterKicker').textContent = bi(ch.sub, ch.zhSub || ch.sub);
     $('chapterTitle').textContent = bi(ch.title, ch.zhTitle || ch.title);
     $('chapterLine').textContent = bi(ch.line, ch.zhLine || ch.line);
@@ -4602,6 +5047,7 @@ function chemistryDiagram(c, kind) {
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     /* A route instruction needs time to be read, not a five-second lore flash. */
     setTimeout(function () { el.classList.remove('show'); }, 8200);
+    return true;
   }
 
   /* ---------------- region identity ----------------
@@ -4659,6 +5105,7 @@ function chemistryDiagram(c, kind) {
        still never been told what the new region teaches, and the answer is
        worth waiting for. tutHide() and closeDialog() both retry this. */
     if (!force && (state !== STATE.WORLD || document.body.classList.contains('tut-active') ||
+                   document.body.classList.contains('intro-trial') ||
                    helpOpen || mapOpen || wpOpen || coachOn || document.querySelector('.modal.show'))) {
       pendingZoneCard = k;
       return;
@@ -5167,7 +5614,7 @@ function chemistryDiagram(c, kind) {
     } else if (!st.bracket) {
       msg = bi('Click the <b>[ ] Brackets</b> button to enclose every ion.', '按 <b>[ ] 方括號</b>包住每個離子。');
     } else if (!st.chargesOk) {
-      msg = bi('Choose the charges below: metal ions are positive, non-metal ions are negative.', '在下方選擇電荷：金屬離子為正，非金屬離子為負。');
+      msg = bi('Choose the charges below: the metal ions are positive and the non-metal ions are negative, as on this diagram.', '在下方選擇電荷：如圖所示，金屬離子為正、非金屬離子為負。');
     } else {
       msg = bi('Press <b>"Check"</b> at the bottom right to see if you got it right.', '按右下角 <b>"Check"</b> 查看結果。');
     }
@@ -5307,13 +5754,13 @@ function chemistryDiagram(c, kind) {
         svg += '<path d="M' + (x + 12) + ' ' + y + ' h-12 v' + width + ' h12 M' + (x + width - 12) + ' ' + y + ' h12 v' + width + ' h-12" fill="none" stroke="#8ff0c8" stroke-width="3"/>';
       }
       svg += '<circle cx="' + a.x + '" cy="' + a.y + '" r="' + a.r + '" fill="rgba(60,120,110,.15)" stroke="#7fd8bd" stroke-width="2"/>';
-      svg += '<text x="' + a.x + '" y="' + (a.y + 10) + '" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="600" fill="#eafff7">' + a.sym + '</text>';
+      svg += '<text x="' + a.x + '" y="' + (a.y + 10) + '" text-anchor="middle" font-family="sans-serif" font-size="43" font-weight="600" fill="#eafff7">' + a.sym + '</text>';
       if (q.type === 'ionic') {
         const ch = dcq.charges[i] || 0;
         if (ch !== 0) {
           const lbl = chgLabel(ch);
           const offset = a.r + (a.lonePairs ? 46 : 14);
-          svg += '<text x="' + (a.x + offset + 5) + '" y="' + (a.y - offset + 5) + '" font-family="sans-serif" font-size="26" font-weight="700" fill="#ffd27a">' + lbl + '</text>';
+          svg += '<text x="' + (a.x + offset + 5) + '" y="' + (a.y - offset + 5) + '" font-family="sans-serif" font-size="33" font-weight="700" fill="#ffd27a">' + lbl + '</text>';
         }
       }
       if (dcq.hiAtom === i) {
@@ -5334,7 +5781,7 @@ function chemistryDiagram(c, kind) {
       }
       marks.forEach((m, mi) => {
         const ox = marks.length === 1 ? 0 : (mi === 0 ? -8 : 8);
-        svg += '<text x="' + (s.x + ox) + '" y="' + (s.y + 8) + '" text-anchor="middle" font-family="sans-serif" font-size="23" font-weight="700" fill="' +
+        svg += '<text x="' + (s.x + ox) + '" y="' + (s.y + 8) + '" text-anchor="middle" font-family="sans-serif" font-size="29" font-weight="700" fill="' +
           (m === 'dot' ? '#9ff5d0' : '#ffd27a') + '" pointer-events="none">' + (m === 'dot' ? '•' : '×') + '</text>';
       });
     });
@@ -5352,7 +5799,7 @@ function chemistryDiagram(c, kind) {
         svg += '<circle class="slotBad" cx="' + s.x + '" cy="' + s.y + '" r="' + rr + '" fill="none" stroke="' + col +
           '" stroke-width="3" stroke-dasharray="7 5" pointer-events="none"/>';
         svg += '<text class="slotBadNum" x="' + (s.x + rr * 0.8) + '" y="' + (s.y - rr * 0.74) +
-          '" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="' + col +
+          '" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="' + col +
           '" pointer-events="none">' + (k + 1) + '</text>';
       });
       if (dcq.spot.bracket) {
@@ -5389,21 +5836,21 @@ function chemistryDiagram(c, kind) {
         '<div class="dcIonStep' + (allPairs ? ' done' : ' doing') + '">' +
           '<span class="dcIonNum">' + (allPairs ? '✓' : '1') + '</span>' +
           '<div class="dcIonBody"><b>' + bi('Fill every electron pair slot', '填滿每個電子對') + '</b>' +
-          '<p>' + bi('Press a dashed circle once to place a whole pair. One dot + one cross in every bond.',
-                     '點一下虛線圓圈就會放入整對電子；每個鍵都是一粒「•」加一粒「×」。') + '</p></div>' +
+          '<p>' + bi('Press a dashed circle once to place a whole pair. An ionic lattice has no shared pairs, so use crosses for the non-metal\u2019s own outer electrons and dots for the ones transferred to it.',
+                     '點一下虛線圓圈就會放入整對電子。離子晶格冇共用電子對，所以非金屬本身的外層電子用「×」，轉移得來的電子用「•」。') + '</p></div>' +
           '<span class="dcIonCount">' + st.filled + ' / ' + st.total + '</span>' +
         '</div>' +
         '<div class="dcIonStep' + (st.bracket ? ' done' : (allPairs ? ' doing' : ' todo')) + '">' +
           '<span class="dcIonNum">' + (st.bracket ? '✓' : '2') + '</span>' +
           '<div class="dcIonBody"><b>' + bi('Wrap each ion in square brackets', '用 [ ] 包住每個離子') + '</b>' +
-          '<p>' + bi('Press the big [ ] button under the diagram. One press covers every ion; press again to remove.',
-                     '按圖下面個大 [ ] 掣。按一次包完所有離子，再按一次取消。') + '</p></div>' +
+          '<p>' + bi('Press the big [ ] button under the diagram. One press covers every ion, however many there are; press again to remove.',
+                     '按圖下面個大 [ ] 掣。按一次包完所有離子（不論有幾多個），再按一次取消。') + '</p></div>' +
         '</div>' +
         '<div class="dcIonStep dcIonCharge' + (st.chargesOk ? ' done' : (allPairs && st.bracket ? ' doing' : ' todo')) + '">' +
           '<span class="dcIonNum">' + (st.chargesOk ? '✓' : '3') + '</span>' +
           '<div class="dcIonBody"><b>' + bi('Give every ion its charge', '每個離子都要寫電荷') + '</b>' +
-          '<p>' + bi('A metal loses electrons, so it becomes positive. A non-metal gains them, so it becomes negative. Press one button per ion.',
-                     '金屬失電子，所以帶正電；非金屬得電子，所以帶負電。每個離子按一個。') + '</p></div>' +
+          '<p>' + bi('In these diagrams the metal atom loses electrons, so it becomes positive, and the non-metal atom gains them, so it becomes negative. Press one button per ion.',
+                     '在這些圖中，金屬原子失電子所以帶正電，非金屬原子得電子所以帶負電。每個離子按一個。') + '</p></div>' +
         '<div class="dcCharges' + (((allPairs && st.bracket) || st.chargesOk) ? '' : ' dcLocked') + '">' +
         atoms.map((a, i) =>
           '<div class="dcChRow' + ((dcq.charges[i] || 0) === a.charge ? ' ok' : '') + '">' +
@@ -5425,8 +5872,8 @@ function chemistryDiagram(c, kind) {
             '<span class="dcBracketText"><b>' +
               bi(st.bracket ? 'Brackets on — every ion is wrapped' : 'Add square brackets around every ion',
                  st.bracket ? '已加括號 —— 每個離子都包住咗' : '為每個離子加上方括號') + '</b>' +
-              '<i>' + bi('Step 2 · one press covers both ions; press again to remove',
-                         '第 2 步 · 按一次兩個離子都包，再按一次取消') + '</i></span>' +
+              '<i>' + bi('Step 2 · one press covers every ion; press again to remove',
+                         '第 2 步 · 按一次全部離子都包住，再按一次取消') + '</i></span>' +
           '</button>';
       }
 
@@ -5574,8 +6021,8 @@ function chemistryDiagram(c, kind) {
                  zh: a.sym + ' 需要 ' + a.lonePairs + ' 對孤對，即 ' + need + ' 粒電子' +
                    (a.bondPairs ? '，另外鍵中有 ' + a.bondPairs + ' 對共用電子對' : '') +
                    '。所以它的最外層一共有 ' + (need + a.bondPairs * 2) + ' 粒電子。' },
-          rule: { en: 'Only outer-shell electrons are drawn; the number of lone pairs follows from the outer-shell electron count.',
-                  zh: '只畫最外層電子；孤對數目由最外層電子數目決定。' }
+          rule: { en: 'Only outer-shell electrons are drawn. Lone pairs = (outer-shell electrons − electrons used in bonds) ÷ 2, and on an ion the charge is added or subtracted first.',
+                  zh: '只畫最外層電子。孤對數目 =（最外層電子數 − 用於成鍵的電子數）÷ 2；如果是離子，要先按電荷加減電子。' }
         });
       }
     });
@@ -5612,8 +6059,8 @@ function chemistryDiagram(c, kind) {
       spots: slots.map((s, si) => (s.kind === 'bond' && (dcq.marks[si] || []).length !== 2) ? si : -1).filter(si => si >= 0),
       you: { en: bondShort + ' shared ' + plural(bondShort, 'pair') + (bondShort === 1 ? ' has' : ' have') + ' fewer than 2 electrons.',
              zh: bondShort + ' 對共用電子對少於 2 粒電子。' },
-      why: { en: 'A shared pair is made of one electron from each atom — so it always contains 2 electrons.',
-             zh: '一對共用電子由兩粒原子各出一粒組成，所以一定有 2 粒電子。' },
+      why: { en: 'In these diagrams a shared pair is made of one electron from each atom — so it always contains 2 electrons.',
+             zh: '在這些圖中，一對共用電子由兩粒原子各出一粒組成，所以一定有 2 粒電子。' },
       rule: { en: 'Every bond pair must be drawn as 1 dot + 1 cross.',
               zh: '每一對鍵對都要畫成 1 點 + 1 叉。' }
     });
@@ -5627,8 +6074,8 @@ function chemistryDiagram(c, kind) {
       }).filter(si => si >= 0),
       you: { en: bondMix + ' shared ' + plural(bondMix, 'pair') + (bondMix === 1 ? ' uses' : ' use') + ' two symbols of the same kind.',
              zh: bondMix + ' 對共用電子對用了兩個相同的符號。' },
-      why: { en: 'Two dots would mean one atom supplied both electrons — then it is not a shared pair.',
-             zh: '兩個點代表兩粒電子都由同一粒原子提供，那就不是共用電子對了。' },
+      why: { en: 'Two dots would mean neither atom supplied its own electron, so it would not be a normal shared pair — the rule here is 1 dot + 1 cross.',
+             zh: '兩個點代表冇一粒原子出自己嗰粒電子，所以唔係正常的共用電子對 —— 這裡的規矩是 1 點 + 1 叉。' },
       rule: { en: 'Every bond pair must be drawn as 1 dot + 1 cross.',
               zh: '每一對鍵對都要畫成 1 點 + 1 叉。' }
     });
@@ -6540,7 +6987,7 @@ function chemistryDiagram(c, kind) {
     logEvent({ type: 'waypoint-unlock', id: w.id, name: w.name.en });
     SESSION.exploration.waypoints = [...unlockedWp];
     persist();
-    toast('⟡ Fast travel unlocked: ' + w.name.en + '<br><span style="font-size:11.5px;color:#8fb2a6">Press M to open the map, then click this blue anchor to teleport</span>', 3600);
+    toast('⟡ Fast travel unlocked: ' + w.name.en + '<br><span style="font-size:14.38px;color:#8fb2a6">Press M to open the map, then click this blue anchor to teleport</span>', 3600);
     refreshPrompt();
     updateHUD();
   }
@@ -7273,6 +7720,10 @@ function chemistryDiagram(c, kind) {
     /* A rotation or a window drag changes how the coaching line wraps, so the
        "does it clear the map" answer has to be recomputed, not remembered. */
     if (document.body.classList.contains('tut-active')) tutFit();
+    /* The trial HUD is 520 px wide until the window drops under 900 px, where
+       it goes full-bleed and its goal line rewraps - so its height, and the
+       band the banner and toasts reserve below it, change with the viewport. */
+    if (document.body.classList.contains('intro-trial')) layoutTrialStack();
     /* Same for the region card: a rotation changes where it lands. */
     if ($('zoneCard').classList.contains('show')) zoneFit();
     if (!mapOpen) return;
@@ -9079,7 +9530,7 @@ function chemistryDiagram(c, kind) {
     lastFrame = performance.now();
     window.__world = WORLD;
     window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, openGuild, openCharModal, openGlossary, openWpList, openBeacon,
-    zoneCard: showZoneCard, renderNpcScript, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, attack: playerAttack, dash: () => WORLD.dashPlayer(), dashState: () => WORLD.dashState(), maxHitFraction: () => MAX_HIT_FRACTION, combat: () => COMBAT, updateBossHUD,
+    zoneCard: showZoneCard, renderNpcScript, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, layoutTrialStack, showBanner, showChapter, attack: playerAttack, dash: () => WORLD.dashPlayer(), dashState: () => WORLD.dashState(), maxHitFraction: () => MAX_HIT_FRACTION, combat: () => COMBAT, updateBossHUD,
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
       syncParty, applyProgress, snapshotProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,
@@ -9164,6 +9615,10 @@ function chemistryDiagram(c, kind) {
          shown, and whether one is waiting for the screen to clear. */
       zone: { now: () => WORLD.zoneNow, card: showZoneCard, seen: () => Object.assign({}, zoneCardSeen), pending: () => pendingZoneCard,
         reset: () => { zoneCardSeen = {}; pendingZoneCard = null; } },
+      /* A chapter the trial deferred lives in pendingChapter until the screen is
+         free again; a probe needs to see that it is held rather than lost. */
+      chapter: { show: showChapter, pending: () => pendingChapter, hide: hideChapter,
+        flush: flushTrialDeferrals, showing: () => !!($('chapterCard') || {}).classList?.contains('show') },
       wp: { list: () => [...unlockedWp], open: openWpList, tp: doTeleport, pop: showTpPop, all: WAYPOINTS, dbg: () => { const c = BM.canvas, r = c.getBoundingClientRect(), wr = $('mapWrap').getBoundingClientRect(); return { cw: c.width, ch: c.height, rw: r.width, rh: r.height, rl: r.left - wr.left, rt: r.top - wr.top, s: bmScale(), zoom: BM.zoom, cx: BM.cx, cz: BM.cz }; } } };    requestAnimationFrame(loop);
   }
 

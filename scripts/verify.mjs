@@ -19,6 +19,21 @@ function test(name, fn) {
 }
 function must(cond, msg) { if (!cond) throw new Error(msg); }
 
+/* Readability assertions must survive a deliberate type-scale change. A rule's
+   px value is scaled by scripts/apply-scale.mjs, so an assertion that pins the
+   old number fails while the CSS is correct and the text is bigger than ever.
+   sizeAtLeast() reads the number the rule actually carries and compares it to
+   the floor the assertion is protecting. */
+function sizeAtLeast(css, ruleRe, min, what) {
+  const rule = ruleRe.exec(css);
+  must(rule, '搵唔到規則：' + what);
+  const m = /font-size:\s*([0-9.]+)px/.exec(rule[0]);
+  must(m, what + ' 冇 font-size');
+  const px = parseFloat(m[1]);
+  must(px >= min, what + ' 字級 ' + px + 'px 低過下限 ' + min + 'px');
+  return px;
+}
+
 /* The built page carries developer comments, CSS and script bodies. None of
    them is player-facing prose, but a naive text sweep reads all three, so the
    language gates strip them first. */
@@ -1597,10 +1612,12 @@ test('第三個化合物做完要即刻有總結，唔可以等到九站全清',
   // Readable: every block has a heading and a size floor.
   must(/\.lwClock\{/.test(css) && /\.lwBlock \.lwHead\{/.test(css),
     'styles.css 冇課程總結樣式，面板會係一坨預設字');
-  must(/\.lwBlock p\{\s*margin:0 0 6px;font-size:18\.16px/.test(css),
-    '課程總結嘅正文冇定字級，會跟到細字');
-  must(/#lessonWrapModal \.modalFoot button\{font-size:17\.4px/.test(css),
-    '手機版總結按鈕字級低過 17px');
+  const lwBody = /\.lwBlock p\{[^}]*\}/.exec(css);
+  must(lwBody && /margin:0 0 6px/.test(lwBody[0]), '課程總結嘅正文規則冇 margin');
+  sizeAtLeast(css, /\.lwBlock p\{[^}]*\}/, 18.16,
+    '課程總結嘅正文');
+  sizeAtLeast(css, /#lessonWrapModal \.modalFoot button\{[^}]*/, 17.4,
+    '手機版總結按鈕');
 });
 
 test('手機觸控目標唔會細過 44px，標籤唔會被切走', () => {
@@ -1617,8 +1634,8 @@ test('手機觸控目標唔會細過 44px，標籤唔會被切走', () => {
   // Every rule that answered a measured failure, by name.
   must(/#qpBeaconBtn,#qpFoldBtn\{min-width:44px;min-height:44px/.test(block),
     '任務卡上兩個圖示掣冇放大到 44px，手指按唔中');
-  must(/\.qpFoldChev\{font-size:20px/.test(block),
-    '摺疊箭咀冇放大，會撐破本身個盒');
+  sizeAtLeast(block, /\.qpFoldChev\{[^}]*/, 20,
+    '摺疊箭咀');
   must(/#qpTab\{width:48px/.test(block),
     '任務卡把手冇加闊，喺手機上一隻手指都嫌窄');
 
@@ -1904,7 +1921,7 @@ test('完成一個化合物之後，總結要收到每步一句，詳細解釋�
   must(!/'<p>' \+ textOf\(explain\(c, 1\)\) \+ '<\/p>'/.test(gj), '總結仍然直接印第一步全文');
   must(/One line per step/.test(gj), '標頭仍然寫成四段解釋');
   must(/\.recapMore>summary\{[^}]*min-height:44px/.test(css), '詳細層嘅開關唔夠 44px 高');
-  must(/\.recapDetailStep>p\{[^}]*font-size:18\.16px/.test(css), '詳細層字級低過全站下限');
+  sizeAtLeast(css, /\.recapDetailStep>p\{[^}]*/, 18.16, '詳細層');
 });
 
 test('完成卡要有「下一個化合物」直接帶去下一站，唔好要玩家自己再按', () => {
@@ -1936,8 +1953,17 @@ test('完成卡要有「下一個化合物」直接帶去下一站，唔好要�
   const dcAct = tpl.indexOf('id="dcActions"');
   must(dcFoot > 0 && dcAct > dcFoot, '點叉圖前進掣唔喺 footer，會隨圖捲走');
   const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
-  must(/#dotcrossModal .modalFoot button\{width:100%;font-size:17px;padding:8px 4px;\s*\n\s*white-space:normal;overflow-wrap:anywhere\}/.test(css),
+  /* The rule that decides whether the phone footer labels wrap. Asserting the
+     whole declaration as one literal broke the moment the type scale rewrote
+     the px value, so each property the label needs is asserted on its own and
+     the size is checked against the floor instead of a frozen number. */
+  const dcFootRule = /#dotcrossModal \.modalFoot button\{[^}]*\}/.exec(css);
+  must(dcFootRule, '點叉圖手機 footer 冇按鈕規則');
+  must(/width:100%/.test(dcFootRule[0]), '點叉圖手機 footer 按鈕冇佔滿一行');
+  must(/white-space:normal/.test(dcFootRule[0]) && !/white-space:nowrap/.test(dcFootRule[0]),
     '點叉圖手機 footer 仍然用 nowrap，「Back to world」同「Go to the next compound」會被切');
+  must(/overflow-wrap:anywhere/.test(dcFootRule[0]), '點叉圖手機 footer 缺 overflow-wrap:anywhere');
+  sizeAtLeast(css, /#dotcrossModal \.modalFoot button\{[^}]*\}/, 17, '點叉圖手機 footer 按鈕');
   must(/bi\('Next compound →', '下一個化合物 →'\)/.test(gj), 'labCompletionActions() 仍然係英文硬編碼');
 });
 
@@ -2768,7 +2794,19 @@ test('dot-and-cross 圖：15 個板塊都畫得夠大、唔使捲', () => {
   must(!/\.dcStage\.ionBoard svg\{max-height:10vh\}/.test(css), '仍然有 10vh 的離子板上限');
   must(/\.dcNote\{[^}]*max-height:2\.7em[^}]*overflow-y:auto/.test(css),
     '離子板提示文字會頂起圖表，令電子總表跌出畫面');
-  must(/#dcIonicWrap\{max-height:88px\}/.test(css), '離子步驟條冇收窄，總表會被推落摺線');
+  /* The strip used to be capped at 88 px so the totals stayed above the fold,
+     but an 88 px cap slices the top card mid-sentence and leaves the next
+     card's border on the half-drawn letters (see the rule and its note in
+     styles.css). The layout now solves the same problem by collapsing the
+     prose of the two steps that are not in progress, so this asserts the
+     OUTCOME - the strip is bounded at the short-screen breakpoint - instead
+     of pinning the old pixel value. Pinning 88 px failed while the layout was
+     correct and the text was larger than ever. */
+  const caps = Array.from(css.matchAll(/#dcIonicWrap\{max-height:([0-9.]+)px/g))
+    .map((m) => parseFloat(m[1]));
+  const collapsedIdle = /#dcIonicWrap \.dcIonStep\.done p,\s*\n\s*#dcIonicWrap \.dcIonStep\.todo p\{display:none\}/.test(css);
+  must(collapsedIdle || caps.some((px) => px <= 130),
+    '離子步驟條既冇收窄亦冇收起閒置步驟，總表會被推落摺線');
   must(/classList\.toggle\('ionBoard', q\.type === 'ionic'\)/.test(g), 'dcStage 冇標記 ionBoard，高度規則唔會生效');
 });
 

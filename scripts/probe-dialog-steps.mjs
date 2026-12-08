@@ -7,6 +7,19 @@
   const $ = (id) => document.getElementById(id);
   const out = { ok: true, problems: [], steps: [] };
   const h = (el) => (el ? Math.round(el.getBoundingClientRect().height) : null);
+  /* .mo-rise enters with translateY(14px) over .55s, and a transform counts
+     toward scrollable overflow - so measuring mid-animation reported the body
+     as 10-14px over the fold on a layout that actually fits. Wait for every
+     running animation to finish before believing a height. */
+  const settle = async (capMs = 2500) => {
+    const t0 = Date.now();
+    while (Date.now() - t0 < capMs) {
+      const running = document.getAnimations().filter((a) => a.playState === 'running');
+      if (!running.length) return true;
+      await sleep(80);
+    }
+    return false;
+  };
   const snap = (label) => {
     const mb = document.querySelector('#dialogModal .modalBody');
     const head = document.querySelector('#dialogModal .modalHead');
@@ -40,6 +53,7 @@
     await sleep(900);
     B.openDialog(B.NODES.find((n) => n.id === 'n1'));
     await sleep(900);
+    await settle();
     snap('step1-pairs');
     const p = B.chem.pairAnswer();
     $('pairLone').value = String(p.lone); $('pairBond').value = String(p.bond);
@@ -47,9 +61,11 @@
     $('pairBond').dispatchEvent(new Event('input', { bubbles: true }));
     $('pairGo').click();
     await sleep(900);
+    await settle();
     const next = Array.from(document.querySelectorAll('#dialogActions button')).find((b) => !b.disabled);
     if (next) next.click();
     await sleep(1000);
+    await settle();
     snap('step2-bond');
     const bad = out.steps.filter((s) => s.optCut > 0 || s.hidden > 2);
     bad.forEach((s) => out.problems.push(s.label + ': ' + s.hidden + 'px hidden, ' + s.optCut + ' options cut'));

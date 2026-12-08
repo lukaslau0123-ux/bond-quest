@@ -23,7 +23,7 @@ const ZONES = {
        accent:'#8ff0c8', accentSoft:'rgba(143,240,200,.16)', tone:[392, 523.3],
        course:{ en:'Non-metals sharing pairs', zh:'非金屬共用電子對' },
        hint:{ en:'Count every pair. A missed lone pair is a missed octet.',
-              zh:'每一對都要數。漏咗一對孤對電子就等於漏咗八隅體。' } },
+              zh:'每一對都要數。數漏一對孤對電子，數出嚟嘅電子總數就會少兩粒，八隅體就數唔啱。' } },
   C: { key:'C', en:'Metallic Mountains', zh:'金屬山脈', cx:-60, cz: 60,
        fog:0x8f9aa8, sky:0xaeb7c3, skyTop:0x49525f, skyBot:0xb2bac5, ground:[0.26,0.25,0.24],
        accent:'#ffd86a', accentSoft:'rgba(255,216,106,.16)', tone:[392, 587.3],
@@ -71,7 +71,7 @@ const COMPOUNDS = [
     /* Main-line node n4. Fe is the first metal the player must classify, and the
        only metal in the required chain, so it is where "a bond needs two
        different elements" has to be confronted. */
-    trap:{ step:1, name:{ en:'A bond needs two different atoms', zh:'成鍵要兩粒不同原子' },
+    trap:{ step:3, name:{ en:'A bond needs two different atoms', zh:'成鍵要兩粒不同原子' },
       en:'Iron cannot form a bond because a bond needs two different atoms.', zh:'鐵是單一元素，所以唔會成鍵 — 鍵要兩粒不同原子先成。',
       why:{ en:'Fe is one element, and it still bonds. Every iron atom releases its outer electrons into a shared sea that all the positive ions attract — a metallic bond needs only ONE kind of atom. Requiring two different atoms is the ionic picture, not the metallic one.',
             zh:'Fe 係單一元素，但一樣會成鍵。每粒鐵原子放出最外層電子形成共用電子海，所有正離子都被這片電子海吸引 — 金屬鍵只需要一種原子。要求兩種不同原子係離子鍵的想法，唔係金屬鍵。' } } },
@@ -138,13 +138,13 @@ const COMPOUNDS = [
   { id:'zn', f:'Zn', zh:'鋅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2 },
 
   { id:'nh3', f:'NH₃', zh:'氨', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'N', lone:1, bond:3}, tier:3,
-    trap:{ step:2, name:{ en:'A lone pair can be shared too', zh:'孤對都可以共用' },
+    trap:{ step:4, lone:0, bond:3, name:{ en:'A lone pair can be shared too', zh:'孤對都可以共用' },
       en:'NH₃ has no lone pair because the lone pair on N is shared with the three H atoms.', zh:'N 上面嘅孤對電子同 3 個 H 共用。',
       why:{ en:'A lone pair belongs to ONE atom only and is not shared. Only a bond pair is shared between two atoms. In NH₃, N has 3 bond pairs and 1 lone pair.',
             zh:'孤對電子只屬於一粒原子，唔會共用。只有鍵對先係兩粒原子共用。NH₃ 入面 N 有 3 對鍵對同 1 對孤對。' } } },
 
   { id:'bf3', f:'BF₃', zh:'三氟化硼', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'B', lone:0, bond:3}, tier:3,
-    trap:{ step:3, name:{ en:'Every atom ends with a full octet', zh:'每粒原子最後都有完整八隅體' },
+    trap:{ step:4, lone:1, bond:3, name:{ en:'Every atom ends with a full octet', zh:'每粒原子最後都有完整八隅體' },
       en:'BF₃ is stable because B in BF₃ has a full octet and one lone pair.', zh:'BF₃ 入面 B 有完整八隅體同一對孤對電子。',
       why:{ en:'Boron has only 3 valence electrons. In BF₃ it forms 3 bond pairs (6 electrons) and has NO lone pair — it is electron-deficient.',
             zh:'硼只有 3 粒價電子。BF₃ 入面 B 形成 3 對鍵對（6 粒電子），冇孤對電子，屬缺電子。' } } },
@@ -204,8 +204,8 @@ const COMPOUNDS = [
   { id:'k2o', f:'K₂O', zh:'氧化鉀', comp:1, ebeh:1, bond:1, tier:2, ions:[['K',1],['O',-2]],
     trap:{ step:3, name:{ en:'Two elements in the formula means covalent', zh:'化學式有兩種元素就係共價' },
       en:'K₂O is covalent because its formula contains only two different elements.', zh:'共價鍵 — 化學式只有兩種元素。',
-      why:{ en:'Counting how many kinds of element a formula contains cannot decide the bond type. K is a metal and O is a non-metal, so electrons are transferred to give K⁺ and O²⁻, and those ions attract throughout a giant lattice.',
-            zh:'數化學式有幾種元素唔可以決定鍵型。K 係金屬、O 係非金屬，電子會轉移成 K⁺ 同 O²⁻，兩個離子喺巨型晶格入面互相靜電吸引。' } } },
+      why:{ en:'Counting how many kinds of element a formula contains cannot decide the bond type. K is a metal and O is a non-metal, so electrons are transferred to give 2 × K⁺ and O²⁻, and those ions attract throughout a giant lattice.',
+            zh:'數化學式有幾種元素唔可以決定鍵型。K 係金屬、O 係非金屬，電子會轉移成 2 × K⁺（兩個 K⁺）同 1 個 O²⁻，兩個種類嘅離子喺巨型晶格入面互相靜電吸引。' } } },
   { id:'k2s', f:'K₂S', zh:'硫化鉀', comp:1, ebeh:1, bond:1, tier:3, ions:[['K',1],['S',-2]] },
   { id:'mg', f:'Mg', zh:'鎂', comp:3, ebeh:3, bond:3, struct:'metallic', tier:1,
     trap:{ step:2, name:{ en:'Delocalised electrons are shared with one neighbour', zh:'離域電子係同一個鄰居共用' },
@@ -230,7 +230,7 @@ const COMPOUNDS = [
   { id:'br2', f:'Br₂', zh:'溴', comp:2, ebeh:2, bond:2, tier:2, pairs:{sym:'Br', lone:3, bond:1} },
   { id:'i2', f:'I₂', zh:'碘', comp:2, ebeh:2, bond:2, tier:2, pairs:{sym:'I', lone:3, bond:1} },
   { id:'n2', f:'N₂', zh:'氮氣', comp:2, ebeh:2, bond:2, struct:'simplemol', tier:3, pairs:{sym:'N', lone:1, bond:3},
-    trap:{ step:3, name:{ en:'A full shell means no lone pairs', zh:'填滿殼層就等於冇孤對' },
+    trap:{ step:4, lone:0, bond:3, name:{ en:'A full shell means no lone pairs', zh:'填滿殼層就等於冇孤對' },
       en:'N₂ has no lone pairs because every outer electron is spent in the bonds.', zh:'共價鍵 — 冇孤對，因為所有最外層電子都共用咗。',
       why:{ en:'Each N starts with 5 outer electrons. Sharing three pairs completes the octet, which still leaves 1 lone pair on each N — not zero.',
             zh:'每個 N 本身有 5 粒最外層電子。共用 3 對之後達到八隅體，每個 N 仍然剩 1 對孤對，唔係零。' } },
@@ -276,8 +276,8 @@ const DOTCROSS = [
       { sym:'Na', x:250, y:250, r:78, charge:1,  lonePairs:0, bondPairs:0 },
       { sym:'Cl', x:540, y:250, r:78, charge:-1, lonePairs:4, bondPairs:0 }
     ], bonds:[],
-    hint:{ en:'Na loses its 1 outer electron → Na⁺ (no outer electrons). Cl gains 1 → Cl⁻ with 8 outer electrons (4 lone pairs).',
-           zh:'Na 失去 1 粒最外層電子 → Na⁺（冇最外層電子）。Cl 得到 1 粒 → Cl⁻，有 8 粒最外層電子（4 對孤對）。' } },
+    hint:{ en:'Na loses its 1 outer electron → Na⁺ (third shell now empty, so 2,8). Cl gains 1 → Cl⁻ with 8 outer electrons (4 lone pairs).',
+           zh:'Na 失去 1 粒最外層電子 → Na⁺（第三層清空，電子排布 2,8）。Cl 得到 1 粒 → Cl⁻，有 8 粒最外層電子（4 對孤對）。' } },
 
   { id:'dc-mgo', compound:'MgO', type:'ionic', tier:2,
     atoms:[
@@ -537,8 +537,11 @@ const NODES = [
   { id:'s39',type:'npc',     zone:'B', x:118, z:-38, compound:'c2h6', main:0, label:{en:'Lamp Fuel', zh:'燈油'} },
   { id:'s40',type:'npc',     zone:'B', x:148, z:-72, compound:'c2h4', main:0, label:{en:'Ripening Wind', zh:'催熟風'} },
   { id:'s41',type:'npc',     zone:'B', x:150, z:-18, compound:'hf', main:0, label:{en:'Acid Etch', zh:'酸蝕'} },
-  { id:'s42',type:'npc',     zone:'B', x:96, z:-142, compound:'hbr', main:0, label:{en:'Bromine Acid', zh:'溴酸'} },
-  { id:'s43',type:'npc',     zone:'B', x:148, z:-116, compound:'hi', main:0, label:{en:'Iodine Acid', zh:'碘酸'} },
+  /* HBr and HI are hydrobromic / hydroiodic acid, NOT bromic (HBrO₃) or iodic
+     (HIO₃) acid — the old labels named a different compound from the one the
+     node teaches. */
+  { id:'s42',type:'npc',     zone:'B', x:96, z:-142, compound:'hbr', main:0, label:{en:'Hydrobromic Acid', zh:'氫溴酸'} },
+  { id:'s43',type:'npc',     zone:'B', x:148, z:-116, compound:'hi', main:0, label:{en:'Hydroiodic Acid', zh:'氫碘酸'} },
   { id:'s44',type:'npc',     zone:'B', x:16, z:-108, compound:'h2s', main:0, label:{en:'Rotten Spring', zh:'臭泉'} },
   { id:'s45',type:'npc',     zone:'B', x:128, z:-100, compound:'h2o2', main:0, label:{en:'Bleach Drop', zh:'漂白滴'} },
   { id:'s46',type:'npc',     zone:'B', x:62, z:-112, compound:'bh3', main:0, label:{en:'Boron Spark', zh:'硼火花'} },
@@ -555,7 +558,8 @@ const NODES = [
   { id:'s57',type:'npc',     zone:'D', x:40, z:130, compound:'cacl2', main:0, label:{en:'Brine Works', zh:'鹽水坊'} },
   { id:'s58',type:'npc',     zone:'D', x:80, z:140, compound:'cabr2', main:0, label:{en:'Calcium Bromide Well', zh:'鈣溴井'} },
   { id:'s59',type:'npc',     zone:'D', x:120, z:100, compound:'cai2', main:0, label:{en:'Iodide Spring', zh:'碘泉'} },
-  { id:'s60',type:'npc',     zone:'D', x:140, z:60, compound:'cas', main:0, label:{en:'Gypsum Hearth', zh:'石膏爐'} },
+  /* CaS is calcium sulphide, not gypsum (that is CaSO₄·2H₂O). */
+  { id:'s60',type:'npc',     zone:'D', x:140, z:60, compound:'cas', main:0, label:{en:'Calcium Sulphide Kiln', zh:'硫化鈣窯'} },
   { id:'s61',type:'npc',     zone:'D', x:150, z:20, compound:'ag', main:0, label:{en:'Silver Hall', zh:'銀廳'} },
   { id:'s62',type:'npc',     zone:'D', x:130, z:150, compound:'hg', main:0, label:{en:'Quicksilver Pool', zh:'水銀池'} },
   { id:'s63',type:'npc',     zone:'D', x:58, z:160, compound:'pt', main:0, label:{en:'Platinum Altar', zh:'鉑祭壇'} },
@@ -567,10 +571,10 @@ const NODES = [
   { id:'s66',type:'chest',   zone:'B', x:44, z:-136, dc:'dc-n2', main:0, label:{en:'Nitrogen Chest', zh:'氮氣箱'} },
   { id:'s67',type:'chest',   zone:'B', x:112, z:-150, dc:'dc-co2', main:0, label:{en:'Dry Ice Chest', zh:'乾冰箱'} },
   { id:'s68',type:'chest',   zone:'B', x:78, z:-126, dc:'dc-c2h4', main:0, label:{en:'Ethene Chest', zh:'乙烯箱'} },
-  { id:'s69',type:'chest',   zone:'C', x:-60, z:120, dc:'dc-na2o', main:0, label:{en:'Soda Chest', zh:'蘇打箱'} },
+  { id:'s69',type:'chest',   zone:'C', x:-60, z:120, dc:'dc-na2o', main:0, label:{en:'Sodium Oxide Chest', zh:'氧化鈉箱'} },
   { id:'s70',type:'chest',   zone:'C', x:-160, z:46, dc:'dc-cacl2', main:0, label:{en:'Brine Chest', zh:'鹽水箱'} },
   { id:'s71',type:'chest',   zone:'D', x:104, z:132, dc:'dc-mg3n2', main:0, label:{en:'Nitride Chest', zh:'氮化箱'} },
-  { id:'s72',type:'chest',   zone:'D', x:156, z:78, dc:'dc-so2', main:0, label:{en:'Sulphite Chest', zh:'亞硫箱'} },
+  { id:'s72',type:'chest',   zone:'D', x:156, z:78, dc:'dc-so2', main:0, label:{en:'Sulphur Dioxide Chest', zh:'二氧化硫箱'} },
 
   { id:'g1', type:'guild', zone:'A', x: 11, z:-17, ir:7.5, colliderR:4.6, main:0, label:{en:"Adventurers' Guild", zh:'冒險者公會'} },
   { id:'sh1',type:'shop',  zone:'A', x:-10, z:-18, ir:6.5, colliderR:3.4, main:0, label:{en:'Chem Supply Shop', zh:'化學商店'} },
@@ -854,8 +858,8 @@ const DUEL_GUARDIANS = {
        line:'A lattice of + and − ions. Break the reasoning and it re-forms.',
        lineZh:'正負離子排成的晶格。推理一斷，它就會重新凝聚。' },
   2: { id:'covalentWisp', family:'covalent', name:'Covalent Wisp',     zh:'共價幽靈',
-       line:'Two nuclei sharing one pair. Answer loosely and the pair drifts apart.',
-       lineZh:'兩個原子核共用一對電子。答得含糊，那對電子就會散開。' },
+       line:'Nuclei held by shared pairs. Answer loosely and the pairs drift apart.',
+       lineZh:'原子核之間靠共用電子對結合。答得含糊，那些電子對就會散開。' },
   3: { id:'metalTide',    family:'metallic', name:'Metallic Tide',     zh:'金屬潮汐',
        line:'Cations in a sea of delocalised electrons. It closes every gap you leave.',
        lineZh:'陽離子浸在離域電子海。你留下的每個破口，它都會補上。' }

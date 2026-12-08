@@ -40,7 +40,11 @@ if (!probeFile) {
 const W = Number(positional[1] || 1440);
 const H = Number(positional[2] || 900);
 const hash = flags.hash ? '#' + flags.hash : '';
-const URL = 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/') + hash;
+/* --page lets a run target a different build, e.g. the untouched pre-change
+   snapshot in QA/backup/index.html.orig, so before/after crops come from the
+   same driver, viewport and probe instead of two different harnesses. */
+const PAGE = flags.page ? path.resolve(ROOT, flags.page) : path.join(ROOT, 'index.html');
+const URL = 'file:///' + PAGE.replace(/\\/g, '/') + hash;
 const PORT = 9700 + Math.floor(Math.random() * 280);
 const PROFILE = path.join(os.tmpdir(), 'bq-drive-' + Date.now() + '-' + PORT);
 
@@ -99,6 +103,16 @@ try {
     if (/READY|Bond Quest/.test(r.result.value || '')) { ready = true; break; }
   }
   if (!ready) throw new Error('game never became READY');
+
+  /* The <title> is static markup, so matching it only proves the HTML parsed -
+     not that game.js has run. A probe that reads window.__bq on its first line
+     (B.tut.skip, B.openDialog, ...) then raced the script and died with
+     "Cannot read properties of undefined". Wait for the hook itself. */
+  while (Date.now() - t0 < 40000) {
+    const r = await send('Runtime.evaluate', { expression: '!!window.__bq', returnByValue: true });
+    if (r.result.value === true) break;
+    await sleep(150);
+  }
 
   const expr = readFileSync(path.resolve(ROOT, probeFile), 'utf8');
   const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });

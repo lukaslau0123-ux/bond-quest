@@ -5,7 +5,7 @@
    stayed small no matter how the explicit sizes were scaled. Every em in this
    sheet is letter-spacing or min-height, never font-size, so raising the root
    does not multiply through nested ems. */
-html,body{height:100%;overflow:hidden;background:#0d1418;font-family:"Segoe UI","Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:18.4px;color:#eef4f2;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden;background:#0d1418;font-family:"Segoe UI","Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:23px;color:#eef4f2;-webkit-font-smoothing:antialiased}
 body{-webkit-user-select:none;user-select:none}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
 
@@ -34,16 +34,16 @@ body{-webkit-user-select:none;user-select:none}
   border:1px solid rgba(143,240,200,.28);box-shadow:0 18px 40px rgba(0,0,0,.5)}
 .moreMenu[hidden]{display:none}
 .moreItem{display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border-radius:10px;
-  background:transparent;border:0;color:#dbe9e4;font-family:inherit;font-size:17.72px;text-align:left;cursor:pointer}
+  background:transparent;border:0;color:#dbe9e4;font-family:inherit;font-size:22.15px;text-align:left;cursor:pointer}
 .moreItem:hover,.moreItem:focus-visible{background:rgba(95,208,168,.16);outline:none}
-.moreGlyph{flex:0 0 26px;text-align:center;font-size:18.52px;color:#8ff0c8}
+.moreGlyph{flex:0 0 26px;text-align:center;font-size:23.15px;color:#8ff0c8}
 .moreLabel{flex:1 1 auto}
-.moreKey{flex:0 0 auto;font-size:17.32px;color:#8fb2a6;padding:1px 7px;border-radius:6px;
+.moreKey{flex:0 0 auto;font-size:21.65px;color:#8fb2a6;padding:1px 7px;border-radius:6px;
   background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
 /* Badges for the four secondary panels. They were gold numbers glued to their
    own glyph in the row; in the menu they sit at the right edge, so the eye can
    still read "3 waiting" without hunting for a tiny icon. */
-.moreBadge{flex:0 0 auto;min-width:26px;text-align:right;font-size:17.32px;color:#ffd86a;
+.moreBadge{flex:0 0 auto;min-width:26px;text-align:right;font-size:21.65px;color:#ffd86a;
   font-variant-numeric:tabular-nums}
 .moreBadge:empty{display:none}
 #reviewBadge{color:#8ff0c8}
@@ -56,19 +56,19 @@ body{-webkit-user-select:none;user-select:none}
    "00:..." were what a beginner saw at 1440 px, because nine pills and thirteen
    buttons were sharing one row. */
 #topbar #zoneLabel,#topbar #counterPill,#topbar #timerPill{flex:0 0 auto;overflow:visible}
-.pill{background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:7px 9px;font-size:18.16px;letter-spacing:.2px;color:#dbe9e4}
+.pill{background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:7px 9px;font-size:22.7px;letter-spacing:.2px;color:#dbe9e4}
 .pill b{color:#8ff0c8;font-weight:600}
 #zoneLabel{color:#a8e6d0;font-weight:500}
 .spacer{flex:1}
-.iconBtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);color:#cfe6de;font-size:18.52px;cursor:pointer;backdrop-filter:blur(10px);transition:.15s}
+.iconBtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);color:#cfe6de;font-size:23.15px;cursor:pointer;backdrop-filter:blur(10px);transition:.15s}
 .iconBtn:hover{background:rgba(60,110,95,.55);border-color:rgba(140,240,200,.4)}
 
 #questPanel{position:absolute;top:62px;left:14px;width:280px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
   background:rgba(10,18,22,.76);border:1px solid rgba(140,240,200,.22);border-radius:16px;backdrop-filter:blur(12px);
   box-shadow:0 12px 34px rgba(0,0,0,.38);overflow:hidden;pointer-events:auto}
 .qpHead{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
-.qpTitle{font-size:17.72px;letter-spacing:1.6px;color:#7fd8b8}
-.qpProg{font-size:17.98px;color:#bcd4cb}
+.qpTitle{font-size:22.15px;letter-spacing:1.6px;color:#7fd8b8}
+.qpProg{font-size:22.48px;color:#bcd4cb}
 .qpProg b{color:#8ff0c8}
 .qpCur{padding:12px 14px 11px}
 /* The lead block: portrait on the left, then a chip that names the quest type,
@@ -83,7 +83,7 @@ body{-webkit-user-select:none;user-select:none}
 .qpArt .qiGlyph{width:26px;height:26px;display:block}
 .qpLeadText{flex:1;min-width:0}
 .qpSubRow{display:flex;align-items:center;gap:7px;margin-top:5px;min-width:0}
-.qpChip{font-size:17.56px;line-height:1;letter-spacing:.6px;padding:4px 7px;border-radius:6px;
+.qpChip{font-size:21.95px;line-height:1;letter-spacing:.6px;padding:4px 7px;border-radius:6px;
   background:rgba(143,240,200,.14);color:#8ff0c8;border:1px solid rgba(143,240,200,.28);white-space:nowrap}
 /* One colour per kind of quest, taken from the map pins so the card and the map
    agree: a chest is amber in both places, a crystal violet, a person mint. */
@@ -95,28 +95,28 @@ body{-webkit-user-select:none;user-select:none}
 .qpArt.t-crystal{color:#a99ff0;border-color:rgba(169,159,240,.3);background:rgba(169,159,240,.1)}
 .qpArt.t-guild{color:#6fb8e8;border-color:rgba(111,184,232,.3);background:rgba(111,184,232,.1)}
 .qpArt.t-shop{color:#ff9d5c;border-color:rgba(255,157,92,.3);background:rgba(255,157,92,.1)}
-.qpTag{font-size:17.56px;letter-spacing:1px;color:#6f9e8d;margin-bottom:5px}
+.qpTag{font-size:21.95px;letter-spacing:1px;color:#6f9e8d;margin-bottom:5px}
 /* The chapter number labels the card and the region names the place, so both
    fit on one line at panel width: the full label was "THE SALT OF THE EARTH ·
    Chapter II · The White Flats", which wrapped to three lines of small caps
    above the title - the density this card was meant to lose. */
-.qpName{font-size:18.64px;font-weight:500;color:#eafaf4;line-height:1.35}
+.qpName{font-size:23.3px;font-weight:500;color:#eafaf4;line-height:1.35}
 /* The region, on the same line as the type chip: one line that says where. */
-.qpRole{font-size:17.56px;color:#7fa094;margin-top:0;line-height:1.35;flex:1;min-width:0;
+.qpRole{font-size:21.95px;color:#7fa094;margin-top:0;line-height:1.35;flex:1;min-width:0;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qpDesc{font-size:17.86px;color:#9fbcb1;line-height:1.42;margin-top:8px;
+.qpDesc{font-size:22.33px;color:#9fbcb1;line-height:1.42;margin-top:8px;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .qpMeta{display:flex;align-items:center;gap:8px;margin-top:9px}
 .qpArrow{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:rgba(140,240,200,.15);color:#8ff0c8;
-  display:flex;align-items:center;justify-content:center;font-size:17.72px;transition:transform .15s}
-.qpDist{font-size:18.16px;color:#d6ece4;font-weight:500}
-.qpBear{font-size:17.86px;color:#7fa094}
+  display:flex;align-items:center;justify-content:center;font-size:22.15px;transition:transform .15s}
+.qpDist{font-size:22.7px;color:#d6ece4;font-weight:500}
+.qpBear{font-size:22.33px;color:#7fa094}
 .qpBar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
 .qpBar i{display:block;height:100%;background:linear-gradient(90deg,#4fd6a4,#37b6d8);transition:width .4s}
-.qpStep{font-size:17.72px;color:#8ab3a5;margin-top:7px;min-height:14px}
+.qpStep{font-size:22.15px;color:#8ab3a5;margin-top:7px;min-height:14px}
 .qpToggle{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 14px;
   background:rgba(255,255,255,.03);border:none;border-top:1px solid rgba(255,255,255,.07);
-  color:#b7cfc6;font-size:17.86px;cursor:pointer;font-family:inherit}
+  color:#b7cfc6;font-size:22.33px;cursor:pointer;font-family:inherit}
 .qpToggle:hover{background:rgba(140,240,200,.08)}
 .qpList{display:none;overflow-y:auto;max-height:34vh;padding:6px 8px 8px}
 .qpList.open{display:block}
@@ -126,10 +126,10 @@ body{-webkit-user-select:none;user-select:none}
 .qpItem.cur{background:rgba(140,240,200,.1);box-shadow:inset 0 0 0 1px rgba(140,240,200,.28)}
 .qpItem.done .qiName{color:#6d8a80;text-decoration:line-through}
 .qpItem.lock{opacity:.45}
-.qiIcon{width:20px;height:20px;flex:0 0 20px;border-radius:6px;font-size:17.32px;display:flex;align-items:center;
+.qiIcon{width:20px;height:20px;flex:0 0 20px;border-radius:6px;font-size:21.65px;display:flex;align-items:center;
   justify-content:center;background:rgba(255,255,255,.07);color:#cfe4dc;margin-top:1px}
 .qiGlyph{width:14px;height:14px;display:block}
-.qiTick{font-size:17.32px;line-height:1}
+.qiTick{font-size:21.65px;line-height:1}
 .qpItem.t-npc .qiIcon{color:#4fd6a4}
 .qpItem.t-chest .qiIcon{color:#ffc85f}
 .qpItem.t-crystal .qiIcon{color:#a99ff0}
@@ -138,18 +138,18 @@ body{-webkit-user-select:none;user-select:none}
 .qpItem.done .qiIcon{background:rgba(80,220,160,.2);color:#8ff0c8}
 .qpItem.cur .qiIcon{background:#5fd0a8;color:#06120e;font-weight:600}
 .qiBody{flex:1;min-width:0}
-.qiName{font-size:17.98px;color:#dcece7;line-height:1.35}
-.qiSub{font-size:17.56px;color:#7fa094;margin-top:2px}
+.qiName{font-size:22.48px;color:#dcece7;line-height:1.35}
+.qiSub{font-size:21.95px;color:#7fa094;margin-top:2px}
 .qpMapBtn{margin:8px 10px 10px;padding:9px;border-radius:10px;background:rgba(95,208,168,.13);
-  border:1px solid rgba(140,240,200,.3);color:#bff5e0;font-size:17.98px;cursor:pointer;font-family:inherit}
+  border:1px solid rgba(140,240,200,.3);color:#bff5e0;font-size:22.48px;cursor:pointer;font-family:inherit}
 .qpMapBtn:hover{background:rgba(95,208,168,.22)}
 .qpMapBtn kbd{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
 
 #minimap{position:absolute;top:14px;right:14px;width:240px;height:240px;border-radius:14px;background:rgba(8,14,18,.7);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px)}
 
-#prompt{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(12,20,24,.88);border:2px solid rgba(140,240,200,.7);border-radius:14px;padding:14px 24px;font-size:20.8px;color:#eafaf4;opacity:0;transition:opacity .18s;white-space:nowrap;animation:bhPulse 1.4s ease-in-out infinite}
+#prompt{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(12,20,24,.88);border:2px solid rgba(140,240,200,.7);border-radius:14px;padding:14px 24px;font-size:26px;color:#eafaf4;opacity:0;transition:opacity .18s;white-space:nowrap;animation:bhPulse 1.4s ease-in-out infinite}
 #prompt.show{opacity:1}
-#prompt kbd{background:#8ff0c8;color:#0d1418;border-radius:7px;padding:3px 11px;font-weight:700;font-size:19.5px;box-shadow:0 0 12px rgba(143,240,200,.6)}
+#prompt kbd{background:#8ff0c8;color:#0d1418;border-radius:7px;padding:3px 11px;font-weight:700;font-size:24.38px;box-shadow:0 0 12px rgba(143,240,200,.6)}
 
 /* ---------- kid-friendly big step banner ---------- */
 @keyframes bhPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}
@@ -160,9 +160,9 @@ body{-webkit-user-select:none;user-select:none}
   background:linear-gradient(180deg,rgba(10,26,24,.94),rgba(8,18,20,.94));
   border:2px solid rgba(143,240,200,.75);box-shadow:0 14px 44px rgba(0,0,0,.55),0 0 30px rgba(143,240,200,.22)}
 #bigHint.bh.show{opacity:1;transform:translateX(-50%) translateY(0);animation:bhFloat 2.2s ease-in-out infinite}
-#bigHint .bhStep{font-size:18.52px;font-weight:700;letter-spacing:2px;color:#ffd86a}
-#bigHint .bhText{font-size:30.6px;font-weight:800;color:#eafff6;letter-spacing:.5px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
-#bigHint .bhSub{font-size:18.52px;color:#9fd8c4}
+#bigHint .bhStep{font-size:23.15px;font-weight:700;letter-spacing:2px;color:#ffd86a}
+#bigHint .bhText{font-size:38.25px;font-weight:800;color:#eafff6;letter-spacing:.5px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#bigHint .bhSub{font-size:23.15px;color:#9fd8c4}
 /* Chemistry layer. The five-step lesson used to teach only the controls: a
    player could finish it having read the word "NaCl" once and nothing about
    bonding. Each step now carries the one chemistry idea that step is a
@@ -173,9 +173,9 @@ body{-webkit-user-select:none;user-select:none}
 #bigHint .bhChem{display:flex;flex-direction:column;align-items:center;gap:1px;
   max-width:610px;margin-top:2px;padding-top:6px;border-top:1px solid rgba(143,240,200,.22)}
 #bigHint .bhChem[hidden]{display:none}
-#bigHint .bhChemTag{font-size:17px;font-weight:800;letter-spacing:1.6px;color:#76d9ff}
+#bigHint .bhChemTag{font-size:21.25px;font-weight:800;letter-spacing:1.6px;color:#76d9ff}
 #bigHint .bhChemTag:empty{display:none}
-#bigHint .bhChemLine{font-size:18.16px;line-height:1.4;color:#c6e9ff}
+#bigHint .bhChemLine{font-size:22.7px;line-height:1.4;color:#c6e9ff}
 #bigHint .bhChemLine b{color:#ffd86a;font-weight:800}
 /* The loop map: five chips, the current one lit, the finished ones ticked.
    It answers "how much of this is there?" without spending a paragraph on it,
@@ -183,7 +183,7 @@ body{-webkit-user-select:none;user-select:none}
    (Elements · Electrons · Bond type · Structure) plus the pair count. */
 #bigHint .bhLoop{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px}
 #bigHint .bhLoop[hidden]{display:none}
-#bigHint .bhLoopChip{font-size:17px;font-weight:700;letter-spacing:.2px;
+#bigHint .bhLoopChip{font-size:21.25px;font-weight:700;letter-spacing:.2px;
   padding:3px 9px;border-radius:999px;color:#8fa8b4;
   background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14)}
 #bigHint .bhLoopChip.past{color:#8ff0c8;border-color:rgba(143,240,200,.45)}
@@ -201,7 +201,7 @@ body{-webkit-user-select:none;user-select:none}
 #bigHint .bhKeys{display:flex;gap:6px;justify-content:center;align-items:center;min-height:0}
 #bigHint .bhKeys:empty{display:none}
 #bigHint kbd{display:inline-block;min-width:30px;padding:5px 9px;border-radius:7px;
-  font:800 18.52px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.5px;
+  font:800 23.15px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.5px;
   color:#0b1a18;background:linear-gradient(180deg,#eafff6,#a9e6cd);
   border:1px solid rgba(0,0,0,.35);box-shadow:0 2px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.85)}
 #bigHint .bhLive{color:#ffd86a;font-weight:800;font-variant-numeric:tabular-nums}
@@ -210,7 +210,7 @@ body{-webkit-user-select:none;user-select:none}
    opt back in under `pointer-events:none`). Shown from step 1: a player who
    arrives here by accident must never have to hunt for an exit. */
 #bigHint .bhSkip{pointer-events:auto;margin-top:10px;padding:7px 16px;border-radius:999px;
-  font-size:17px;font-weight:700;letter-spacing:.3px;cursor:pointer;
+  font-size:21.25px;font-weight:700;letter-spacing:.3px;cursor:pointer;
   color:#d8f4e9;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);
   transition:background .15s,color .15s,border-color .15s}
 #bigHint .bhSkip:hover,#bigHint .bhSkip:focus-visible{background:rgba(255,255,255,.20);color:#fff;border-color:rgba(143,240,200,.9);outline:none}
@@ -218,13 +218,13 @@ body{-webkit-user-select:none;user-select:none}
 #bigHint.bh.done .bhSkip{display:none}
 
 /* ---------- simplified intro typography ---------- */
-.qsBig{font-size:20.15px;line-height:1.7;color:#eafaf4}
+.qsBig{font-size:25.19px;line-height:1.7;color:#eafaf4}
 .qsBig b{color:#8ff0c8}
-.qsTiny{font-size:18.16px;color:#9fbcb1;margin-top:9px;line-height:1.6}
+.qsTiny{font-size:22.7px;color:#9fbcb1;margin-top:9px;line-height:1.6}
 .qsMission{background:linear-gradient(135deg,rgba(143,240,200,.09),rgba(95,208,168,.03))}
-.rnBig{width:34px;height:34px;font-size:19.3px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+.rnBig{width:34px;height:34px;font-size:24.13px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
   background:linear-gradient(135deg,#4fd6a4,#37b6d8);color:#0d1418;font-weight:800;box-shadow:0 0 14px rgba(79,214,164,.4)}
-#controlsHint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:17.72px;color:rgba(200,225,215,.45);white-space:normal;text-align:center;line-height:1.4;
+#controlsHint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:22.15px;color:rgba(200,225,215,.45);white-space:normal;text-align:center;line-height:1.4;
   /* One unwrapped line ran to 1230 px on a 1440 px screen and disappeared under
      the weapon meters in the bottom-right corner ("Squad A" was half hidden).
      Cap the width so the hint centres in the free middle of the screen and
@@ -233,39 +233,39 @@ body{-webkit-user-select:none;user-select:none}
 
 /* ---------- toast ---------- */
 #toastWrap{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
-.toast{background:rgba(20,34,30,.92);border:1px solid rgba(140,240,200,.4);border-radius:10px;padding:9px 18px;font-size:18.28px;color:#d8fff0;animation:toastIn .25s ease;backdrop-filter:blur(8px)}
+.toast{background:rgba(20,34,30,.92);border:1px solid rgba(140,240,200,.4);border-radius:10px;padding:9px 18px;font-size:22.85px;color:#d8fff0;animation:toastIn .25s ease;backdrop-filter:blur(8px)}
 @keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 
 /* ---------- screens / modals ---------- */
 .screen{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(24,52,48,.7),rgba(5,9,11,.94))}
 .screen.show{display:flex}
 .startCard{width:min(880px,94vw);background:rgba(10,18,22,.9);border:1px solid rgba(140,240,200,.22);border-radius:22px;padding:34px 36px;backdrop-filter:blur(14px);box-shadow:0 24px 70px rgba(0,0,0,.55)}
-.kicker{font-size:17.72px;letter-spacing:2.5px;text-transform:uppercase;color:#6fc9a8;margin-bottom:10px}
-.startCard h1{font-size:40.8px;font-weight:600;letter-spacing:-1px;background:linear-gradient(100deg,#a8f0d4,#5fc9f0 60%,#a99ff0);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
-.startCard .sub{font-size:18.52px;color:#a9c4bb;margin-top:8px;line-height:1.7}
-.startCard .sub .en{display:block;font-size:18.16px;color:#7fa094;margin-top:5px}
+.kicker{font-size:22.15px;letter-spacing:2.5px;text-transform:uppercase;color:#6fc9a8;margin-bottom:10px}
+.startCard h1{font-size:51px;font-weight:600;letter-spacing:-1px;background:linear-gradient(100deg,#a8f0d4,#5fc9f0 60%,#a99ff0);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1}
+.startCard .sub{font-size:23.15px;color:#a9c4bb;margin-top:8px;line-height:1.7}
+.startCard .sub .en{display:block;font-size:22.7px;color:#7fa094;margin-top:5px}
 .objectives{margin-top:22px;background:rgba(140,240,200,.06);border:1px solid rgba(140,240,200,.16);border-radius:14px;padding:16px 18px}
-.objHead{font-size:17.98px;color:#8ff0c8;margin-bottom:9px;font-weight:500}
+.objHead{font-size:22.48px;color:#8ff0c8;margin-bottom:9px;font-weight:500}
 .objectives ul{list-style:none;display:flex;flex-direction:column;gap:7px}
-.objectives li{font-size:18.28px;color:#cfe4dc;padding-left:18px;position:relative;line-height:1.5}
+.objectives li{font-size:22.85px;color:#cfe4dc;padding-left:18px;position:relative;line-height:1.5}
 .objectives li:before{content:"";position:absolute;left:2px;top:7px;width:7px;height:7px;border-radius:2px;background:#5fd0a8}
-.startMeta{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:17.32px;color:#88a89c}
+.startMeta{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:21.65px;color:#88a89c}
 /* The four steps of the loop, printed as four boxes: a beginner can see the
    shape of the lesson before committing to it. */
 .startLoop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:16px}
 .startLoop>div{display:flex;gap:9px;align-items:flex-start;padding:10px 11px;border-radius:12px;
   background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
 .startLoop b{flex:0 0 22px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
-  font-size:17.32px;color:#0d1418;background:#8ff0c8;margin-top:1px}
-.startLoop span{font-size:17.72px;line-height:1.35;color:#dbe9e4}
-.startLoop i{font-style:normal;color:#8fb2a6;font-size:17.32px}
-.startLoopNote{margin-top:10px;font-size:17.72px;color:#9fbcb1}
+  font-size:21.65px;color:#0d1418;background:#8ff0c8;margin-top:1px}
+.startLoop span{font-size:22.15px;line-height:1.35;color:#dbe9e4}
+.startLoop i{font-style:normal;color:#8fb2a6;font-size:21.65px}
+.startLoopNote{margin-top:10px;font-size:22.15px;color:#9fbcb1}
 @media (max-width:760px){.startLoop{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .startBtn,.primary{margin-top:22px;width:100%}
-.primary{pointer-events:auto;background:linear-gradient(100deg,#4fd6a4,#37b6d8);color:#06120e;border:none;border-radius:12px;padding:13px 22px;font-size:18.82px;font-weight:600;cursor:pointer;transition:.16s;font-family:inherit}
+.primary{pointer-events:auto;background:linear-gradient(100deg,#4fd6a4,#37b6d8);color:#06120e;border:none;border-radius:12px;padding:13px 22px;font-size:23.53px;font-weight:600;cursor:pointer;transition:.16s;font-family:inherit}
 .primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
-.startHint{text-align:center;font-size:17.86px;color:#6f8d82;margin-top:14px}
+.startHint{text-align:center;font-size:22.33px;color:#6f8d82;margin-top:14px}
 
 .modal{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:rgba(4,8,10,.66);backdrop-filter:blur(4px)}
 .modal.show{display:flex}
@@ -273,25 +273,25 @@ body{-webkit-user-select:none;user-select:none}
 .modal.wide .modalCard{width:min(880px,96vw)}
 @keyframes cardIn{from{opacity:0;transform:scale(.94) translateY(10px)}to{opacity:1;transform:none}}
 .modalHead{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
-.npcAvatar{width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:linear-gradient(140deg,#2f8f76,#236d86);display:flex;align-items:center;justify-content:center;font-size:20.8px;font-weight:600;color:#d8fff0}
-.chestIcon{width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:linear-gradient(140deg,#8a6a2f,#5e4a20);display:flex;align-items:center;justify-content:center;font-size:20.8px;color:#ffe6a8}
-.npcName{font-size:18.82px;font-weight:500;color:#eafaf4}
-.npcChapter{font-size:17.56px;font-weight:800;letter-spacing:.13em;color:#7fd9b4;margin-top:5px}
-.npcLine{font-size:18.16px;color:#93b3a8;margin-top:3px;line-height:1.5}
-.npcLine.hasStory{font-size:18.4px;line-height:1.62;color:#a9c9bd;margin-top:6px;font-style:italic}
+.npcAvatar{width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:linear-gradient(140deg,#2f8f76,#236d86);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;color:#d8fff0}
+.chestIcon{width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:linear-gradient(140deg,#8a6a2f,#5e4a20);display:flex;align-items:center;justify-content:center;font-size:26px;color:#ffe6a8}
+.npcName{font-size:23.53px;font-weight:500;color:#eafaf4}
+.npcChapter{font-size:21.95px;font-weight:800;letter-spacing:.13em;color:#7fd9b4;margin-top:5px}
+.npcLine{font-size:22.7px;color:#93b3a8;margin-top:3px;line-height:1.5}
+.npcLine.hasStory{font-size:23px;line-height:1.62;color:#a9c9bd;margin-top:6px;font-style:italic}
 /* The dialogue script: who is talking, what they want, and the one thing to do
    next. A single italic paragraph told the player the story but never told them
    where to walk, which is why the first stop felt like a dead end. */
 .npcScript{display:grid;gap:9px;margin-top:12px}
 .npcSay{position:relative;padding:13px 16px 13px 18px;border-radius:12px;text-wrap:pretty;
   background:linear-gradient(180deg,rgba(143,240,200,.09),rgba(143,240,200,.03));
-  border:1px solid rgba(143,240,200,.22);color:#dcf6ec;font-size:18.16px;line-height:1.55}
+  border:1px solid rgba(143,240,200,.22);color:#dcf6ec;font-size:22.7px;line-height:1.55}
 .npcSay::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:3px;
   background:linear-gradient(180deg,#8ff0c8,#37b6d8)}
 .npcSay b{color:#a8f0d4;font-weight:800}
 .npcScript .npcGoal,.npcScript .npcNext{display:flex;gap:8px;align-items:flex-start;
-  font-size:17.72px;line-height:1.45}
-.npcScript .npcTag{flex:0 0 auto;font-weight:800;letter-spacing:1.1px;font-size:17.32px;
+  font-size:22.15px;line-height:1.45}
+.npcScript .npcTag{flex:0 0 auto;font-weight:800;letter-spacing:1.1px;font-size:21.65px;
   padding:2px 8px;border-radius:999px;text-transform:uppercase}
 .npcGoal .npcTag{color:#ffe29a;background:rgba(255,226,154,.12);border:1px solid rgba(255,226,154,.35)}
 .npcNext .npcTag{color:#9ff5d0;background:rgba(159,245,208,.12);border:1px solid rgba(159,245,208,.32)}
@@ -302,11 +302,11 @@ body{-webkit-user-select:none;user-select:none}
 .stepDots .d.on{background:#5fd0a8}
 .stepDots .d.done{background:#3f8f76}
 
-.qBlock{font-size:18.64px;color:#e6f4ef;line-height:1.6;margin-bottom:6px}
-.qZh{font-size:18.16px;color:#88a89c;margin-bottom:16px}
+.qBlock{font-size:23.3px;color:#e6f4ef;line-height:1.6;margin-bottom:6px}
+.qZh{font-size:22.7px;color:#88a89c;margin-bottom:16px}
 .options{display:flex;flex-direction:column;gap:9px}
 .options[hidden]{display:none}
-.opt{position:relative;pointer-events:auto;text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:12px 15px;font-size:18.4px;color:#dcece7;cursor:pointer;transition:.14s;font-family:inherit;line-height:1.5}
+.opt{position:relative;pointer-events:auto;text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.12);border-radius:11px;padding:12px 15px;font-size:23px;color:#dcece7;cursor:pointer;transition:.14s;font-family:inherit;line-height:1.5}
 .opt:hover{background:rgba(140,240,200,.1);border-color:rgba(140,240,200,.4)}
 .opt.correct{background:rgba(80,220,160,.18);border-color:#4fd6a4;color:#c9ffe8}
 .opt.wrong{background:rgba(240,90,90,.16);border-color:#e05a5a;color:#ffd0d0}
@@ -318,36 +318,36 @@ body{-webkit-user-select:none;user-select:none}
    full sentence, so the two are visually and grammatically distinct. */
 .optTrap{border-style:dashed;border-color:rgba(255,180,120,.42);background:rgba(255,170,110,.07)}
 .optTrap:hover{background:rgba(255,170,110,.14);border-color:rgba(255,190,140,.7)}
-.optBadge{display:block;font-size:17.2px;letter-spacing:.04em;text-transform:uppercase;color:#ffc98a;margin-bottom:3px}
+.optBadge{display:block;font-size:21.5px;letter-spacing:.04em;text-transform:uppercase;color:#ffc98a;margin-bottom:3px}
 /* Inside the three-column question grid the badge must span the whole row, or
    it takes the 30 px letter column and pushes every other child one column
    along - which put the option text in the 20 px arrow slot. */
 .chemQuestion .optBadge{grid-column:1 / -1;margin-bottom:0}
 .optTrap .optText{font-style:italic}
-.opt .optZh{display:block;font-size:17.86px;margin-top:3px;color:#87a79b}
-.fb{margin-top:14px;border-radius:12px;padding:14px 16px;font-size:18.28px;line-height:1.65;display:none}
+.opt .optZh{display:block;font-size:22.33px;margin-top:3px;color:#87a79b}
+.fb{margin-top:14px;border-radius:12px;padding:14px 16px;font-size:22.85px;line-height:1.65;display:none}
 .fb.show{display:block;animation:cardIn .18s}
 .fb.ok{background:rgba(80,220,160,.1);border:1px solid rgba(80,220,160,.35);color:#c9ffe8}
 .fb.no{background:rgba(240,120,90,.1);border:1px solid rgba(240,120,90,.35);color:#ffdccd}
-.fb .fbZh{color:#8fb2a6;font-size:17.98px;margin-top:6px;display:block}
-.qBlock{font-size:19.3px;font-weight:650}
-.opt{font-size:18.82px}
+.fb .fbZh{color:#8fb2a6;font-size:22.48px;margin-top:6px;display:block}
+.qBlock{font-size:24.13px;font-weight:650}
+.opt{font-size:23.53px}
 .opt:disabled{cursor:default}
-.fb.answerFeedback{padding:0;font-size:18.82px;color:#edf7f3}
+.fb.answerFeedback{padding:0;font-size:23.53px;color:#edf7f3}
 .answerKey,.answerMiss{padding:12px 14px;border:1px solid #397a66;border-radius:10px;background:#142c28}
 .answerMiss{margin-top:8px;background:#322023;border-color:#79464b}
-.answerKey span,.answerMiss span{display:block;color:#a7fad1;font-size:18.28px;font-weight:700}
+.answerKey span,.answerMiss span{display:block;color:#a7fad1;font-size:22.85px;font-weight:700}
 .answerMiss span{color:#ffb6ae}
 .answerKey strong,.answerMiss strong{display:block;margin:2px 0}
 .answerKey p,.answerMiss p{line-height:1.5}
 /* F4E chemistry lab: visual evidence beside each short decision. */
 #dialogModal .modalCard{width:min(1050px,96vw);max-height:94vh;padding:20px 24px;background:linear-gradient(145deg,rgba(12,29,33,.985),rgba(10,16,25,.985));border-color:rgba(143,240,200,.34)}
 #dialogModal .modalHead{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}
-#dialogModal .npcName{font-size:20.8px;font-weight:750;letter-spacing:.01em}
-#dialogModal .npcLine{font-size:18.28px;color:#b1cdc4}
+#dialogModal .npcName{font-size:26px;font-weight:750;letter-spacing:.01em}
+#dialogModal .npcLine{font-size:22.85px;color:#b1cdc4}
 #dialogModal .stepDots{gap:5px;margin-bottom:14px}
-#dialogModal .stepDots .d{height:34px;display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid rgba(255,255,255,.09);border-radius:8px;background:rgba(255,255,255,.025);color:#729087;font-size:17.72px;white-space:nowrap;overflow:hidden}
-#dialogModal .stepDots .d i{display:grid;place-items:center;width:18px;height:18px;flex:0 0 18px;border-radius:50%;background:rgba(255,255,255,.08);font-style:normal;font-size:17.32px}
+#dialogModal .stepDots .d{height:34px;display:flex;align-items:center;gap:7px;padding:0 10px;border:1px solid rgba(255,255,255,.09);border-radius:8px;background:rgba(255,255,255,.025);color:#729087;font-size:22.15px;white-space:nowrap;overflow:hidden}
+#dialogModal .stepDots .d i{display:grid;place-items:center;width:18px;height:18px;flex:0 0 18px;border-radius:50%;background:rgba(255,255,255,.08);font-style:normal;font-size:21.65px}
 #dialogModal .stepDots .d.on{color:#e7fff6;background:rgba(95,208,168,.12);border-color:#5fd0a8;box-shadow:0 0 18px rgba(95,208,168,.08)}
 #dialogModal .stepDots .d.on i{background:#5fd0a8;color:#082018}
 #dialogModal .stepDots .d.done{color:#a9d9c9;background:rgba(63,143,118,.10)}
@@ -408,7 +408,7 @@ body{-webkit-user-select:none;user-select:none}
   #dialogModal .modalCard.quizMode .npcScript .npcSay::-webkit-scrollbar-thumb{background:rgba(143,240,200,.34);border-radius:3px}
   #dialogModal .modalCard.quizMode .chemArt{min-height:92px}
   #dialogModal .modalCard.quizMode .chemArt svg{max-height:104px}
-  #dialogModal .modalCard.quizMode .chemCaption{margin-top:6px;font-size:17.6px;line-height:1.4}
+  #dialogModal .modalCard.quizMode .chemCaption{margin-top:6px;font-size:22px;line-height:1.4}
   #dialogModal .modalCard.quizMode .chemKey{display:none}
 }
 /* 1366x768 and 1280x800 are the two commonest school laptops and they are the
@@ -429,7 +429,9 @@ body{-webkit-user-select:none;user-select:none}
      no sign there was more. So the box is two lines tall and scrolls - the same
      pattern the phone layout already uses for #npcLine - which keeps every word
      of the story reachable. */
-  #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(3.1em + 18px);
+  /* Two lines, not three: measured 24-29px over the fold at 1366x768 with the
+     last answer cut. The quote scrolls, so the whole story is still reachable. */
+  #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(2 * 1.55em + 16px);
     overflow-y:auto;padding-right:7px;scrollbar-width:thin;overscroll-behavior:contain}
   #dialogModal .modalCard.quizMode .npcScript .npcSay::-webkit-scrollbar{width:5px}
   #dialogModal .modalCard.quizMode .npcScript .npcSay::-webkit-scrollbar-thumb{background:rgba(143,240,200,.34);border-radius:3px}
@@ -441,7 +443,13 @@ body{-webkit-user-select:none;user-select:none}
   #dialogModal .modalCard.quizMode .npcHead{margin-bottom:6px;padding-bottom:6px}
   #dialogModal .modalCard.quizMode .chemArt{min-height:78px}
   #dialogModal .modalCard.quizMode .chemArt svg{max-height:88px}
-  #dialogModal .modalCard.quizMode .chemFormula{font-size:30px;margin-bottom:4px}
+  /* The legend has to stay: on this height the caption is already dropped, so it
+     is the only place the bond counts are written. It comes down a step and the
+     drawing gives back the room instead — measured 24-29 px over the fold at
+     1366x768 before this, with no answer actually removed. */
+  #dialogModal .modalCard.quizMode .bondLegend{font-size:17px;line-height:1.25;margin-top:4px;gap:2px 12px}
+  #dialogModal .modalCard.quizMode .chemArt{min-height:58px}
+  #dialogModal .modalCard.quizMode .chemFormula{font-size:37.5px;margin-bottom:4px}
   #dialogModal .modalCard.quizMode .chemCaption{display:none}
   #dialogModal .modalCard.quizMode .stepDots{margin-bottom:6px}
   /* 41 px still did not fit on a 1366x768 laptop, and it was all in the answer
@@ -449,8 +457,8 @@ body{-webkit-user-select:none;user-select:none}
      The type comes down a step rather than the options being cut or the
      instruction being dropped - a student still reads all four answers and the
      "choose the best answer" line above them. */
-  #dialogModal .modalCard.quizMode .opt{min-height:40px;padding:6px 10px;font-size:17.7px;line-height:1.38}
-  #dialogModal .modalCard.quizMode .optBadge{font-size:17px;margin-bottom:1px}
+  #dialogModal .modalCard.quizMode .opt{min-height:40px;padding:6px 10px;font-size:22.13px;line-height:1.38}
+  #dialogModal .modalCard.quizMode .optBadge{font-size:21.25px;margin-bottom:1px}
   #dialogModal .modalCard.quizMode #dlgOpts{gap:7px}
   #dialogModal .modalCard.quizMode .qZh{margin-bottom:8px}
 }
@@ -468,11 +476,11 @@ body{-webkit-user-select:none;user-select:none}
 .duelBar.covalent{border-color:rgba(122,222,164,.34);background:linear-gradient(150deg,rgba(17,46,38,.92),rgba(9,26,23,.92))}
 .duelBar.metallic{border-color:rgba(255,216,106,.34);background:linear-gradient(150deg,rgba(48,40,20,.92),rgba(27,22,12,.92))}
 .duelHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
-.duelKicker{font-size:17px;font-weight:850;letter-spacing:.12em;color:#8ff0c8}
+.duelKicker{font-size:21.25px;font-weight:850;letter-spacing:.12em;color:#8ff0c8}
 .duelBar.ionic .duelKicker{color:#9fd8ff}
 .duelBar.metallic .duelKicker{color:#ffd86a}
-.duelName{font-size:19.5px;font-weight:750;color:#f0fff9;letter-spacing:.02em}
-.duelState{margin-left:auto;font-size:17px;font-weight:700;letter-spacing:.08em;color:#b5d9ce;
+.duelName{font-size:24.38px;font-weight:750;color:#f0fff9;letter-spacing:.02em}
+.duelState{margin-left:auto;font-size:21.25px;font-weight:700;letter-spacing:.08em;color:#b5d9ce;
   padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.06)}
 .duelTrack{position:relative;height:12px;border-radius:7px;background:rgba(0,0,0,.42);overflow:hidden;
   border:1px solid rgba(255,255,255,.07)}
@@ -498,18 +506,18 @@ body{-webkit-user-select:none;user-select:none}
   100%{box-shadow:0 0 0 0 rgba(255,216,106,0)}
 }
 .duelFoot{display:flex;align-items:baseline;gap:12px;margin-top:8px}
-.duelHp{font-size:18px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
-.duelHpTag{font-size:17px;letter-spacing:1.1px;font-weight:900;color:#8ff0c8;opacity:.85;margin-right:7px;padding:2px 6px;border-radius:6px;background:rgba(143,240,200,.13);border:1px solid rgba(143,240,200,.3)}
-.duelLine{font-size:17px;line-height:1.35;color:#8fb3a9;flex:1}
+.duelHp{font-size:22.5px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
+.duelHpTag{font-size:21.25px;letter-spacing:1.1px;font-weight:900;color:#8ff0c8;opacity:.85;margin-right:7px;padding:2px 6px;border-radius:6px;background:rgba(143,240,200,.13);border:1px solid rgba(143,240,200,.3)}
+.duelLine{font-size:21.25px;line-height:1.35;color:#8fb3a9;flex:1}
 /* The strike report. It prints the arithmetic because the difference between
    "clean" and "needed a retry" is the whole mechanic, and a vague sparkle effect
    would hide exactly the number the player needs to learn from. */
 .duelStrike{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;
-  border-radius:10px;font-size:17px;font-weight:700;letter-spacing:.04em}
+  border-radius:10px;font-size:21.25px;font-weight:700;letter-spacing:.04em}
 .duelStrike.clean{background:rgba(95,208,168,.14);border:1px solid rgba(95,208,168,.4);color:#bff5dd}
 .duelStrike.sloppy{background:rgba(255,196,106,.12);border:1px solid rgba(255,196,106,.36);color:#ffdda6}
 .duelStrike.miss{background:rgba(255,138,138,.12);border:1px solid rgba(255,138,138,.36);color:#ffc9c9}
-.duelDmg{font-size:20.8px;font-weight:850;color:#8ff0c8;font-variant-numeric:tabular-nums}
+.duelDmg{font-size:26px;font-weight:850;color:#8ff0c8;font-variant-numeric:tabular-nums}
 .duelStrike.sloppy .duelDmg{color:#ffc46a}
 .duelHeal{color:#ffb0b0}
 .duelBreak{color:#ffd86a;letter-spacing:.1em}
@@ -517,15 +525,15 @@ body{-webkit-user-select:none;user-select:none}
 /* The finisher banner and the stance callout share a slot: a strike is either
    the last one or a turn, never both. */
 .duelFinish{margin-left:auto;padding:2px 9px;border-radius:6px;background:#ffd86a;color:#241a05;
-  font-size:17px;font-weight:850;letter-spacing:.06em}
+  font-size:21.25px;font-weight:850;letter-spacing:.06em}
 /* "FINISH IT" sits in the head while the question is on screen; the strike badge
    below reports the same fact after the answer lands. */
 .duelFin{padding:3px 10px;border-radius:6px;background:#ffd86a;color:#241a05;
-  font-size:17px;font-weight:850;letter-spacing:.08em}
+  font-size:21.25px;font-weight:850;letter-spacing:.08em}
 .duelBar.fin{border-color:rgba(255,216,106,.62);box-shadow:inset 0 0 40px rgba(255,216,106,.12)}
 .duelBar.fin .duelName{color:#fff3cf}
 .duelTurn{padding:2px 9px;border-radius:6px;background:rgba(255,255,255,.1);color:#ffd8a8;
-  font-size:17px;font-weight:750;letter-spacing:.06em}
+  font-size:21.25px;font-weight:750;letter-spacing:.06em}
 .duelStrike.finisher{background:rgba(255,216,106,.16);border-color:rgba(255,216,106,.55);color:#ffeab5}
 /* Recap version: same bar, but flatter, because it is now a record of what
    happened rather than a live thing the player is fighting. */
@@ -536,71 +544,77 @@ body{-webkit-user-select:none;user-select:none}
 .duelRecap.metallic{border-color:rgba(255,216,106,.3)}
 .duelRecap.won{border-color:rgba(143,240,200,.5);box-shadow:inset 0 0 30px rgba(95,208,168,.08)}
 .duelRecapHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
-.duelRecapHead span{font-size:17px;font-weight:850;letter-spacing:.12em;color:#8ff0c8}
-.duelRecapHead b{font-size:19.5px;color:#f0fff9}
-.duelRecapHead i{margin-left:auto;font-style:normal;font-size:17px;font-weight:700;letter-spacing:.08em;
+.duelRecapHead span{font-size:21.25px;font-weight:850;letter-spacing:.12em;color:#8ff0c8}
+.duelRecapHead b{font-size:24.38px;color:#f0fff9}
+.duelRecapHead i{margin-left:auto;font-style:normal;font-size:21.25px;font-weight:700;letter-spacing:.08em;
   color:#b5d9ce;padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.06)}
 .duelRecap.won .duelRecapHead i{color:#06231c;background:#8ff0c8}
 .duelRecapFoot{display:flex;align-items:baseline;gap:12px;margin-top:8px}
-.duelRecapFoot>span:first-child{font-size:18px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
-.duelWhy{margin:10px 0 0;font-size:17.6px;line-height:1.5;color:#b4d1c8}
+.duelRecapFoot>span:first-child{font-size:22.5px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
+.duelWhy{margin:10px 0 0;font-size:22px;line-height:1.5;color:#b4d1c8}
 .rewardChip.duelChip{background:rgba(255,216,106,.14);border-color:rgba(255,216,106,.45);color:#ffe9a8}
 
 .lessonObjective{display:flex;align-items:center;gap:12px;margin:0 0 12px}
-.lessonObjective span{padding:4px 8px;border-radius:5px;background:#5fd0a8;color:#09231a;font-size:17.32px;font-weight:850;letter-spacing:.09em;white-space:nowrap}
-.lessonObjective b{font-size:17.98px;letter-spacing:.08em;color:#b5d9ce;font-weight:650}
+.lessonObjective span{padding:4px 8px;border-radius:5px;background:#5fd0a8;color:#09231a;font-size:21.65px;font-weight:850;letter-spacing:.09em;white-space:nowrap}
+.lessonObjective b{font-size:22.48px;letter-spacing:.08em;color:#b5d9ce;font-weight:650}
 .chemLessonGrid{display:grid;grid-template-columns:minmax(280px,.88fr) minmax(350px,1.12fr);gap:24px;align-items:start}
 .chemVisual{position:sticky;top:0;padding:16px;border:1px solid rgba(125,211,203,.2);border-radius:16px;background:linear-gradient(160deg,rgba(21,46,50,.78),rgba(8,22,29,.78));overflow:hidden}
 .chemVisual:after{content:"";position:absolute;inset:auto -40px -70px auto;width:170px;height:170px;border-radius:50%;background:rgba(95,208,168,.055);pointer-events:none}
-.chemFormula{text-align:center;font-size:45.92px;line-height:1.1;font-weight:750;letter-spacing:.02em;color:#f0fff9;margin:1px 0 14px;text-shadow:0 0 24px rgba(143,240,200,.20)}
+.chemFormula{text-align:center;font-size:57.4px;line-height:1.1;font-weight:750;letter-spacing:.02em;color:#f0fff9;margin:1px 0 14px;text-shadow:0 0 24px rgba(143,240,200,.20)}
 .chemArt{display:grid;place-items:center;min-height:150px}
 .chemArt svg{display:block;width:100%;height:auto;max-height:190px}
-.chemCaption{margin-top:12px;font-size:18.28px;line-height:1.5;color:#b4d1c8;text-align:center}
-.chemKey{display:flex;gap:13px;justify-content:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);font-size:17.32px;color:#74988e}
+.chemCaption{margin-top:12px;font-size:22.85px;line-height:1.5;color:#b4d1c8;text-align:center}
+.chemKey{display:flex;gap:13px;justify-content:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.07);font-size:21.65px;color:#74988e}
+/* The diagram legends used to be SVG <text>, which cannot wrap: fitting the
+   enlarged type meant widening every viewBox, which only shrank the drawing
+   (10.7px on a 1024 screen). As HTML the text wraps and keeps its real size. */
+.bondLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:10px;font-size:20.25px;line-height:1.35;color:#a5f5d5}
+.bondLegend span{white-space:nowrap}
+.bondLegend span:first-child{color:#ffd86a}
 .chemKey span{display:flex;align-items:center;gap:5px}
 .chemKey i{display:inline-block;width:7px;height:7px;border-radius:50%}
 .dotGold{background:#ffd86a}.dotBlue{background:#76cfff}
 .elementCards{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:150px}
 .elementCards>div{display:flex;flex-direction:column;align-items:center;justify-content:center;width:116px;height:116px;border-radius:20px;background:linear-gradient(145deg,#254c51,#172c38);border:1px solid #559b95;box-shadow:inset 0 0 30px rgba(109,217,197,.05)}
-.elementCards b{font-size:34.65px;color:#effff9}.elementCards span{margin-top:8px;font-size:17px;letter-spacing:.12em;color:#9dc8bb;font-weight:700}
-.elementCards>i{font-size:25.6px;font-style:normal;color:#749d93}
+.elementCards b{font-size:43.31px;color:#effff9}.elementCards span{margin-top:8px;font-size:21.25px;letter-spacing:.12em;color:#9dc8bb;font-weight:700}
+.elementCards>i{font-size:32px;font-style:normal;color:#749d93}
 /* Three different elements (e.g. NH4Cl) need narrower cards so the row still
    fits inside the evidence panel instead of overflowing it. */
 .elementCards.p3{gap:9px}
 .elementCards.p3>div{width:86px;height:86px;border-radius:16px}
-.elementCards.p3 b{font-size:25.6px}
-.elementCards.p3>i{font-size:19.5px}
+.elementCards.p3 b{font-size:32px}
+.elementCards.p3>i{font-size:24.38px}
 .elementCards.p1>div{width:124px;height:124px;background:linear-gradient(145deg,#2b4a45,#16292f);border-color:#7bbf9d}
-.elementCards.p1 b{font-size:40.8px}
-.chemQuestion .qBlock{font-size:21.75px;line-height:1.42;font-weight:680;margin:2px 0 7px;color:#f0faf6}
-.chemQuestion .qZh{font-size:18.28px;line-height:1.5;margin-bottom:14px;color:#94b5aa}
+.elementCards.p1 b{font-size:51px}
+.chemQuestion .qBlock{font-size:27.19px;line-height:1.42;font-weight:680;margin:2px 0 7px;color:#f0faf6}
+.chemQuestion .qZh{font-size:22.85px;line-height:1.5;margin-bottom:14px;color:#94b5aa}
 .chemQuestion .options{gap:10px}
-.chemQuestion .opt{display:grid;grid-template-columns:30px 1fr 20px;align-items:center;gap:10px;min-height:57px;padding:10px 12px;font-size:18.82px;border-color:rgba(163,205,194,.18);background:rgba(255,255,255,.037)}
-.optLetter{display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(255,255,255,.18);border-radius:8px;color:#9fbcb2;font-size:17.98px;font-weight:750}
-.optText{min-width:0}.optArrow{color:#577a70;font-size:19.3px;transition:.15s}
+.chemQuestion .opt{display:grid;grid-template-columns:30px 1fr 20px;align-items:center;gap:10px;min-height:57px;padding:10px 12px;font-size:23.53px;border-color:rgba(163,205,194,.18);background:rgba(255,255,255,.037)}
+.optLetter{display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(255,255,255,.18);border-radius:8px;color:#9fbcb2;font-size:22.48px;font-weight:750}
+.optText{min-width:0}.optArrow{color:#577a70;font-size:24.13px;transition:.15s}
 .chemQuestion .opt:hover .optArrow,.chemQuestion .opt.kbdFocus .optArrow{color:#8ff0c8;transform:translateX(2px)}
 .chemQuestion .opt:hover,.chemQuestion .opt.kbdFocus{border-color:#72c9ac;background:rgba(95,208,168,.09);outline:none}
 .options.answered .opt{opacity:.58}.options.answered .opt.correct{opacity:1}.options.answered .opt.wrong{opacity:1}
-.chemQuestion .fb{font-size:18.28px;line-height:1.55;max-height:300px;overflow:auto}
-.answerKey,.answerMiss{padding:11px 13px}.answerKey p,.answerMiss p{margin:5px 0 0;font-size:18.28px}.answerKey strong,.answerMiss strong{font-size:18.52px;margin-top:5px}
-.misconceptionRepair{margin-top:0;margin-bottom:8px}.misconceptionRepair>span{letter-spacing:.07em;font-size:17.72px!important}
+.chemQuestion .fb{font-size:22.85px;line-height:1.55;max-height:300px;overflow:auto}
+.answerKey,.answerMiss{padding:11px 13px}.answerKey p,.answerMiss p{margin:5px 0 0;font-size:22.85px}.answerKey strong,.answerMiss strong{font-size:23.15px;margin-top:5px}
+.misconceptionRepair{margin-top:0;margin-bottom:8px}.misconceptionRepair>span{letter-spacing:.07em;font-size:22.15px!important}
 #dialogModal .modalFoot{margin-top:12px;padding-top:12px;align-items:center}
 #dialogModal #dialogHintBtn{margin-right:auto}
-#dialogModal .modalFoot .primary{font-size:18.52px;padding:11px 20px}
-#dialogModal .kbdHint{margin-top:10px;color:#6e9186;font-size:17.72px;text-align:right}
+#dialogModal .modalFoot .primary{font-size:23.15px;padding:11px 20px}
+#dialogModal .kbdHint{margin-top:10px;color:#6e9186;font-size:22.15px;text-align:right}
 /* Pair counter is a scaffold, never a memory-only blank. */
 .pairsAsk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0}
 .pairsAsk label{gap:8px;padding:12px;border:1px solid rgba(255,255,255,.11);border-radius:12px;background:rgba(255,255,255,.025)}
-.pairsAsk label>span{font-size:17.72px;font-weight:750;letter-spacing:.04em;color:#d5eae3}
-.pairsAsk label small{display:block;margin-top:3px;font-size:17.32px;font-weight:400;letter-spacing:0;color:#789c90}
+.pairsAsk label>span{font-size:22.15px;font-weight:750;letter-spacing:.04em;color:#d5eae3}
+.pairsAsk label small{display:block;margin-top:3px;font-size:21.65px;font-weight:400;letter-spacing:0;color:#789c90}
 .numberStepper{display:grid;grid-template-columns:38px 1fr 38px;gap:5px}
-.numberStepper button{height:43px;border:1px solid rgba(143,240,200,.25);border-radius:8px;background:rgba(95,208,168,.09);color:#caffeb;font-size:22.7px;cursor:pointer}
+.numberStepper button{height:43px;border:1px solid rgba(143,240,200,.25);border-radius:8px;background:rgba(95,208,168,.09);color:#caffeb;font-size:28.38px;cursor:pointer}
 .numberStepper button:hover{background:rgba(95,208,168,.20);border-color:#8ff0c8}
-.pairsAsk .numberStepper input{width:100%;min-width:0;height:43px;font-size:21.75px;padding:0 4px}
-.electronTotal{padding:9px 12px;border-radius:8px;background:rgba(118,207,255,.07);color:#9fcbe0;font-size:17.98px;text-align:center;margin:7px 0 7px}
+.pairsAsk .numberStepper input{width:100%;min-width:0;height:43px;font-size:27.19px;padding:0 4px}
+.electronTotal{padding:9px 12px;border-radius:8px;background:rgba(118,207,255,.07);color:#9fcbe0;font-size:22.48px;text-align:center;margin:7px 0 7px}
 .pairCheck{margin-top:0!important;padding:11px 18px!important}
 .challengeComplete{padding:15px 18px;border:1px solid rgba(143,240,200,.35);border-radius:14px;background:linear-gradient(110deg,rgba(58,149,116,.16),rgba(61,116,155,.10));text-align:center}
-.challengeComplete>span{font-size:18.28px;font-weight:800;letter-spacing:.11em;color:#9ff0cb}
+.challengeComplete>span{font-size:22.85px;font-weight:800;letter-spacing:.11em;color:#9ff0cb}
 /* Perfect run: the card itself becomes the celebration (the old full-screen
    PERFECT BOND banner needed top:22% and overlapped this heading). */
 .challengeComplete.perfect{border-color:rgba(255,216,106,.55);background:linear-gradient(110deg,rgba(255,216,106,.16),rgba(58,149,116,.12));box-shadow:0 0 0 1px rgba(255,216,106,.18),0 10px 34px rgba(255,180,60,.14);animation:recapPerfectIn .5s cubic-bezier(.2,.9,.3,1)}
@@ -610,9 +624,9 @@ body{-webkit-user-select:none;user-select:none}
 /* Story beat shown inside the recap: the quest's own closing line, so the
    narrative lands in the same card the player screenshots for revision. */
 .recapStory{margin:10px 0 0;padding:9px 14px;border-radius:12px;border-left:3px solid #7fd9b4;background:linear-gradient(110deg,rgba(127,217,180,.10),rgba(255,255,255,.02))}
-.recapStory>span{display:block;font-size:17.56px;font-weight:800;letter-spacing:.15em;color:#7fd9b4}
-.recapStory>p{margin:5px 0 0;font-size:18.4px;line-height:1.6;color:#c3ded2;font-style:italic}
-.recapStory>b{display:inline-block;margin-top:6px;font-size:17.98px;letter-spacing:.05em;color:#ffd86a}
+.recapStory>span{display:block;font-size:21.95px;font-weight:800;letter-spacing:.15em;color:#7fd9b4}
+.recapStory>p{margin:5px 0 0;font-size:23px;line-height:1.6;color:#c3ded2;font-style:italic}
+.recapStory>b{display:inline-block;margin-top:6px;font-size:22.48px;letter-spacing:.05em;color:#ffd86a}
 @keyframes recapStoryIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .recapStory{animation:recapStoryIn .38s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:.34s}
 @media (prefers-reduced-motion:reduce){.recapStory{animation:none}}
@@ -625,11 +639,11 @@ body{-webkit-user-select:none;user-select:none}
 #chapterCard{position:fixed;left:50%;top:16%;transform:translate(-50%,-10px);z-index:24;width:min(520px,calc(100vw - 40px));padding:18px 24px 20px;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.9,.3,1);background:linear-gradient(180deg,rgba(9,20,24,.95),rgba(9,20,24,.82));border:1px solid rgba(127,217,180,.35);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
 #chapterCard::after{content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);width:64%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,216,106,.8),transparent)}
 #chapterCard.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
-#chapterCard>span{display:block;font-size:17.72px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#7fd9b4}
-#chapterCard>b{display:block;margin:7px 0 0;font-size:26.6px;letter-spacing:.06em;color:#f2fff9;line-height:1.12}
-#chapterCard>p{margin:8px 0 0;font-size:18.4px;line-height:1.55;color:#a9c9bd}
-#chapterNext{display:block;margin:12px 0 0;padding-top:11px;border-top:1px solid rgba(127,217,180,.22);font-size:18.16px;line-height:1.55;color:#ffd86a;text-align:left}
-@media (max-width:900px){#chapterCard{top:12%;padding:14px 18px 16px}#chapterCard>b{font-size:20.8px}#chapterCard>p{font-size:18.16px}}
+#chapterCard>span{display:block;font-size:22.15px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#7fd9b4}
+#chapterCard>b{display:block;margin:7px 0 0;font-size:33.25px;letter-spacing:.06em;color:#f2fff9;line-height:1.12}
+#chapterCard>p{margin:8px 0 0;font-size:23px;line-height:1.55;color:#a9c9bd}
+#chapterNext{display:block;margin:12px 0 0;padding-top:11px;border-top:1px solid rgba(127,217,180,.22);font-size:22.7px;line-height:1.55;color:#ffd86a;text-align:left}
+@media (max-width:900px){#chapterCard{top:12%;padding:14px 18px 16px}#chapterCard>b{font-size:26px}#chapterCard>p{font-size:22.7px}}
 /* On a phone the chapter card covers the quest panel and the training banner,
    and at .82 the body copy had both of them ghosting through it. An
    announcement that is read once must be opaque; the layered look only works
@@ -638,11 +652,11 @@ body{-webkit-user-select:none;user-select:none}
   #chapterCard{top:9%;width:calc(100vw - 24px);padding:13px 15px 15px;
     background:linear-gradient(180deg,rgba(9,20,24,.985),rgba(9,20,24,.97));
     box-shadow:0 20px 48px rgba(0,0,0,.72),0 0 0 1px rgba(0,0,0,.35)}
-  #chapterCard>b{font-size:20.28px;line-height:1.16}
-  #chapterCard>p{font-size:17.72px;line-height:1.45}
-  #chapterNext{font-size:17.4px;line-height:1.45;margin-top:9px;padding-top:8px}
+  #chapterCard>b{font-size:25.35px;line-height:1.16}
+  #chapterCard>p{font-size:22.15px;line-height:1.45}
+  #chapterNext{font-size:21.75px;line-height:1.45;margin-top:9px;padding-top:8px}
 }
-@media (prefers-reduced-motion:reduce){.challengeComplete.perfect{animation:none}}.challengeComplete h2{margin:5px 0;font-size:31.6px;color:#f0fff8}.challengeComplete p{margin:0;color:#a9cabe;font-size:18.4px}
+@media (prefers-reduced-motion:reduce){.challengeComplete.perfect{animation:none}}.challengeComplete h2{margin:5px 0;font-size:39.5px;color:#f0fff8}.challengeComplete p{margin:0;color:#a9cabe;font-size:23px}
 
 /* ---- recap mode: the summary page is the one screen a student screenshots ----
    It drops the step dots, the NPC story line and the head padding so the larger
@@ -674,13 +688,13 @@ body{-webkit-user-select:none;user-select:none}
 /* On the recap card "Back to world" is the only action left, so it must not look
    like the grey dismissal button it is on every other screen. */
 #dialogModal .modalCard.recapMode .footExit{background:linear-gradient(135deg,#5fd0a8,#7fe3c4);
-  border-color:#5fd0a8;color:#06231c;font-weight:650;padding:10px 22px;font-size:18.4px}
+  border-color:#5fd0a8;color:#06231c;font-weight:650;padding:10px 22px;font-size:23px}
 /* ---- the recap is the revision asset, so it reads as a headline, not fine print ----
    Every line below was 12-14 px, which made the one screen a student is meant to
    screenshot and revise from the least readable thing in the game. */
 .recapHead{margin:12px 0 9px;padding:11px 15px;border-radius:12px;border:1px solid rgba(143,240,200,.3);background:linear-gradient(110deg,rgba(58,149,116,.14),rgba(61,116,155,.06))}
-.recapHead>span{display:block;font-size:18.16px;font-weight:800;letter-spacing:.14em;color:#9ff0cb}
-.recapHead>p{margin:6px 0 0;font-size:18.82px;line-height:1.62;color:#d6efe6}
+.recapHead>span{display:block;font-size:22.7px;font-weight:800;letter-spacing:.14em;color:#9ff0cb}
+.recapHead>p{margin:6px 0 0;font-size:23.53px;line-height:1.62;color:#d6efe6}
 .reasonRecap{margin:0 0 12px;display:grid;gap:10px}
 /* Two columns on a wide card so the whole chain — and the poster handoff
    underneath it — fits without scrolling. */
@@ -691,14 +705,14 @@ body{-webkit-user-select:none;user-select:none}
 .recapStep{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.045);border-left:3px solid #579d88;animation:recapStepIn .42s cubic-bezier(.2,.9,.3,1) backwards}
 .recapStep:nth-child(1){animation-delay:.05s}.recapStep:nth-child(2){animation-delay:.13s}
 .recapStep:nth-child(3){animation-delay:.21s}.recapStep:nth-child(4){animation-delay:.29s}
-.recapStep>i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(160deg,#3d8f74,#2b6a5c);color:#e6fff6;font-size:19.05px;font-style:normal;font-weight:800;box-shadow:0 0 0 1px rgba(143,240,200,.25)}
-.recapStep b{font-size:20.15px;line-height:1.32;color:#f0fff9;letter-spacing:.01em}
-.recapStep p{margin:6px 0 0;font-size:18.64px;line-height:1.66;color:#b3cfc4}
+.recapStep>i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(160deg,#3d8f74,#2b6a5c);color:#e6fff6;font-size:23.81px;font-style:normal;font-weight:800;box-shadow:0 0 0 1px rgba(143,240,200,.25)}
+.recapStep b{font-size:25.19px;line-height:1.32;color:#f0fff9;letter-spacing:.01em}
+.recapStep p{margin:6px 0 0;font-size:23.3px;line-height:1.66;color:#b3cfc4}
 .recapHandoff{margin:10px 0 0;padding:10px 15px;border-radius:12px;display:grid;gap:5px;background:linear-gradient(110deg,rgba(255,216,106,.13),rgba(255,216,106,.03));border:1px dashed rgba(255,216,106,.45)}
-.recapHandoff>b{font-size:18.64px;color:#ffd86a;letter-spacing:.02em}
-.recapHandoff>span{font-size:18.4px;line-height:1.6;color:#c8ddd3}
-.recapHandoff>.recapNext{display:block;margin-top:2px;padding-top:7px;border-top:1px dashed rgba(255,216,106,.35);font-size:18.16px;color:#9fe8c6}
-.recapProgress{text-align:center;color:#8fb2a6;font-size:18.16px;margin-top:10px}
+.recapHandoff>b{font-size:23.3px;color:#ffd86a;letter-spacing:.02em}
+.recapHandoff>span{font-size:23px;line-height:1.6;color:#c8ddd3}
+.recapHandoff>.recapNext{display:block;margin-top:2px;padding-top:7px;border-top:1px dashed rgba(255,216,106,.35);font-size:22.7px;color:#9fe8c6}
+.recapProgress{text-align:center;color:#8fb2a6;font-size:22.7px;margin-top:10px}
 /* ---- the whole ending on one screen ----
    Measured at 1366x768 the recap body was 873 px tall inside a 607 px window,
    so the last two reasoning cards sat below the fold and were cut mid-sentence
@@ -755,37 +769,37 @@ body{-webkit-user-select:none;user-select:none}
 
 #dcActions .labChoices{margin:0}
 .recapMore{margin:10px 0 0;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.03)}
-.recapMore>summary{cursor:pointer;padding:11px 14px;font-size:18.16px;font-weight:700;color:#9ff0cb;list-style:none;display:flex;align-items:center;gap:9px;min-height:44px}
+.recapMore>summary{cursor:pointer;padding:11px 14px;font-size:22.7px;font-weight:700;color:#9ff0cb;list-style:none;display:flex;align-items:center;gap:9px;min-height:44px}
 .recapMore>summary::-webkit-details-marker{display:none}
-.recapMore>summary::before{content:'▸';color:#6fb8a0;font-size:19px;transition:transform .16s}
+.recapMore>summary::before{content:'▸';color:#6fb8a0;font-size:23.75px;transition:transform .16s}
 .recapMore[open]>summary::before{transform:rotate(90deg)}
 .recapMore>summary:hover{color:#c9ffe8}
 .recapDetailStep{padding:9px 14px 12px;border-top:1px solid rgba(255,255,255,.08)}
-.recapDetailStep>b{display:block;font-size:18.16px;color:#dff6ec;margin-bottom:4px}
-.recapDetailStep>p{margin:0;font-size:18.16px;line-height:1.62;color:#b3cfc4}
+.recapDetailStep>b{display:block;font-size:22.7px;color:#dff6ec;margin-bottom:4px}
+.recapDetailStep>p{margin:0;font-size:22.7px;line-height:1.62;color:#b3cfc4}
 @keyframes recapStepIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.recapStep{animation:none}}
 /* A quiet action prompt, not another blocking tutorial window. */
 #bigHint.bh{max-width:min(690px,88vw);border-width:1px;background:linear-gradient(105deg,rgba(11,28,30,.96),rgba(13,25,36,.96));box-shadow:0 12px 45px rgba(0,0,0,.34),0 0 30px rgba(95,208,168,.08)}
-#bigHint .bhText{font-size:24.6px;letter-spacing:.025em}#bigHint .bhSub{max-width:610px;line-height:1.5}#bigHint .bhChemLine{max-width:610px}
+#bigHint .bhText{font-size:30.75px;letter-spacing:.025em}#bigHint .bhSub{max-width:610px;line-height:1.5}#bigHint .bhChemLine{max-width:610px}
 @media(max-width:800px){
- #dialogModal .modalCard{padding:16px;max-height:96vh}.chemLessonGrid{grid-template-columns:1fr;gap:14px}.chemVisual{position:static;padding:11px}.chemFormula{font-size:32.6px;margin-bottom:8px}.chemArt{min-height:100px}.chemArt svg{max-height:130px}.chemCaption{font-size:17.72px;margin-top:7px}.chemKey{display:none}.chemQuestion .qBlock{font-size:19.5px}
+ #dialogModal .modalCard{padding:16px;max-height:96vh}.chemLessonGrid{grid-template-columns:1fr;gap:14px}.chemVisual{position:static;padding:11px}.chemFormula{font-size:40.75px;margin-bottom:8px}.chemArt{min-height:100px}.chemArt svg{max-height:130px}.chemCaption{font-size:22.15px;margin-top:7px}.chemKey{display:none}.chemQuestion .qBlock{font-size:24.38px}
  #dialogModal .stepDots .d{padding:0 6px;justify-content:center}#dialogModal .stepDots .d span{display:none}
- .elementCards{min-height:100px}.elementCards>div{width:85px;height:85px}.elementCards b{font-size:27.6px}
- #dialogModal .npcLine{font-size:17.72px}.lessonObjective{margin-bottom:9px}.chemQuestion .opt{min-height:51px;font-size:18.52px}
+ .elementCards{min-height:100px}.elementCards>div{width:85px;height:85px}.elementCards b{font-size:34.5px}
+ #dialogModal .npcLine{font-size:22.15px}.lessonObjective{margin-bottom:9px}.chemQuestion .opt{min-height:51px;font-size:23.15px}
  /* The duel bar costs 177 px tall on a phone when every line wraps, which is
     most of a 390x844 dialog body. Same information, packed: kicker and state
     share a row with the name, the flavour line is the only thing dropped. */
  .duelBar{padding:9px 12px 8px;margin-bottom:11px}
  .duelHead{gap:7px;margin-bottom:7px}
- .duelKicker{font-size:17px;letter-spacing:.08em}
- .duelName{font-size:17.72px}
- .duelState{margin-left:0;font-size:17px;padding:1px 7px}
+ .duelKicker{font-size:21.25px;letter-spacing:.08em}
+ .duelName{font-size:22.15px}
+ .duelState{margin-left:0;font-size:21.25px;padding:1px 7px}
  .duelFoot{margin-top:6px;gap:9px}
- .duelHp{font-size:17px}
+ .duelHp{font-size:21.25px}
  .duelLine{display:none}
 }
-@media(max-height:720px) and (min-width:801px){.chemFormula{font-size:34.65px}.chemArt{min-height:115px}.chemArt svg{max-height:130px}.chemCaption{margin-top:8px}.chemKey{margin-top:7px;padding-top:7px}.chemVisual{padding:12px}.chemQuestion .opt{min-height:48px}.chemQuestion .qBlock{font-size:20.15px}}
+@media(max-height:720px) and (min-width:801px){.chemFormula{font-size:43.31px}.chemArt{min-height:115px}.chemArt svg{max-height:130px}.chemCaption{margin-top:8px}.chemKey{margin-top:7px;padding-top:7px}.chemVisual{padding:12px}.chemQuestion .opt{min-height:48px}.chemQuestion .qBlock{font-size:25.19px}}
 
 /* Phones: the dialogue head used to eat the card. On a 390x844 phone the
    chapter kicker (4 lines) plus the sage's quote (12 lines) took 530 px of an
@@ -805,18 +819,18 @@ body{-webkit-user-select:none;user-select:none}
   #dialogModal .modalCard{padding:13px 16px}
   #dialogModal .modalHead{margin-bottom:7px;gap:8px}
   #dialogModal #npcChapter{display:none}
-  #dialogModal #npcLine{max-height:7em;overflow-y:auto;font-size:17.4px;line-height:1.34;
+  #dialogModal #npcLine{max-height:7em;overflow-y:auto;font-size:21.75px;line-height:1.34;
     padding-right:6px;scrollbar-width:thin;overscroll-behavior:contain}
   #dialogModal #npcLine::-webkit-scrollbar{width:5px}
   #dialogModal #npcLine::-webkit-scrollbar-thumb{background:rgba(143,240,200,.34);border-radius:3px}
-  #dialogModal #npcName{font-size:19.5px}
+  #dialogModal #npcName{font-size:24.38px}
   .duelBar{margin-bottom:9px}
   /* "STEP 1 / 4" wrapped to two lines on a 360px phone and the objective then
      pushed into a ragged column. Keeping the counter on one line costs 12 px
      and lets the objective use the rest of the row. */
   .lessonObjective{gap:9px;align-items:flex-start}
-  .lessonObjective span{white-space:nowrap;padding:3px 7px;font-size:17px}
-  .lessonObjective b{font-size:17.4px;line-height:1.28}
+  .lessonObjective span{white-space:nowrap;padding:3px 7px;font-size:21.25px}
+  .lessonObjective b{font-size:21.75px;line-height:1.28}
   /* The review modal repeated its own purpose three times over: a wrapping
      kicker, a two-line title and a six-line subtitle left 284 px for the
      question on a 390 px phone. The kicker is decoration, and the subtitle is
@@ -825,10 +839,10 @@ body{-webkit-user-select:none;user-select:none}
   .reviewCard{padding:13px 16px}
   .reviewCard .kicker{display:none}
   .reviewCard .modalHead{margin-bottom:9px;gap:10px}
-  .reviewIcon{width:38px;height:38px;flex:0 0 38px;font-size:23px}
+  .reviewIcon{width:38px;height:38px;flex:0 0 38px;font-size:28.75px}
   .reviewCard #reviewSub{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
-    font-size:17.4px;line-height:1.34}
-  .reviewAsk b{font-size:19px}
+    font-size:21.75px;line-height:1.34}
+  .reviewAsk b{font-size:23.75px}
   .reviewRow{gap:9px;padding:9px 11px}
   .reviewFormula{min-width:0}
   /* 360 × 640 still pushed "Next question" below the fold, which costs a scroll
@@ -840,7 +854,7 @@ body{-webkit-user-select:none;user-select:none}
     .reviewProgress{margin-bottom:9px}
     .reviewAsk{margin-bottom:9px}
     #reviewBody .answerKey{padding:9px 11px}
-    #reviewBody .answerKey p,#reviewBody .answerMiss p{font-size:17.4px;line-height:1.34;margin:4px 0 0}
+    #reviewBody .answerKey p,#reviewBody .answerMiss p{font-size:21.75px;line-height:1.34;margin:4px 0 0}
     #reviewNextBtn{margin-top:9px}
   }
   /* The index is a scan surface: on a phone it must show a compound, its name
@@ -849,16 +863,16 @@ body{-webkit-user-select:none;user-select:none}
   .indexCard{padding:13px 16px}
   .indexCard .kicker{display:none}
   .indexCard .modalHead{margin-bottom:9px;gap:10px}
-  .indexIcon{width:38px;height:38px;flex:0 0 38px;font-size:23px}
+  .indexIcon{width:38px;height:38px;flex:0 0 38px;font-size:28.75px}
   /* The subtitle explained the whole idea in ten lines on a 390 phone, which
      left three rows of the thing it described. The empty state and the dimmed
      rows say the same thing in one glance, so it is clamped, not dropped. */
   .indexCard #indexSub{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
-    font-size:17.4px;line-height:1.34}
-  .indexTab{padding:5px 11px;font-size:17px}
+    font-size:21.75px;line-height:1.34}
+  .indexTab{padding:5px 11px;font-size:21.25px}
   .indexRow{gap:9px;padding:7px 10px}
-  .indexFormula{min-width:62px;font-size:18.16px}
-  .indexPip{width:20px;height:20px;font-size:17px}
+  .indexFormula{min-width:62px;font-size:22.7px}
+  .indexPip{width:20px;height:20px;font-size:21.25px}
   .indexSteps{display:none}
   @media (max-height:700px){
     .indexCard #indexSub{display:none}
@@ -873,9 +887,9 @@ body{-webkit-user-select:none;user-select:none}
   .recordCard{padding:13px 16px}
   .recordCard .kicker{display:none}
   .recordCard .modalHead{margin-bottom:9px;gap:10px}
-  .recordIcon{width:38px;height:38px;flex:0 0 38px;font-size:23px}
+  .recordIcon{width:38px;height:38px;flex:0 0 38px;font-size:28.75px}
   .recordCard #recordSub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
-    font-size:17.4px;line-height:1.34}
+    font-size:21.75px;line-height:1.34}
   #recordTable{max-height:26vh}
   @media (max-height:700px){
     .recordCard #recordSub{display:none}
@@ -890,10 +904,10 @@ body{-webkit-user-select:none;user-select:none}
 /* Two boxes stacked as flex items because each label is `flex:0 0 auto` and
    wider than half the column, so they wrapped onto separate rows and the pair
    block measured 264 px - the single biggest consumer on the counting step. */
-.pairsAsk label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:18.16px;color:#a9c9bf}
+.pairsAsk label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:22.7px;color:#a9c9bf}
 .pairsAsk label span{letter-spacing:.01em}
 .pairsAsk input{width:104px;height:46px;padding:0 12px;border-radius:10px;border:1px solid rgba(140,240,200,.32);
-  background:rgba(6,14,16,.85);color:#eafff6;font-size:22.7px;font-weight:700;line-height:1;font-family:var(--uiFont,'inherit');text-align:center;
+  background:rgba(6,14,16,.85);color:#eafff6;font-size:28.38px;font-weight:700;line-height:1;font-family:var(--uiFont,'inherit');text-align:center;
   transition:border-color .14s,box-shadow .14s;font-family:inherit}
 .pairsAsk input:focus{outline:none;border-color:#8ff0c8;box-shadow:0 0 0 3px rgba(143,240,200,.18)}
 /* The count boxes are text inputs, not type=number: a numeric field accepts
@@ -928,9 +942,9 @@ body{-webkit-user-select:none;user-select:none}
 @media (max-width:620px){
   #dotcrossModal .modalCard{padding:14px 16px;position:relative}
   #dotcrossModal .modalHead{margin-bottom:9px;gap:9px;padding-right:0}
-  #dotcrossModal .chestIcon{width:34px;height:34px;flex:0 0 34px;font-size:17.6px;border-radius:10px}
-    #dotcrossModal #dcTitle{font-size:18.16px;padding-right:78px}
-  #dotcrossModal #dcSub{max-height:6.2em;overflow-y:auto;font-size:17.4px;line-height:1.34;
+  #dotcrossModal .chestIcon{width:34px;height:34px;flex:0 0 34px;font-size:22px;border-radius:10px}
+    #dotcrossModal #dcTitle{font-size:22.7px;padding-right:78px}
+  #dotcrossModal #dcSub{max-height:6.2em;overflow-y:auto;font-size:21.75px;line-height:1.34;
     padding-right:5px;scrollbar-width:thin;overscroll-behavior:contain}
   #dotcrossModal #dcSub::-webkit-scrollbar{width:5px}
   #dotcrossModal #dcSub::-webkit-scrollbar-thumb{background:rgba(143,240,200,.34);border-radius:3px}
@@ -938,20 +952,20 @@ body{-webkit-user-select:none;user-select:none}
 .footHelpGroup{display:flex;gap:8px;align-items:center;flex:0 0 auto}
 .footGo{display:flex;gap:10px;align-items:center;margin-left:auto;flex:0 0 auto}
 .footGo .labChoices{margin-top:0}
-.footHelp{font-size:18.16px;padding:8px 14px;opacity:.86}
+.footHelp{font-size:22.7px;padding:8px 14px;opacity:.86}
 .footHelp:hover{opacity:1}
-.footExit{font-size:18.16px;padding:8px 14px;background:none;border-color:rgba(255,255,255,.12);color:#93a8a0}
-.footPrimary{min-width:132px;font-size:18.64px;font-weight:650;letter-spacing:.01em}
+.footExit{font-size:22.7px;padding:8px 14px;background:none;border-color:rgba(255,255,255,.12);color:#93a8a0}
+.footPrimary{min-width:132px;font-size:23.3px;font-weight:650;letter-spacing:.01em}
 .modalBody{overflow-y:auto;flex:1 1 auto;min-height:0;padding-right:3px;scrollbar-width:thin}
 .modalBody::-webkit-scrollbar{width:8px}
 .modalBody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
-.ghost{pointer-events:auto;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);color:#bcd4cb;border-radius:10px;padding:9px 16px;font-size:18.28px;cursor:pointer;transition:.14s;font-family:inherit}
+.ghost{pointer-events:auto;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);color:#bcd4cb;border-radius:10px;padding:9px 16px;font-size:22.85px;cursor:pointer;transition:.14s;font-family:inherit}
 .ghost:hover{background:rgba(255,255,255,.1);border-color:rgba(140,240,200,.4)}
-.modalFoot .primary{width:auto;margin-top:0;padding:9px 20px;font-size:18.4px}
+.modalFoot .primary{width:auto;margin-top:0;padding:9px 20px;font-size:23px}
 
 /* ---------- dot-cross ---------- */
 .dcToolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-.toolBtn{pointer-events:auto;min-width:44px;height:40px;padding:0 13px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);color:#dcece7;font-size:18.82px;cursor:pointer;transition:.14s;font-family:inherit}
+.toolBtn{pointer-events:auto;min-width:44px;height:40px;padding:0 13px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);color:#dcece7;font-size:23.53px;cursor:pointer;transition:.14s;font-family:inherit}
 .toolBtn.active{background:rgba(95,208,168,.22);border-color:#5fd0a8;color:#c9ffe8;box-shadow:0 0 0 1px rgba(95,208,168,.4)}
 .toolBtn.ionOnly{display:none}
 .dcToolbar.ionic .toolBtn.ionOnly{display:inline-block}
@@ -965,23 +979,23 @@ body{-webkit-user-select:none;user-select:none}
 .dcIonStep.doing{background:rgba(255,220,120,.1);border-color:rgba(255,217,122,.45)}
 .dcIonStep.done{background:rgba(95,208,168,.09);border-color:rgba(143,240,200,.3)}
 .dcIonNum{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:18.16px;font-weight:700;background:rgba(255,255,255,.08);color:#9fbcb1;border:1px solid rgba(255,255,255,.14)}
+  font-size:22.7px;font-weight:700;background:rgba(255,255,255,.08);color:#9fbcb1;border:1px solid rgba(255,255,255,.14)}
 .dcIonStep.doing .dcIonNum{background:#ffd97a;color:#20180a;border-color:#ffd97a}
 .dcIonStep.done .dcIonNum{background:rgba(95,208,168,.3);color:#8ff0c8;border-color:rgba(143,240,200,.5)}
 .dcIonBody{flex:1 1 auto;min-width:0}
-.dcIonBody b{display:block;font-size:18.52px;color:#e6f6ef;font-weight:600}
-.dcIonBody p{margin:2px 0 0;font-size:17.98px;line-height:1.45;color:#9fbcb1}
+.dcIonBody b{display:block;font-size:23.15px;color:#e6f6ef;font-weight:600}
+.dcIonBody p{margin:2px 0 0;font-size:22.48px;line-height:1.45;color:#9fbcb1}
 .dcIonBtn{flex:0 0 auto;height:36px;padding:0 14px;border-radius:9px;cursor:pointer;font-family:inherit;
-  font-size:18.4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:#dcece7;transition:.14s}
+  font-size:23px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:#dcece7;transition:.14s}
 .dcIonBtn:hover{background:rgba(255,255,255,.12)}
 .dcIonBtn.on{background:rgba(95,208,168,.26);border-color:#5fd0a8;color:#d8fff0}
-.dcIonCount{flex:0 0 auto;font-size:18.16px;color:#8ff0c8;font-variant-numeric:tabular-nums}
+.dcIonCount{flex:0 0 auto;font-size:22.7px;color:#8ff0c8;font-variant-numeric:tabular-nums}
 .dcChRow.ok .dcChLab{color:#8ff0c8}
 .dcChRow.ok .dcChLab::after{content:" \2713"}
 .dcStage{position:relative;background:rgba(6,12,15,.6);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px;overflow:hidden}
 .dcStage svg{display:block;width:100%;height:auto;max-height:46vh}
 #dcIonicWrap+.dcStage svg{max-height:20vh}
-.dcFeedback{margin-top:12px;font-size:18.28px;line-height:1.7;display:none}
+.dcFeedback{margin-top:12px;font-size:22.85px;line-height:1.7;display:none}
 .dcFeedback.show{display:block}
 .dcFeedback .ok{color:#8ff0c8}
 .dcFeedback .bad{color:#ff9b8a}
@@ -994,33 +1008,33 @@ body{-webkit-user-select:none;user-select:none}
 @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
 
 /* ---------- vocab ---------- */
-.vocabTerm{font-size:34.65px;font-weight:600;color:#a8f0d4;letter-spacing:-.5px;margin:8px 0 2px}
-.vocabZh{font-size:19.05px;color:#8fb2a6;margin-bottom:14px}
-.vocabDef{font-size:18.52px;line-height:1.75;color:#d6e8e2;background:rgba(140,240,200,.06);border:1px solid rgba(140,240,200,.16);border-radius:12px;padding:14px 16px}
+.vocabTerm{font-size:43.31px;font-weight:600;color:#a8f0d4;letter-spacing:-.5px;margin:8px 0 2px}
+.vocabZh{font-size:23.81px;color:#8fb2a6;margin-bottom:14px}
+.vocabDef{font-size:23.15px;line-height:1.75;color:#d6e8e2;background:rgba(140,240,200,.06);border:1px solid rgba(140,240,200,.16);border-radius:12px;padding:14px 16px}
 
 /* ---------- summary ---------- */
 .sumStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
 .statBox{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:13px 15px}
-.statBox .lbl{font-size:17.72px;color:#88a89c}
-.statBox .val{font-size:22.7px;font-weight:600;color:#eafaf4;margin-top:3px}
+.statBox .lbl{font-size:22.15px;color:#88a89c}
+.statBox .val{font-size:28.38px;font-weight:600;color:#eafaf4;margin-top:3px}
 .sumBars{display:flex;flex-direction:column;gap:10px;margin:16px 0}
-.barRow .barTop{display:flex;justify-content:space-between;font-size:18.16px;color:#bcd4cb;margin-bottom:5px}
+.barRow .barTop{display:flex;justify-content:space-between;font-size:22.7px;color:#bcd4cb;margin-bottom:5px}
 .barTrack{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
 .barFill{height:100%;border-radius:4px;background:linear-gradient(90deg,#4fd6a4,#37b6d8);transition:width .6s}
-.sumWeak{background:rgba(255,200,90,.06);border:1px solid rgba(255,200,90,.2);border-radius:12px;padding:14px 16px;font-size:18.28px;line-height:1.7;color:#ffe6b8;margin-top:4px}
-.sumFootNote{font-size:17.86px;color:#6f8d82;margin-top:14px;line-height:1.6}
+.sumWeak{background:rgba(255,200,90,.06);border:1px solid rgba(255,200,90,.2);border-radius:12px;padding:14px 16px;font-size:22.85px;line-height:1.7;color:#ffe6b8;margin-top:4px}
+.sumFootNote{font-size:22.33px;color:#6f8d82;margin-top:14px;line-height:1.6}
 
 /* ---------- glossary drawer ---------- */
 #glossaryDrawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,94vw);z-index:28;background:rgba(9,16,20,.98);border-left:1px solid rgba(140,240,200,.2);transform:translateX(105%);transition:transform .28s cubic-bezier(.3,.9,.3,1);display:flex;flex-direction:column}
 #glossaryDrawer.show{transform:none}
-.drawerHead{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.1);font-size:18.82px;font-weight:500}
+.drawerHead{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.1);font-size:23.53px;font-weight:500}
 .glossaryList{overflow-y:auto;padding:14px 18px 30px;display:flex;flex-direction:column;gap:10px}
 .glItem{border-radius:11px;padding:11px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)}
 .glItem.locked{opacity:.4}
-.glItem .t{font-size:18.4px;font-weight:500;color:#d8fff0}
-.glItem .z{font-size:17.86px;color:#88a89c;margin-left:6px}
-.glItem .d{font-size:17.98px;color:#a9c4bb;margin-top:4px;line-height:1.55}
-.glItem .d.zh{color:#8fb2a6;font-size:17.86px}
+.glItem .t{font-size:23px;font-weight:500;color:#d8fff0}
+.glItem .z{font-size:22.33px;color:#88a89c;margin-left:6px}
+.glItem .d{font-size:22.48px;color:#a9c4bb;margin-top:4px;line-height:1.55}
+.glItem .d.zh{color:#8fb2a6;font-size:22.33px}
 
 @media (max-width:720px){
   #minimap{width:150px;height:150px}
@@ -1028,7 +1042,7 @@ body{-webkit-user-select:none;user-select:none}
   #questPanel{width:200px}
   #quest{max-width:190px}
   .startCard{padding:24px 22px}
-  .startCard h1{font-size:34.65px}
+  .startCard h1{font-size:43.31px}
   #controlsHint{display:none}
 }
 
@@ -1038,20 +1052,20 @@ body{-webkit-user-select:none;user-select:none}
 #startIntro{margin-top:14px;display:block;line-height:1.55}
 .introGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .introBlock{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:13px;padding:13px 15px}
-.ibTitle{font-size:17.98px;color:#8ff0c8;letter-spacing:.6px;margin-bottom:6px;font-weight:500}
-.introBlock p{font-size:18.16px;line-height:1.7;color:#cfe4dc}
+.ibTitle{font-size:22.48px;color:#8ff0c8;letter-spacing:.6px;margin-bottom:6px;font-weight:500}
+.introBlock p{font-size:22.7px;line-height:1.7;color:#cfe4dc}
 .introBlock b{color:#eafaf4;font-weight:500}
-.ctrlRow{display:flex;flex-wrap:wrap;gap:9px 18px;font-size:17.98px;color:#a9c4bb;margin-top:13px;
+.ctrlRow{display:flex;flex-wrap:wrap;gap:9px 18px;font-size:22.48px;color:#a9c4bb;margin-top:13px;
   background:rgba(140,240,200,.05);border:1px solid rgba(140,240,200,.14);border-radius:11px;padding:11px 14px}
 .ctrlRow span{display:flex;align-items:center;gap:5px}
 kbd{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;
-  border-radius:5px;padding:1px 6px;font-size:17.72px;font-family:inherit;color:#dff5ec}
+  border-radius:5px;padding:1px 6px;font-size:22.15px;font-family:inherit;color:#dff5ec}
 #prompt kbd{background:#8ff0c8;color:#0d1418;border:none;font-weight:600;padding:1px 6px}
-.helpTitle{font-size:21.75px;font-weight:500;margin-bottom:6px}
+.helpTitle{font-size:27.19px;font-weight:500;margin-bottom:6px}
 /* The key legend sits along the bottom edge (18 px) and wraps to two lines once
    the type grew, so this pill has to clear it instead of being drawn on top of
    "K skill · R ultimate". Touch layouts override the offset further down. */
-#lockHint{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);font-size:17.98px;color:#0d1418;
+#lockHint{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);font-size:22.48px;color:#0d1418;
   background:#8ff0c8;border-radius:999px;padding:6px 16px;transition:opacity .25s;font-weight:500}
 #lockHint.hide{opacity:0}
 .startCard{max-height:92vh;overflow:hidden;display:flex;flex-direction:column}
@@ -1063,7 +1077,7 @@ kbd{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);borde
 .startFoot #exploreBtn{width:100%;margin-top:10px}
 .startContinue{margin-top:12px}
 .startContinue .primary{width:100%}
-.startSaveNote{margin:9px 0 0;font-size:17.86px;line-height:1.55;color:#7d9b91;text-align:center}
+.startSaveNote{margin:9px 0 0;font-size:22.33px;line-height:1.55;color:#7d9b91;text-align:center}
 .startSaveNote b{color:#a9c9bd}
 .startSecondary{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
 .startSecondary .ghost{flex:1 1 200px;margin:0}
@@ -1074,8 +1088,8 @@ kbd{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);borde
 .labRecruit button{margin-top:8px}
 .labReview{display:grid;gap:10px;margin:14px 0;line-height:1.5;color:#cee3db}
 .labReview strong{display:block;color:#a8f0d4}
-.labReview .revScore{display:block;font-size:17.86px;color:#8fb2a6;margin:-2px 0 3px;letter-spacing:.2px}
-.labReview .revNote{font-size:17.98px;color:#ffcf9a;border-left:2px solid rgba(255,207,154,.5);padding-left:10px;margin-top:2px}
+.labReview .revScore{display:block;font-size:22.33px;color:#8fb2a6;margin:-2px 0 3px;letter-spacing:.2px}
+.labReview .revNote{font-size:22.48px;color:#ffcf9a;border-left:2px solid rgba(255,207,154,.5);padding-left:10px;margin-top:2px}
 .labChoices{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .labChoices .primary{width:auto;margin-top:0}
 body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#skillBtn,#shopQuickBtn){display:none}
@@ -1086,16 +1100,16 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 /* ---------- big map ---------- */
 .mapCard{width:min(1120px,96vw)}
 .mapTop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:10px;flex:0 0 auto}
-.mapTitle{font-size:20.15px;color:#eafaf4;font-weight:650;margin-top:3px}
-.mapObjective{font-size:18.82px;color:#a7fad1;margin:4px 0 9px;min-height:1.35em}
+.mapTitle{font-size:25.19px;color:#eafaf4;font-weight:650;margin-top:3px}
+.mapObjective{font-size:23.53px;color:#a7fad1;margin:4px 0 9px;min-height:1.35em}
 .mapTools{display:flex;align-items:center;gap:8px}
-.mapZoomVal{font-size:17.98px;color:#9fbcb1;min-width:46px;text-align:center}
+.mapZoomVal{font-size:22.48px;color:#9fbcb1;min-width:46px;text-align:center}
 .mapWrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);
   background:#08131a;cursor:grab;flex:0 1 auto;width:100%;height:min(56vh,580px);min-height:0}
 .mapWrap.drag{cursor:grabbing}
 #bigMap{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none}
-.mapHint{position:absolute;left:12px;bottom:10px;font-size:18.28px;color:#e2f3ed;background:#101b20;padding:4px 8px;border-radius:5px;pointer-events:none}
-.mapLegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:11px;font-size:18.28px;color:#c4dfd6;flex:0 0 auto}
+.mapHint{position:absolute;left:12px;bottom:10px;font-size:22.85px;color:#e2f3ed;background:#101b20;padding:4px 8px;border-radius:5px;pointer-events:none}
+.mapLegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:11px;font-size:22.85px;color:#c4dfd6;flex:0 0 auto}
 @media (max-width:560px){
   .mapCard{padding:16px}
   .mapTop{gap:8px}
@@ -1110,7 +1124,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .lg-lock{background:#4a4f52}
 .lg-you{background:#ffffff;border-radius:2px}
 
-.qpSect{font-size:17.32px;letter-spacing:1.1px;color:#5f8074;padding:8px 8px 3px}
+.qpSect{font-size:21.65px;letter-spacing:1.1px;color:#5f8074;padding:8px 8px 3px}
 
 .lg-zA{background:#5a96d2}
 .lg-zB{background:#4a9b5f}
@@ -1120,41 +1134,41 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 
 /* ---------- quick start text ---------- */
 .qsBox{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:12px;padding:11px 13px;margin-top:9px}
-.qsHead{font-size:17.72px;letter-spacing:1.2px;color:#8ff0c8;margin-bottom:7px;font-weight:500}
-.qsGoal{font-size:18.22px;line-height:1.7;color:#d6e8e2}
+.qsHead{font-size:22.15px;letter-spacing:1.2px;color:#8ff0c8;margin-bottom:7px;font-weight:500}
+.qsGoal{font-size:22.78px;line-height:1.7;color:#d6e8e2}
 .qsGoal b{color:#eafaf4}
-.ruleRow{display:flex;align-items:flex-start;gap:8px;font-size:18.16px;color:#cfe4dc;line-height:1.6;margin-top:5px}
+.ruleRow{display:flex;align-items:flex-start;gap:8px;font-size:22.7px;color:#cfe4dc;line-height:1.6;margin-top:5px}
 .rn{flex:0 0 18px;width:18px;height:18px;border-radius:50%;background:rgba(143,240,200,.2);color:#8ff0c8;
-  font-size:17.72px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  font-size:22.15px;display:flex;align-items:center;justify-content:center;margin-top:1px}
 .qsOl{margin:0;padding-left:0;list-style:none;counter-reset:qs}
-.qsOl li{counter-increment:qs;position:relative;padding-left:26px;font-size:18.16px;color:#cfe4dc;line-height:1.6;margin-top:5px}
+.qsOl li{counter-increment:qs;position:relative;padding-left:26px;font-size:22.7px;color:#cfe4dc;line-height:1.6;margin-top:5px}
 .qsOl li:before{content:counter(qs);position:absolute;left:0;top:1px;width:17px;height:17px;border-radius:50%;
-  background:rgba(143,240,200,.16);color:#8ff0c8;font-size:17.56px;display:flex;align-items:center;justify-content:center}
-.exRow{font-size:17.98px;color:#bdd6cd;line-height:1.7;margin-top:6px;padding-left:10px;border-left:2px solid rgba(143,240,200,.3)}
+  background:rgba(143,240,200,.16);color:#8ff0c8;font-size:21.95px;display:flex;align-items:center;justify-content:center}
+.exRow{font-size:22.48px;color:#bdd6cd;line-height:1.7;margin-top:6px;padding-left:10px;border-left:2px solid rgba(143,240,200,.3)}
 .exRow b{color:#8ff0c8}
 
 /* ---------- dot-cross instructions (live checklist) ---------- */
 .dcHow{background:rgba(143,240,200,.07);border:1px solid rgba(143,240,200,.22);
   border-radius:12px;padding:12px 14px;margin-bottom:12px}
 .dcHowHead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
-.dcHowTitle{font-size:18.28px;color:#8ff0c8;font-weight:500;letter-spacing:.3px}
-.dcHowProg{font-size:17.98px;color:#7fa295;font-variant-numeric:tabular-nums}
+.dcHowTitle{font-size:22.85px;color:#8ff0c8;font-weight:500;letter-spacing:.3px}
+.dcHowProg{font-size:22.48px;color:#7fa295;font-variant-numeric:tabular-nums}
 .dcSteps{list-style:none;display:flex;flex-direction:column;gap:6px;margin:0;padding:0}
-.dcStep{display:flex;align-items:flex-start;gap:9px;font-size:18.52px;line-height:1.5;
+.dcStep{display:flex;align-items:flex-start;gap:9px;font-size:23.15px;line-height:1.5;
   color:#8faea3;padding:5px 8px;border-radius:8px;transition:.15s}
 .dcStepNum{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:17.86px;font-weight:600;background:rgba(255,255,255,.07);color:#9fbcb1;border:1px solid rgba(255,255,255,.12)}
+  font-size:22.33px;font-weight:600;background:rgba(255,255,255,.07);color:#9fbcb1;border:1px solid rgba(255,255,255,.12)}
 .dcStepTxt{flex:1 1 auto}
-.dcStepTxt em{font-style:normal;color:#6f8e84;font-size:17.98px;margin-left:6px}
+.dcStepTxt em{font-style:normal;color:#6f8e84;font-size:22.48px;margin-left:6px}
 .dcStep.doing{background:rgba(143,240,200,.1);color:#eafaf4}
 .dcStep.doing .dcStepNum{background:#8ff0c8;color:#0d1418;border-color:#8ff0c8}
 .dcStep.done{color:#7fc9b0}
 .dcStep.done .dcStepNum{background:rgba(95,208,168,.28);color:#8ff0c8;border-color:rgba(143,240,200,.5)}
 .dcStep.done .dcStepTxt{text-decoration:line-through;text-decoration-color:rgba(143,240,200,.4)}
-.dcNow{margin-top:9px;padding:9px 12px;border-radius:9px;font-size:18.52px;line-height:1.6;
+.dcNow{margin-top:9px;padding:9px 12px;border-radius:9px;font-size:23.15px;line-height:1.6;
   background:rgba(255,220,120,.09);border-left:3px solid #ffd97a;color:#ffe8b0}
 .dcNow b{color:#fff6dc;font-weight:600}
-.dcLegend{margin-top:8px;font-size:17.86px;color:#7d9b91;line-height:1.6}
+.dcLegend{margin-top:8px;font-size:22.33px;color:#7d9b91;line-height:1.6}
 .dcLegend b{color:#a9e6cf}
 .dcStage svg{max-height:34vh}
 
@@ -1163,15 +1177,15 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .fbBanner.bad{background:rgba(226,75,74,.12);border:1px solid rgba(226,75,74,.45)}
 .fbBanner.ok{background:rgba(79,214,164,.12);border:1px solid rgba(79,214,164,.45)}
 .fbIcon{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:19.05px;font-weight:700}
+  font-size:23.81px;font-weight:700}
 .fbBanner.bad .fbIcon{background:rgba(226,75,74,.28);color:#ffb4a8}
 .fbBanner.ok .fbIcon{background:rgba(79,214,164,.3);color:#a8ffdd}
-.fbBanner b{display:block;font-size:19.05px;font-weight:600;line-height:1.35;color:#fff2ee}
+.fbBanner b{display:block;font-size:23.81px;font-weight:600;line-height:1.35;color:#fff2ee}
 .fbBanner.ok b{color:#eafff7}
-.fbBanner em{display:block;font-style:normal;font-size:18.28px;line-height:1.55;margin-top:3px;color:#d9b3aa}
+.fbBanner em{display:block;font-style:normal;font-size:22.85px;line-height:1.55;margin-top:3px;color:#d9b3aa}
 .fbBanner.ok em{color:#a8cfc0}
-.fbSub{font-size:18.16px;color:#8fb2a6;margin-top:8px;line-height:1.6}
-.hintBox{font-size:18.52px;line-height:1.85;color:#ffe8b0}
+.fbSub{font-size:22.7px;color:#8fb2a6;margin-top:8px;line-height:1.6}
+.hintBox{font-size:23.15px;line-height:1.85;color:#ffe8b0}
 .hintBox b{color:#fff6dc;font-weight:600}
 
 /* ---------- coach marks ---------- */
@@ -1179,58 +1193,58 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
   border:2px solid rgba(143,240,200,.95);box-shadow:0 0 0 9999px rgba(4,10,14,.72);transition:all .22s ease}
 #coachCard{position:fixed;display:none;z-index:61;width:330px;background:rgba(10,20,24,.98);
   border:1px solid rgba(143,240,200,.4);border-radius:16px;padding:16px 18px;box-shadow:0 20px 54px rgba(0,0,0,.6)}
-.coachStep{font-size:17.56px;letter-spacing:1.2px;color:#6f9e8d}
-.coachTitle{font-size:18.82px;font-weight:500;color:#eafaf4;margin-top:5px}
-.coachText{font-size:18.22px;color:#bdd6cd;line-height:1.65;margin-top:6px}
+.coachStep{font-size:21.95px;letter-spacing:1.2px;color:#6f9e8d}
+.coachTitle{font-size:23.53px;font-weight:500;color:#eafaf4;margin-top:5px}
+.coachText{font-size:22.78px;color:#bdd6cd;line-height:1.65;margin-top:6px}
 .coachFoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-.coachFoot .primary{width:auto;margin-top:0;padding:8px 18px;font-size:18.28px}
+.coachFoot .primary{width:auto;margin-top:0;padding:8px 18px;font-size:22.85px}
 
 .lg-guild{background:#6fb8e8}
 .lg-shop{background:#ff9d5c}
 
 .guildBody{display:flex;flex-direction:column;gap:6px}
-.guildZone{font-size:17.56px;letter-spacing:1.1px;color:#6f9e8d;margin:10px 0 2px}
+.guildZone{font-size:21.95px;letter-spacing:1.1px;color:#6f9e8d;margin:10px 0 2px}
 .guildRow{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:10px;
   background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);cursor:pointer;transition:.13s}
 .guildRow:hover{background:rgba(143,240,200,.1);border-color:rgba(143,240,200,.35)}
 .guildRow.done{opacity:.45}
 .guildRow.lock{opacity:.55}
 .grIcon{width:22px;height:22px;flex:0 0 22px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:17.72px;background:rgba(255,255,255,.1);color:#d6ece4}
+  font-size:22.15px;background:rgba(255,255,255,.1);color:#d6ece4}
 .guildRow.cur .grIcon{background:#5fd0a8;color:#06120e;font-weight:600}
 .grBody{flex:1;min-width:0}
-.grName{font-size:18.28px;color:#e6f4ef}
-.grSub{font-size:17.72px;color:#87a79b;margin-top:2px}
-.grDist{font-size:17.98px;color:#8ff0c8;white-space:nowrap}
+.grName{font-size:22.85px;color:#e6f4ef}
+.grSub{font-size:22.15px;color:#87a79b;margin-top:2px}
+.grDist{font-size:22.48px;color:#8ff0c8;white-space:nowrap}
 
-.shopWallet{font-size:18.28px;color:#cfe4dc;background:rgba(143,240,200,.08);border:1px solid rgba(143,240,200,.2);
+.shopWallet{font-size:22.85px;color:#cfe4dc;background:rgba(143,240,200,.08);border:1px solid rgba(143,240,200,.2);
   border-radius:10px;padding:10px 13px;margin-bottom:12px}
-.shopWallet b{color:#8ff0c8;font-size:18.82px}
+.shopWallet b{color:#8ff0c8;font-size:23.53px}
 .shopItems{display:flex;flex-direction:column;gap:9px}
 .shopItem{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:11px;
   background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
 .siBody{flex:1;min-width:0}
-.siName{font-size:18.4px;color:#eafaf4}
-.siDesc{font-size:17.86px;color:#8fb2a6;margin-top:3px;line-height:1.5}
+.siName{font-size:23px;color:#eafaf4}
+.siDesc{font-size:22.33px;color:#8fb2a6;margin-top:3px;line-height:1.5}
 .shopItem button{pointer-events:auto;background:rgba(95,208,168,.18);border:1px solid rgba(140,240,200,.4);
-  color:#bff5e0;border-radius:9px;padding:8px 14px;font-size:18.16px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  color:#bff5e0;border-radius:9px;padding:8px 14px;font-size:22.7px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .shopItem button:hover{background:rgba(95,208,168,.3)}
 .shopItem button:disabled{opacity:.4;cursor:not-allowed}
-.shopNote{font-size:17.72px;color:#6f8d82;margin-top:12px;line-height:1.6}
+.shopNote{font-size:22.15px;color:#6f8d82;margin-top:12px;line-height:1.6}
 
 .qpIcon{pointer-events:auto;width:24px;height:24px;border-radius:7px;background:rgba(140,240,200,.12);
-  border:1px solid rgba(140,240,200,.28);color:#8ff0c8;font-size:17.98px;cursor:pointer;line-height:1;padding:0}
+  border:1px solid rgba(140,240,200,.28);color:#8ff0c8;font-size:22.48px;cursor:pointer;line-height:1;padding:0}
 .qpIcon:hover{background:rgba(140,240,200,.24)}
 
-.bcRow{display:grid;grid-template-columns:88px 1fr 52px;align-items:center;gap:10px;margin-bottom:13px;font-size:18.16px;color:#cfe4dc}
+.bcRow{display:grid;grid-template-columns:88px 1fr 52px;align-items:center;gap:10px;margin-bottom:13px;font-size:22.7px;color:#cfe4dc}
 .bcRow label{color:#9fbcb1}
 .bcRow input[type=range]{width:100%;accent-color:#5fd0a8;height:18px}
 .bcRow select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#dcece7;
-  border-radius:8px;padding:6px 8px;font-family:inherit;font-size:18.16px;outline:none}
-.bcVal{color:#8ff0c8;text-align:right;font-variant-numeric:tabular-nums;font-size:17.98px}
-.bcCheck{display:flex;align-items:center;gap:8px;font-size:17.86px;color:#87a79b}
+  border-radius:8px;padding:6px 8px;font-family:inherit;font-size:22.7px;outline:none}
+.bcVal{color:#8ff0c8;text-align:right;font-variant-numeric:tabular-nums;font-size:22.48px}
+.bcCheck{display:flex;align-items:center;gap:8px;font-size:22.33px;color:#87a79b}
 .bcCheck input{accent-color:#5fd0a8;width:15px;height:15px}
-.bcNote{font-size:17.86px;color:#6f8d82;line-height:1.6;margin-top:4px}
+.bcNote{font-size:22.33px;color:#6f8d82;line-height:1.6;margin-top:4px}
 
 /* ---------- teleport ---------- */
 #tpFade{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;transition:opacity .28s ease;
@@ -1246,7 +1260,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
    to read as the panel's one action, so it is the only filled button in the
    card; the disabled state stays legible because its tooltip explains why. */
 .qpGo{display:block;width:100%;margin:9px 0 0;padding:10px 12px;border-radius:10px;cursor:pointer;
-  font-family:inherit;font-size:17.72px;font-weight:700;letter-spacing:.2px;color:#062018;
+  font-family:inherit;font-size:22.15px;font-weight:700;letter-spacing:.2px;color:#062018;
   background:linear-gradient(180deg,#8ff0c8,#5fd0a8);border:1px solid rgba(143,240,200,.9);
   transition:filter .15s,transform .12s;box-shadow:0 6px 18px rgba(95,208,168,.18)}
 .qpGo:hover{filter:brightness(1.08)}
@@ -1255,7 +1269,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .qpGo:disabled{background:rgba(255,255,255,.06);color:#6f8d84;border-color:rgba(255,255,255,.12);
   cursor:default;box-shadow:none}
 .qpGo:disabled kbd{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
-.qpEta{margin-top:6px;font-size:17.2px;line-height:1.35;color:#7ea79a}
+.qpEta{margin-top:6px;font-size:21.5px;line-height:1.35;color:#7ea79a}
 
 .tpPop{position:absolute;display:none;z-index:6;width:208px;padding:11px 13px;border-radius:12px;
   background:rgba(8,18,22,.97);border:1px solid rgba(127,232,224,.45);
@@ -1267,18 +1281,18 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
   border-bottom:1px solid rgba(127,232,224,.45);transform:rotate(45deg)}
 .tpPop.below:after{bottom:auto;top:-6px;border:none;border-left:1px solid rgba(127,232,224,.45);
   border-top:1px solid rgba(127,232,224,.45)}
-.tpName{font-size:18.4px;color:#eafaf4;font-weight:500}
-.tpMeta{font-size:17.72px;color:#8fb2a6;margin-top:4px;line-height:1.5}
+.tpName{font-size:23px;color:#eafaf4;font-weight:500}
+.tpMeta{font-size:22.15px;color:#8fb2a6;margin-top:4px;line-height:1.5}
 .tpMeta.on{color:#7fe8e0}
 .tpBtns{display:flex;gap:7px;margin-top:10px}
-.tpBtns button{flex:1;padding:7px 0;font-size:17.98px;border-radius:8px;margin:0}
+.tpBtns button{flex:1;padding:7px 0;font-size:22.48px;border-radius:8px;margin:0}
 .tpBtns .primary{width:auto}
 .tpBtns button:disabled{opacity:.4;cursor:not-allowed}
 
 .wpHead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:11px}
-.wpHint{font-size:17.86px;color:#8fb2a6;line-height:1.6;flex:1}
+.wpHint{font-size:22.33px;color:#8fb2a6;line-height:1.6;flex:1}
 .wpHint kbd{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
-.wpProg{font-size:17.98px;color:#9fbcb1;white-space:nowrap;background:rgba(127,232,224,.09);
+.wpProg{font-size:22.48px;color:#9fbcb1;white-space:nowrap;background:rgba(127,232,224,.09);
   border:1px solid rgba(127,232,224,.25);border-radius:999px;padding:5px 12px}
 .wpProg b{color:#7fe8e0}
 .wpList{display:flex;flex-direction:column;gap:7px}
@@ -1288,33 +1302,33 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .wpRow.here{box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .wpRow.locked{opacity:.6}
 .wpIcon{width:26px;height:26px;flex:0 0 26px;display:flex;align-items:center;justify-content:center;
-  border-radius:7px;background:rgba(255,255,255,.08);color:#9fbcb1;transform:rotate(45deg);font-size:17.98px}
+  border-radius:7px;background:rgba(255,255,255,.08);color:#9fbcb1;transform:rotate(45deg);font-size:22.48px}
 .wpIcon span{transform:rotate(-45deg)}
 .wpRow.on .wpIcon{background:rgba(127,232,224,.22);color:#c9fff8}
 .wpBody{flex:1;min-width:0}
-.wpName{font-size:18.28px;color:#e6f4ef}
-.wpName em{font-style:normal;font-size:17.72px;color:#6f8d82;margin-left:5px}
-.wpSub{font-size:17.72px;color:#87a79b;margin-top:2px}
-.wpDist{font-size:17.86px;color:#8ff0c8;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wpName{font-size:22.85px;color:#e6f4ef}
+.wpName em{font-style:normal;font-size:22.15px;color:#6f8d82;margin-left:5px}
+.wpSub{font-size:22.15px;color:#87a79b;margin-top:2px}
+.wpDist{font-size:22.33px;color:#8ff0c8;white-space:nowrap;font-variant-numeric:tabular-nums}
 .wpRow button{background:rgba(127,232,224,.16);border:1px solid rgba(127,232,224,.4);color:#c9fff8;
-  border-radius:8px;padding:6px 13px;font-size:17.98px;cursor:pointer;font-family:inherit;white-space:nowrap}
+  border-radius:8px;padding:6px 13px;font-size:22.48px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .wpRow button:hover{background:rgba(127,232,224,.28)}
 .wpRow button:disabled{opacity:.35;cursor:not-allowed}
 
 .modalFoot kbd{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);color:#cfe4dc}
 
 /* ---------- three-part error feedback (FR-UI-02) ---------- */
-.fbHead{font-size:18.28px;font-weight:600;color:#ffb0a0;margin-bottom:2px;letter-spacing:.2px}
+.fbHead{font-size:22.85px;font-weight:600;color:#ffb0a0;margin-bottom:2px;letter-spacing:.2px}
 .wx{margin-top:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
   border-left:3px solid rgba(255,150,130,.8);border-radius:12px;padding:12px 15px 13px;
   cursor:pointer;transition:background .15s,border-color .15s}
 .wx:hover{background:rgba(255,255,255,.075);border-left-color:#ff9b8a}
-.wxTitle{font-size:18.82px;font-weight:600;color:#ffe0d6;margin-bottom:8px;line-height:1.4}
-.wxTitle span{font-size:17.86px;color:#9c7c72;font-weight:400;margin-left:7px}
+.wxTitle{font-size:23.53px;font-weight:600;color:#ffe0d6;margin-bottom:8px;line-height:1.4}
+.wxTitle span{font-size:22.33px;color:#9c7c72;font-weight:400;margin-left:7px}
 .wxRow{display:grid;grid-template-columns:104px 1fr;gap:11px;align-items:start;padding:6px 0}
 .wxRow + .wxRow{border-top:1px dashed rgba(255,255,255,.1)}
-.wxTag{font-size:18.16px;line-height:1.4;color:#9fbcb1;font-weight:500;padding-top:1px}
-.wxTag em{display:block;font-style:normal;font-size:17px;letter-spacing:.9px;color:#5f8074;margin-top:2px}
+.wxTag{font-size:22.7px;line-height:1.4;color:#9fbcb1;font-weight:500;padding-top:1px}
+.wxTag em{display:block;font-style:normal;font-size:21.25px;letter-spacing:.9px;color:#5f8074;margin-top:2px}
 .wxTag.you{color:#ffcdbd}
 .wxTag.you em{color:#8a6258}
 .wxTag.why{color:#ff9b8a}
@@ -1322,24 +1336,24 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .wxTag.rule{color:#8ff0c8}
 .wxTag.rule em{color:#4d7a6d}
 .wxTxt{min-width:0}
-.wxEn{display:block;font-size:18.28px;line-height:1.55;color:#eef8f4}
-.wxZh{display:block;font-size:18.28px;line-height:1.6;color:#a6c4b8;margin-top:4px}
-.wxMore{font-size:17.86px;color:#ffb0a0;margin-top:8px}
-.wxRest{font-size:18.16px;color:#ffb0a0;margin-top:10px;padding:9px 12px;border-radius:9px;line-height:1.6;
+.wxEn{display:block;font-size:22.85px;line-height:1.55;color:#eef8f4}
+.wxZh{display:block;font-size:22.85px;line-height:1.6;color:#a6c4b8;margin-top:4px}
+.wxMore{font-size:22.33px;color:#ffb0a0;margin-top:8px}
+.wxRest{font-size:22.7px;color:#ffb0a0;margin-top:10px;padding:9px 12px;border-radius:9px;line-height:1.6;
   background:rgba(240,120,90,.08);border:1px dashed rgba(240,120,90,.35)}
 .wxRest b{color:#ffd2c4;font-weight:600}
-.wxTap{font-size:17.86px;color:#7f9c92;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.1)}
+.wxTap{font-size:22.33px;color:#7f9c92;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.1)}
 .wxTap b{color:#8ff0c8;font-weight:500}
-#dotcrossModal .modalFoot .primary{padding:13px 30px;font-size:18.94px}
-#dotcrossModal .modalFoot .ghost{padding:11px 18px;font-size:18.4px}
+#dotcrossModal .modalFoot .primary{padding:13px 30px;font-size:23.68px}
+#dotcrossModal .modalFoot .ghost{padding:11px 18px;font-size:23px}
 /* 錯誤卡片指出位置時，原子周圍的脈衝環 */
 @keyframes dcRing{0%{opacity:.35}50%{opacity:1}100%{opacity:.35}}
 .dcHi{animation:dcRing 1.1s infinite}
 @media (max-width:620px){
   .wxRow{grid-template-columns:1fr;gap:4px}
   .wxTag em{display:inline;margin-left:6px}
-  .dcStep{font-size:18.4px}
-  .dcNow{font-size:18.4px}
+  .dcStep{font-size:23px}
+  .dcNow{font-size:23px}
 }
 
 /* ============================================================
@@ -1359,15 +1373,15 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .qpTitle::before{content:'';width:3px;height:12px;border-radius:2px;
   background:linear-gradient(180deg,#8ff0c8,#3aa0d8);box-shadow:0 0 8px rgba(143,240,200,.55)}
 .qpProg{font-variant-numeric:tabular-nums;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
-  border-radius:999px;padding:2px 8px;font-size:17.86px}
+  border-radius:999px;padding:2px 8px;font-size:22.33px}
 
 .qpFold{display:flex;align-items:center;gap:3px;padding:5px 8px 5px 6px;border-radius:8px;
   background:rgba(140,240,200,.1);border:1px solid rgba(140,240,200,.26);color:#a9f0d6;
   font-family:inherit;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
 .qpFold:hover{background:rgba(140,240,200,.22);border-color:rgba(140,240,200,.5)}
 .qpFold:active{transform:scale(.96)}
-.qpFoldChev{font-size:18.28px;line-height:1;margin-top:-1px}
-.qpFold em{font-style:normal;font-size:17.32px;letter-spacing:.4px;opacity:.9}
+.qpFoldChev{font-size:22.85px;line-height:1;margin-top:-1px}
+.qpFold em{font-style:normal;font-size:21.65px;letter-spacing:.4px;opacity:.9}
 
 /* ---- re-open handle ---- */
 .qpTab{position:absolute;top:62px;left:0;z-index:12;width:44px;padding:13px 0 11px;
@@ -1381,11 +1395,11 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .qpTab.show{transform:translateX(0);opacity:1;pointer-events:auto}
 .qpTab:hover{background:linear-gradient(180deg,rgba(22,42,46,.98),rgba(11,24,28,.98));
   box-shadow:9px 0 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(143,240,200,.25)}
-.qpTabIcon{font-size:18.28px;color:#8ff0c8;line-height:1}
-.qpTabText{writing-mode:vertical-rl;letter-spacing:4px;font-size:17.86px;color:#c2dcd2}
-.qpTabProg{font-size:17.16px;color:#7fe8d0;background:rgba(127,232,208,.12);
+.qpTabIcon{font-size:22.85px;color:#8ff0c8;line-height:1}
+.qpTabText{writing-mode:vertical-rl;letter-spacing:4px;font-size:22.33px;color:#c2dcd2}
+.qpTabProg{font-size:21.45px;color:#7fe8d0;background:rgba(127,232,208,.12);
   border:1px solid rgba(127,232,208,.25);border-radius:999px;padding:2px 5px;font-variant-numeric:tabular-nums}
-.qpTabArrow{font-size:17.98px;color:#6f9e8d;line-height:1;margin-top:-2px}
+.qpTabArrow{font-size:22.48px;color:#6f9e8d;line-height:1;margin-top:-2px}
 
 /* ---- top bar ---- */
 .pill{gap:6px;box-shadow:0 6px 18px rgba(0,0,0,.24)}
@@ -1412,11 +1426,11 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
   box-shadow:0 18px 48px rgba(0,0,0,.5),inset 0 0 34px var(--zone-soft,rgba(143,240,200,.08));
   opacity:0;visibility:hidden;transition:opacity .38s ease,transform .38s cubic-bezier(.22,.9,.24,1),visibility .38s}
 #zoneCard.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
-#zoneCard .zcKicker{font-size:17.32px;letter-spacing:2.2px;text-transform:uppercase;
+#zoneCard .zcKicker{font-size:21.65px;letter-spacing:2.2px;text-transform:uppercase;
   color:var(--zone-accent,#8ff0c8);margin-bottom:6px}
-#zoneCard .zcName{font-size:27px;font-weight:600;color:#f2fffa;line-height:1.22;margin-bottom:5px}
-#zoneCard .zcCourse{font-size:17.72px;color:#bfe6d8;line-height:1.35;margin-bottom:10px}
-#zoneCard .zcHint{font-size:17.4px;color:#9fc9bb;line-height:1.42;
+#zoneCard .zcName{font-size:33.75px;font-weight:600;color:#f2fffa;line-height:1.22;margin-bottom:5px}
+#zoneCard .zcCourse{font-size:22.15px;color:#bfe6d8;line-height:1.35;margin-bottom:10px}
+#zoneCard .zcHint{font-size:21.75px;color:#9fc9bb;line-height:1.42;
   border-left:3px solid var(--zone-accent,#8ff0c8);padding-left:11px}
 /* The card is an introduction; the HUD behind it is reference the player has
    already read. Whichever pieces the card actually lands on step aside for its
@@ -1484,18 +1498,18 @@ body.is-touch{overscroll-behavior:none}
 .tBtn{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;
   width:74px;height:74px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
   background:rgba(10,20,24,.62);border:1.5px solid rgba(140,240,200,.38);color:#e6fbf3;
-  font-family:inherit;font-size:21.75px;font-weight:600;line-height:1;backdrop-filter:blur(8px);
+  font-family:inherit;font-size:27.19px;font-weight:600;line-height:1;backdrop-filter:blur(8px);
   box-shadow:0 10px 26px rgba(0,0,0,.4);cursor:pointer;transition:transform .1s,background .1s,border-color .1s}
-.tBtn small{font-size:17.32px;font-weight:400;color:#9fc6ba;letter-spacing:.6px;margin-top:3px}
+.tBtn small{font-size:21.65px;font-weight:400;color:#9fc6ba;letter-spacing:.6px;margin-top:3px}
 .tBtn.on,.tBtn:active{background:rgba(79,214,164,.32);border-color:#8ff0c8;transform:scale(.94)}
 .tBtn.on small,.tBtn:active small{color:#dffaf0}
-#jumpBtn{width:88px;height:88px;font-size:24.6px;border-color:rgba(143,240,200,.5)}
+#jumpBtn{width:88px;height:88px;font-size:30.75px;border-color:rgba(143,240,200,.5)}
 
 body.is-touch #controlsHint{display:none}
-body.is-touch #lockHint{bottom:186px;font-size:17.86px;padding:6px 14px}
+body.is-touch #lockHint{bottom:186px;font-size:22.33px;padding:6px 14px}
 body.is-touch #prompt{bottom:128px;pointer-events:auto;cursor:pointer}
 body.is-touch #prompt kbd{background:#8ff0c8}
-#touchTip{display:none;margin-top:14px;padding:11px 14px;border-radius:11px;font-size:18.16px;line-height:1.7;
+#touchTip{display:none;margin-top:14px;padding:11px 14px;border-radius:11px;font-size:22.7px;line-height:1.7;
   color:#cfe4dc;background:rgba(140,240,200,.07);border:1px solid rgba(140,240,200,.2)}
 #touchTip b{color:#8ff0c8;font-weight:500}
 body.is-touch #touchTip{display:block}
@@ -1503,8 +1517,8 @@ body.is-touch #touchTip{display:block}
 @media (max-width:420px){
   #stickBase{width:112px;height:112px;left:16px;bottom:22px}
   #stickKnob{width:48px;height:48px;margin:-24px 0 0 -24px}
-  .tBtn{width:62px;height:62px;font-size:19.5px}
-  #jumpBtn{width:74px;height:74px;font-size:21.75px}
+  .tBtn{width:62px;height:62px;font-size:24.38px}
+  #jumpBtn{width:74px;height:74px;font-size:27.19px}
   #touchRight{right:16px;bottom:22px;gap:11px}
   body.is-touch #prompt{bottom:110px}
   body.is-touch #lockHint{bottom:160px}
@@ -1512,8 +1526,8 @@ body.is-touch #touchTip{display:block}
 @media (max-height:430px){
   #stickBase{width:104px;height:104px;bottom:14px}
   #stickKnob{width:44px;height:44px;margin:-22px 0 0 -22px}
-  .tBtn{width:58px;height:58px;font-size:19.3px}
-  #jumpBtn{width:68px;height:68px;font-size:20.15px}
+  .tBtn{width:58px;height:58px;font-size:24.13px}
+  #jumpBtn{width:68px;height:68px;font-size:25.19px}
   #touchRight{bottom:14px}
   body.is-touch #lockHint{display:none}
 }
@@ -1524,7 +1538,7 @@ body.is-touch #touchTip{display:block}
    that card instead of floating in a separate row that never says what it is. */
 .dcIonStep.dcIonCharge{flex-wrap:wrap;row-gap:2px}
 .dcIonStep.dcIonCharge .dcCharges{flex:0 0 100%;margin-top:2px;padding-top:9px;border-top:1px dashed rgba(255,255,255,.13)}
-.dcIonStep.dcIonCharge .dcChBtn{height:34px;min-width:42px;font-size:18.52px}
+.dcIonStep.dcIonCharge .dcChBtn{height:34px;min-width:42px;font-size:23.15px}
 .dcIonBtn:disabled,.dcChBtn:disabled{opacity:.38;cursor:not-allowed}
 
 /* The bracket control, now under the diagram instead of inside the instructions
@@ -1539,23 +1553,23 @@ body.is-touch #touchTip{display:block}
 .dcBracketBig:hover{background:rgba(255,217,122,.2)}
 .dcBracketBig.on{background:rgba(95,208,168,.16);border:1.5px solid rgba(143,240,200,.75);color:#cffff0;animation:none}
 @keyframes dcBracketPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,217,122,.4)}55%{box-shadow:0 0 0 7px rgba(255,217,122,0)}}
-.dcBracketGlyph{flex:0 0 auto;font-size:22.7px;font-weight:800;letter-spacing:1px;
+.dcBracketGlyph{flex:0 0 auto;font-size:28.38px;font-weight:800;letter-spacing:1px;
   padding:2px 10px;border-radius:8px;background:rgba(0,0,0,.35)}
-.dcBracketText b{display:block;font-size:18.52px;font-weight:700}
-.dcBracketText i{display:block;font-style:normal;font-size:17.32px;color:#cbb98a;margin-top:2px}
+.dcBracketText b{display:block;font-size:23.15px;font-weight:700}
+.dcBracketText i{display:block;font-style:normal;font-size:21.65px;color:#cbb98a;margin-top:2px}
 .dcBracketBig.on .dcBracketText i{color:#9fd8c2}
 .dcCharges.dcLocked{opacity:.55}
 @media (max-width:760px){.dcCharges{gap:10px}}
 .dcChRow{display:flex;align-items:center;gap:7px}
-.dcChLab{font-size:18.4px;color:#a9c4bb;margin-right:2px}
-.dcChBtn{min-width:46px;height:40px;padding:0 10px;font-size:18.82px;font-weight:600;border-radius:10px}
+.dcChLab{font-size:23px;color:#a9c4bb;margin-right:2px}
+.dcChBtn{min-width:46px;height:40px;padding:0 10px;font-size:23.53px;font-weight:600;border-radius:10px}
 .dcChBtn.on{background:rgba(95,208,168,.26);border-color:#5fd0a8;color:#c9ffe8}
 @media (max-width:620px){
   .dcCharges{gap:12px}
-  .dcChBtn{min-width:42px;height:38px;font-size:18.52px}
+  .dcChBtn{min-width:42px;height:38px;font-size:23.15px}
 }
 
-.dcNote{font-size:18.16px;line-height:1.65;color:#9fbcb1;margin-top:10px;padding:9px 12px;
+.dcNote{font-size:22.7px;line-height:1.65;color:#9fbcb1;margin-top:10px;padding:9px 12px;
   background:rgba(255,255,255,.035);border-left:2px solid rgba(143,240,200,.35);border-radius:7px}
 .dcNote b{color:#d8f0e6;font-weight:500}
 
@@ -1570,21 +1584,21 @@ body.is-touch #touchTip{display:block}
 #weaponPill b{color:#d6eee6;font-weight:500;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
 #charPill b{color:#bfe8ff;font-weight:500;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
 #weaponPill,#charPill{min-width:0}
-.pico{font-size:17.98px;line-height:1;opacity:.92}
+.pico{font-size:22.48px;line-height:1;opacity:.92}
 #charBtn{color:#bfe8ff;border-color:rgba(127,216,240,.4)}
 #charBtn:hover{background:rgba(60,120,140,.45);border-color:rgba(127,216,240,.6)}
-.combatTeaser{margin-top:10px;font-size:17.98px;color:#ffd86a;letter-spacing:.3px}
+.combatTeaser{margin-top:10px;font-size:22.48px;color:#ffd86a;letter-spacing:.3px}
 
 /* ---- floating reward text / combo / hurt flash ---- */
 #floatLayer{position:fixed;inset:0;pointer-events:none;z-index:60}
-.floatReward{position:absolute;color:#ffe08a;font-weight:700;font-size:18.82px;text-shadow:0 2px 6px #000;
+.floatReward{position:absolute;color:#ffe08a;font-weight:700;font-size:23.53px;text-shadow:0 2px 6px #000;
   animation:floatUp .95s ease-out forwards;white-space:nowrap}
-.floatReward.big{font-size:22.7px;color:#8ff0c8}
+.floatReward.big{font-size:28.38px;color:#8ff0c8}
 @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{transform:translateY(-48px);opacity:0}}
 #comboBadge{position:fixed;top:120px;left:50%;transform:translateX(-50%) scale(.9);z-index:58;pointer-events:none;
   background:linear-gradient(100deg,rgba(255,160,70,.95),rgba(143,240,200,.92));
   color:#0d1418;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 20px;
-  font-size:18.52px;font-weight:800;letter-spacing:1.4px;white-space:nowrap;
+  font-size:23.15px;font-weight:800;letter-spacing:1.4px;white-space:nowrap;
   box-shadow:0 8px 26px rgba(0,0,0,.45),0 0 22px rgba(255,180,90,.4);
   opacity:0;transition:opacity .2s,transform .2s}
 #comboBadge.show{opacity:1;transform:translateX(-50%) scale(1)}
@@ -1597,7 +1611,7 @@ body.is-touch #touchTip{display:block}
 
 /* ---- skill cooldown meter ---- */
 #skillMeter{position:absolute;right:24px;bottom:24px;width:210px;pointer-events:none;z-index:7}
-.skillLabel{display:block;text-align:right;font-size:17.32px;letter-spacing:1.4px;color:#a9d8c8;
+.skillLabel{display:block;text-align:right;font-size:21.65px;letter-spacing:1.4px;color:#a9d8c8;
   margin-bottom:5px;text-shadow:0 2px 5px #000}
 #skillBar{height:10px;border-radius:999px;background:rgba(6,14,18,.78);border:1px solid rgba(143,240,200,.4);
   box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 1px 3px rgba(0,0,0,.5);overflow:hidden}
@@ -1608,12 +1622,12 @@ body.is-touch #skillMeter{bottom:210px;width:170px}
 
 /* Character-specific K / provisional-R preview meters. */
 #ultMeter{position:absolute;right:24px;bottom:68px;width:210px;pointer-events:none;z-index:7}
-#ultLabel{display:block;text-align:right;font-size:17.32px;letter-spacing:.5px;color:#b9afd3;margin-bottom:5px;text-shadow:0 2px 5px #000}
+#ultLabel{display:block;text-align:right;font-size:21.65px;letter-spacing:.5px;color:#b9afd3;margin-bottom:5px;text-shadow:0 2px 5px #000}
 #ultBar{height:11px;border-radius:999px;background:rgba(6,10,18,.86);border:1px solid rgba(192,127,232,.4);overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 #ultFill{display:block;height:100%;width:0;background:linear-gradient(90deg,#7655c9,#d78df0 65%,#ffe2a0);box-shadow:0 0 12px #c07fe8;transition:width .16s}
 #ultMeter.ready #ultLabel{color:#ffe29a;font-weight:900}
 #ultMeter.ready #ultBar{border-color:#ffe29a;animation:moReadyPulse 1s ease-in-out infinite}
-#skillMeter .skillLabel{font-size:17.72px;letter-spacing:.25px}
+#skillMeter .skillLabel{font-size:22.15px;letter-spacing:.25px}
 #skillMeter.ready .skillLabel{color:#ffe29a}
 .tUlt{background:linear-gradient(145deg,#ac6be3,#ffe19a);color:#20152d}
 .tUlt:disabled{filter:grayscale(1);opacity:.48}
@@ -1625,8 +1639,8 @@ body.is-touch #ultMeter{bottom:250px;width:170px}
    keeps you alive, then what you can cast. */
 #hpMeter{position:absolute;right:24px;bottom:112px;width:210px;pointer-events:none;z-index:7;
   display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1px 7px}
-#hpLabel{font-size:17.32px;letter-spacing:1.4px;color:#e8b0b0;text-shadow:0 2px 5px #000}
-#hpNum{font-size:17.32px;letter-spacing:.3px;color:#e6c8c8;font-variant-numeric:tabular-nums;
+#hpLabel{font-size:21.65px;letter-spacing:1.4px;color:#e8b0b0;text-shadow:0 2px 5px #000}
+#hpNum{font-size:21.65px;letter-spacing:.3px;color:#e6c8c8;font-variant-numeric:tabular-nums;
   text-shadow:0 2px 5px #000;text-align:right}
 #hpBar{grid-column:1 / -1;height:12px;border-radius:999px;background:rgba(16,8,10,.86);
   border:1px solid rgba(226,106,106,.45);overflow:hidden;
@@ -1646,7 +1660,7 @@ body.is-touch #hpMeter{bottom:290px;width:170px}
    be readable without looking away from the fight: same stack, same width,
    and a bar that visibly refills. */
 #dodgeMeter{position:absolute;right:24px;bottom:156px;width:210px;pointer-events:none;z-index:7}
-#dodgeLabel{display:block;text-align:right;font-size:17.32px;letter-spacing:.6px;color:#bfe8dc;
+#dodgeLabel{display:block;text-align:right;font-size:21.65px;letter-spacing:.6px;color:#bfe8dc;
   margin-bottom:5px;text-shadow:0 2px 5px #000}
 #dodgeBar{height:10px;border-radius:999px;background:rgba(6,16,18,.82);border:1px solid rgba(159,245,208,.4);
   overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4),inset 0 1px 3px rgba(0,0,0,.5)}
@@ -1666,7 +1680,7 @@ body.tut-active #dodgeMeter{display:none}
 .shopTabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .shopTab{pointer-events:auto;flex:1 1 auto;min-width:110px;padding:9px 12px;border-radius:10px;
   background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#a9c4bb;
-  font-size:18.16px;font-family:inherit;cursor:pointer;transition:.15s;white-space:nowrap}
+  font-size:22.7px;font-family:inherit;cursor:pointer;transition:.15s;white-space:nowrap}
 .shopTab:hover{background:rgba(143,240,200,.1);color:#d8f0e6}
 .shopTab.active{background:rgba(95,208,168,.24);border-color:#8ff0c8;color:#d8fff0;font-weight:600;
   box-shadow:0 0 0 1px rgba(143,240,200,.35),0 6px 16px rgba(0,0,0,.25)}
@@ -1677,18 +1691,18 @@ body.tut-active #dodgeMeter{display:none}
 /* ---- shop item cards (icon | body | button) ---- */
 .siArt{flex:0 0 46px;width:46px;height:46px;border-radius:11px;display:grid;place-items:center;
   background:linear-gradient(140deg,rgba(95,208,168,.28),rgba(55,182,216,.2));
-  border:1px solid rgba(143,240,200,.35);font-size:21.75px;color:#d8fff0;
+  border:1px solid rgba(143,240,200,.35);font-size:27.19px;color:#d8fff0;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 .shopItem.equipped{border-color:rgba(143,240,200,.7);background:rgba(95,208,168,.11);
   box-shadow:0 0 0 1px rgba(143,240,200,.24),0 8px 22px rgba(0,0,0,.28)}
-.siMeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:3px;font-size:17.56px;color:#7fa094}
+.siMeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:3px;font-size:21.95px;color:#7fa094}
 .siGate{padding:1px 7px;border-radius:999px;background:rgba(255,120,120,.12);
-  border:1px solid rgba(255,120,120,.32);color:#ff9b8a;font-size:17.32px}
+  border:1px solid rgba(255,120,120,.32);color:#ff9b8a;font-size:21.65px}
 .siGate.ok{background:rgba(95,208,168,.14);border-color:rgba(143,240,200,.38);color:#8ff0c8}
 .siPrice{padding:1px 7px;border-radius:999px;background:rgba(255,216,106,.1);
-  border:1px solid rgba(255,216,106,.3);color:#ffd86a;font-size:17.32px;font-weight:600}
+  border:1px solid rgba(255,216,106,.3);color:#ffd86a;font-size:21.65px;font-weight:600}
 .siPrice.free{background:rgba(143,240,200,.12);border-color:rgba(143,240,200,.35);color:#8ff0c8}
-.siOwned{font-size:17.32px;color:#8ff0c8;font-weight:500;margin-left:4px}
+.siOwned{font-size:21.65px;color:#8ff0c8;font-weight:500;margin-left:4px}
 
 /* ---- party / character switcher ---- */
 .charList{display:grid;gap:10px;max-height:60vh;overflow:auto}
@@ -1698,15 +1712,15 @@ body.tut-active #dodgeMeter{display:none}
   box-shadow:0 0 0 1px rgba(143,240,200,.25)}
 .charCard.locked{opacity:.55}
 .charAvatar{width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:var(--cc);
-  display:grid;place-items:center;font-size:22.7px;font-weight:600;color:#10201c;
+  display:grid;place-items:center;font-size:28.38px;font-weight:600;color:#10201c;
   box-shadow:0 4px 12px rgba(0,0,0,.35)}
 .charInfo{flex:1;min-width:0}
-.charName{font-size:18.52px;font-weight:600;color:#eafaf4}
-.charRole{font-size:17.72px;color:#8ff0c8;margin-top:2px}
-.charDesc{font-size:17.86px;color:#8fb2a6;margin-top:4px;line-height:1.5}
+.charName{font-size:23.15px;font-weight:600;color:#eafaf4}
+.charRole{font-size:22.15px;color:#8ff0c8;margin-top:2px}
+.charDesc{font-size:22.33px;color:#8fb2a6;margin-top:4px;line-height:1.5}
 .charCard button{pointer-events:auto;flex:0 0 auto;background:rgba(95,208,168,.18);
   border:1px solid rgba(140,240,200,.4);color:#bff5e0;border-radius:9px;padding:8px 13px;
-  font-size:17.98px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.14s}
+  font-size:22.48px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.14s}
 .charCard button:hover{background:rgba(95,208,168,.3)}
 .charCard button:disabled{opacity:.4;cursor:not-allowed}
 
@@ -1722,8 +1736,8 @@ body.tut-active #dodgeMeter{display:none}
 .tShop small{color:#ffd86a}
 @media (max-width:520px){
   #touchRight{right:16px;gap:9px}
-  .tBtn{width:62px;height:62px;font-size:19.5px}
-  #jumpBtn{width:72px;height:72px;font-size:21.75px}
+  .tBtn{width:62px;height:62px;font-size:24.38px}
+  #jumpBtn{width:72px;height:72px;font-size:27.19px}
   body.is-touch #skillMeter{bottom:190px}
 }
 @media (max-height:430px){
@@ -1753,20 +1767,20 @@ body.tut-active #dodgeMeter{display:none}
   #topbar{right:14px;flex-wrap:wrap;row-gap:6px;column-gap:6px;align-content:flex-start}
   #topbar>*{flex:0 0 auto}
   #topbar .spacer{flex:0 0 100%;height:0}
-  #topbar .pill{padding:5px 9px;font-size:17.72px}
-  #topbar .iconBtn{width:30px;height:30px;font-size:17.98px}
+  #topbar .pill{padding:5px 9px;font-size:22.15px}
+  #topbar .iconBtn{width:30px;height:30px;font-size:22.48px}
   #topbar .labBtn{width:auto;font-weight:600}
   #timerPill{display:none}
   #weaponPill b,#charPill b{display:none}
   #minimap{top:100px}
   #questPanel{top:100px;max-height:calc(100vh - 130px)}
   .qpTab{top:100px}
-  #comboBadge{top:88px;font-size:17.98px}
+  #comboBadge{top:88px;font-size:22.48px}
 }
 @media (min-width:901px) and (max-width:1080px){
   #topbar{gap:6px}
-  #topbar .pill{padding:5px 8px;font-size:17.72px}
-  #topbar .iconBtn{width:30px;height:30px;font-size:17.98px}
+  #topbar .pill{padding:5px 8px;font-size:22.15px}
+  #topbar .iconBtn{width:30px;height:30px;font-size:22.48px}
   #topbar .labBtn{width:auto}
   #weaponPill b{max-width:72px}
   #charPill b{max-width:56px}
@@ -1778,7 +1792,7 @@ body.tut-active #dodgeMeter{display:none}
 /* Below ~1010 px the bar is down to the zone name, the purse and the buttons,
    so the last few pixels come out of the icon size instead of a read-out. */
 @media (min-width:901px) and (max-width:1010px){
-  #topbar .iconBtn{width:28px;height:28px;font-size:17.86px}
+  #topbar .iconBtn{width:28px;height:28px;font-size:22.33px}
   #topbar .iconBtn.labBtn{width:auto}
 }
 @media (max-width:420px){
@@ -1791,14 +1805,14 @@ body.tut-active #dodgeMeter{display:none}
    ============================================================ */
 #streakPill{min-width:104px;transition:border-color .2s,box-shadow .2s,background .2s}
 #streakPill b{color:#ffd86a;font-variant-numeric:tabular-nums}
-#streakMul{font-size:17.72px;color:#8fb2a6;font-variant-numeric:tabular-nums}
+#streakMul{font-size:22.15px;color:#8fb2a6;font-variant-numeric:tabular-nums}
 #streakPill.hot{background:linear-gradient(100deg,rgba(255,174,71,.2),rgba(95,208,168,.12));
   border-color:rgba(255,216,106,.62);box-shadow:0 0 18px rgba(255,180,80,.22)}
 #streakPill.hot #streakMul{color:#fff0a8;font-weight:700}
 /* Menu entries for the four panels that used to sit in the row as glyphs. They
    still light up when something is waiting, but the signal is a tinted row and a
    gold badge rather than a glowing 34 px icon competing with the readouts. */
-#dailyBadge,#gachaBadge,#reviewBadge,#indexBadge{font-size:17.32px;color:#ffd86a;font-variant-numeric:tabular-nums}
+#dailyBadge,#gachaBadge,#reviewBadge,#indexBadge{font-size:21.65px;color:#ffd86a;font-variant-numeric:tabular-nums}
 #reviewBadge{color:#8ff0c8}
 #indexBadge{color:#a8d4ff}
 #indexBtn.ready{background:rgba(168,212,255,.10)}
@@ -1816,31 +1830,37 @@ body.tut-active #dodgeMeter{display:none}
   100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(.05)}
 }
 .floatScreenText{position:fixed;transform:translate(-50%,-50%);z-index:72;pointer-events:none;white-space:nowrap;
-  color:#d8fff0;font-weight:800;font-size:19.5px;letter-spacing:.3px;text-shadow:0 2px 8px #000,0 0 16px rgba(143,240,200,.6);
+  color:#d8fff0;font-weight:800;font-size:24.38px;letter-spacing:.3px;text-shadow:0 2px 8px #000,0 0 16px rgba(143,240,200,.6);
   animation:floatScreen 1.05s ease-out forwards}
-.floatScreenText.perfect{color:#ffe08a;font-size:23.65px;text-shadow:0 2px 8px #000,0 0 20px rgba(255,190,80,.75)}
-.floatScreenText.streak{color:#ffb86a;font-size:17.98px;letter-spacing:1.1px;animation-delay:.08s}
+.floatScreenText.perfect{color:#ffe08a;font-size:29.56px;text-shadow:0 2px 8px #000,0 0 20px rgba(255,190,80,.75)}
+.floatScreenText.streak{color:#ffb86a;font-size:22.48px;letter-spacing:1.1px;animation-delay:.08s}
 @keyframes floatScreen{0%{opacity:0;transform:translate(-50%,-20%) scale(.75)}18%{opacity:1;transform:translate(-50%,-65%) scale(1.08)}
   100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
 .feedbackShake{animation:feedbackShake .3s cubic-bezier(.36,.07,.19,.97)}
 @keyframes feedbackShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-5px)}40%,60%{transform:translateX(5px)}}
 .rewardChip{display:inline-flex;align-items:center;gap:4px;margin-top:9px;padding:5px 10px;border-radius:999px;
   color:#eafff7;background:rgba(143,240,200,.15);border:1px solid rgba(143,240,200,.38);
-  font-size:17.98px;font-weight:700;letter-spacing:.2px;box-shadow:0 0 16px rgba(143,240,200,.12)}
+  font-size:22.48px;font-weight:700;letter-spacing:.2px;box-shadow:0 0 16px rgba(143,240,200,.12)}
 .rewardChip.perfect{color:#2a1d05;background:linear-gradient(100deg,#ffe08a,#ffc857);border-color:#fff0b0;
   box-shadow:0 0 22px rgba(255,205,90,.35)}
 .fb.answerFeedback.isCorrect{border-color:rgba(143,240,200,.5);background:linear-gradient(145deg,rgba(95,208,168,.1),rgba(255,255,255,.02))}
 .fb.answerFeedback.isWrong{border-color:rgba(255,140,120,.35)}
 .fbBanner.ok.perfectResult{box-shadow:0 0 26px rgba(255,205,90,.2);border-color:rgba(255,216,106,.45)}
+/* white-space:normal + width:max-content: the sub-line used to be forced onto
+   one line, which measured 1087 px wide at every window size - wider than a
+   900 px or 600 px viewport, so the banner ran off both edges. max-content keeps
+   it on one line wherever it fits and wraps it only when it cannot. The
+   headline itself never wraps (see b below). */
 #perfectBanner{position:fixed;left:50%;top:22%;z-index:140;pointer-events:none;opacity:0;visibility:hidden;
   transform:translate(-50%,-30%) scale(.72);display:flex;flex-direction:column;align-items:center;gap:6px;
-  transition:opacity .18s,transform .32s cubic-bezier(.16,1.2,.32,1);white-space:nowrap}
+  transition:opacity .18s,transform .32s cubic-bezier(.16,1.2,.32,1);
+  white-space:normal;width:max-content;max-width:calc(100vw - 32px)}
 #perfectBanner.show{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1)}
 #perfectBanner b{font-size:clamp(32px,6vw,72px);letter-spacing:5px;line-height:1;
   color:#fff3b0;background:linear-gradient(180deg,#fff8c7,#ffd45e 55%,#ff9d42);
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
   filter:drop-shadow(0 4px 0 rgba(110,55,10,.55)) drop-shadow(0 0 26px rgba(255,200,80,.75))}
-#perfectBanner span{font-size:17.98px;letter-spacing:2px;text-transform:uppercase;color:#ffe6aa;text-shadow:0 2px 8px #000}
+#perfectBanner span{font-size:22.48px;letter-spacing:2px;text-transform:uppercase;color:#ffe6aa;text-shadow:0 2px 8px #000}
 #perfectBanner.show b{animation:perfectPop .55s cubic-bezier(.16,1.3,.32,1)}
 @keyframes perfectPop{0%{transform:scale(.5) rotate(-4deg)}60%{transform:scale(1.12) rotate(1deg)}100%{transform:scale(1)}}
 
@@ -1852,39 +1872,39 @@ body.tut-active #dodgeMeter{display:none}
 /* party / gacha status */
 .recruitActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
 .recruitActions .ghost{pointer-events:auto;background:rgba(95,208,168,.14);border:1px solid rgba(140,240,200,.35);
-  color:#bff5e0;border-radius:10px;padding:9px 14px;font-size:17.32px;font-weight:600;font-family:inherit;cursor:pointer}
-.gachaPity{font-size:17.72px;color:#c9bdf7;letter-spacing:.5px;padding:4px 8px;border-radius:999px;
+  color:#bff5e0;border-radius:10px;padding:9px 14px;font-size:21.65px;font-weight:600;font-family:inherit;cursor:pointer}
+.gachaPity{font-size:22.15px;color:#c9bdf7;letter-spacing:.5px;padding:4px 8px;border-radius:999px;
   border:1px solid rgba(169,159,240,.28);background:rgba(120,100,210,.1)}
-.charRarity{font-size:17px;color:#ffd86a;letter-spacing:1px;vertical-align:middle}
+.charRarity{font-size:21.25px;color:#ffd86a;letter-spacing:1px;vertical-align:middle}
 
 /* daily drill */
 .dailyCard{width:min(680px,94vw)}
-.dailySun{font-size:28.6px;color:#ffd86a;border-color:rgba(255,216,106,.4);
+.dailySun{font-size:35.75px;color:#ffd86a;border-color:rgba(255,216,106,.4);
   background:radial-gradient(circle,rgba(255,206,80,.25),rgba(255,150,60,.05))}
 .dailyProgress{display:flex;align-items:center;gap:8px;margin:0 0 16px}
-.dailyDot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:17.98px;font-weight:800;
+.dailyDot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:22.48px;font-weight:800;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#8fb2a6}
 .dailyDot.now{background:rgba(255,216,106,.16);border-color:rgba(255,216,106,.55);color:#ffe8a6;box-shadow:0 0 14px rgba(255,216,106,.16)}
 .dailyDot.ok{background:rgba(95,208,168,.22);border-color:rgba(143,240,200,.55);color:#cffff0}
 .dailyDot.bad{background:rgba(255,120,100,.16);border-color:rgba(255,120,100,.45);color:#ffb4a8}
-.dailyBonusTag{margin-left:auto;font-size:17.32px;font-weight:800;letter-spacing:1.2px;padding:5px 9px;border-radius:999px;
+.dailyBonusTag{margin-left:auto;font-size:21.65px;font-weight:800;letter-spacing:1.2px;padding:5px 9px;border-radius:999px;
   color:#2a1d05;background:linear-gradient(100deg,#ffe08a,#ffc857)}
-.dailyRewardHint{margin-top:12px;font-size:17.98px;color:#ffd86a;font-weight:700;letter-spacing:.3px}
+.dailyRewardHint{margin-top:12px;font-size:22.48px;color:#ffd86a;font-weight:700;letter-spacing:.3px}
 .dailyNextBtn{display:block;width:auto!important;margin:14px 0 0 auto!important}
 .dailyDone{text-align:center;padding:26px 12px;border-radius:14px;background:rgba(95,208,168,.08);border:1px solid rgba(143,240,200,.22)}
-.dailyDone b{display:block;font-size:22.7px;color:#ffe08a;letter-spacing:1px}
-.dailyDone p{font-size:18.52px;color:#d8f0e6;margin-top:8px}
-.dailyDone span{display:block;font-size:17.86px;color:#8fb2a6;margin-top:10px}
+.dailyDone b{display:block;font-size:28.38px;color:#ffe08a;letter-spacing:1px}
+.dailyDone p{font-size:23.15px;color:#d8f0e6;margin-top:8px}
+.dailyDone span{display:block;font-size:22.33px;color:#8fb2a6;margin-top:10px}
 .dailyOptions .opt{min-height:52px}
 
 /* repeat practice — the miss list */
 .reviewCard{width:min(680px,94vw)}
-.reviewIcon{font-size:28.6px;color:#8ff0c8;border-color:rgba(143,240,200,.4);
+.reviewIcon{font-size:35.75px;color:#8ff0c8;border-color:rgba(143,240,200,.4);
   background:radial-gradient(circle,rgba(120,226,190,.22),rgba(60,160,140,.05))}
 .reviewProgress{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.reviewCountTag{margin-left:auto;font-size:17.32px;font-weight:800;letter-spacing:.6px;padding:5px 10px;border-radius:999px;
+.reviewCountTag{margin-left:auto;font-size:21.65px;font-weight:800;letter-spacing:.6px;padding:5px 10px;border-radius:999px;
   color:#bff3e2;background:rgba(95,208,168,.14);border:1px solid rgba(143,240,200,.3)}
-.reviewPip{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:17.32px;font-weight:800;
+.reviewPip{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:21.65px;font-weight:800;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#8fb2a6}
 .reviewPip.now{background:rgba(255,216,106,.16);border-color:rgba(255,216,106,.55);color:#ffe8a6}
 .reviewPip.done{background:rgba(95,208,168,.22);border-color:rgba(143,240,200,.55);color:#cffff0}
@@ -1898,36 +1918,36 @@ body.tut-active #dodgeMeter{display:none}
   flex-wrap:wrap;row-gap:8px;
   background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
 .reviewRow.stubborn{background:rgba(255,120,100,.09);border-color:rgba(255,120,100,.34)}
-.reviewFormula{font-size:20.8px;font-weight:800;color:#eafff6;min-width:74px}
+.reviewFormula{font-size:26px;font-weight:800;color:#eafff6;min-width:74px}
 .reviewKinds{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 90px;min-width:0}
-.reviewTag{font-style:normal;font-size:17.32px;font-weight:700;padding:3px 9px;border-radius:999px;
+.reviewTag{font-style:normal;font-size:21.65px;font-weight:700;padding:3px 9px;border-radius:999px;
   color:#bff3e2;background:rgba(95,208,168,.15);border:1px solid rgba(143,240,200,.28)}
 .reviewRow.stubborn .reviewTag{color:#ffcdc4;background:rgba(255,120,100,.14);border-color:rgba(255,120,100,.32)}
-.reviewMisses{font-size:17.32px;font-weight:800;color:#ffb4a8;white-space:nowrap}
+.reviewMisses{font-size:21.65px;font-weight:800;color:#ffb4a8;white-space:nowrap}
 .reviewRow:not(.stubborn) .reviewMisses{color:#8fb2a6}
 /* Every action that moves a drill forward sits here, outside the scrolling
    body, so it is on screen no matter how long the feedback runs. */
 #reviewActions{display:flex;gap:10px;align-items:center;margin-left:auto}
 #reviewActions:empty{display:none}
 #reviewActions .primary{margin-top:0}
-.reviewOneBtn{margin-left:auto;padding:5px 13px;font-size:17.32px;white-space:nowrap}
+.reviewOneBtn{margin-left:auto;padding:5px 13px;font-size:21.65px;white-space:nowrap}
 .reviewEmpty{text-align:center;padding:26px 14px;border-radius:14px;
   background:rgba(95,208,168,.07);border:1px solid rgba(143,240,200,.2)}
-.reviewEmpty b{display:block;font-size:22.7px;color:#ffe08a;letter-spacing:.6px}
-.reviewEmpty p{font-size:18.16px;color:#d8f0e6;margin-top:10px;line-height:1.5;max-width:46ch;margin-left:auto;margin-right:auto}
-.reviewEmpty span{display:block;font-size:17.6px;color:#8fb2a6;margin-top:12px}
+.reviewEmpty b{display:block;font-size:28.38px;color:#ffe08a;letter-spacing:.6px}
+.reviewEmpty p{font-size:22.7px;color:#d8f0e6;margin-top:10px;line-height:1.5;max-width:46ch;margin-left:auto;margin-right:auto}
+.reviewEmpty span{display:block;font-size:22px;color:#8fb2a6;margin-top:12px}
 .reviewAsk{margin-bottom:14px}
-.reviewKind{display:inline-block;font-size:17.32px;font-weight:800;letter-spacing:1px;padding:4px 10px;border-radius:999px;
+.reviewKind{display:inline-block;font-size:21.65px;font-weight:800;letter-spacing:1px;padding:4px 10px;border-radius:999px;
   color:#bff3e2;background:rgba(95,208,168,.15);border:1px solid rgba(143,240,200,.28);margin-bottom:9px}
-.reviewAsk b{display:block;font-size:20.8px;line-height:1.35;color:#eafff6;font-weight:700}
+.reviewAsk b{display:block;font-size:26px;line-height:1.35;color:#eafff6;font-weight:700}
 .reviewCheckBtn{display:block;width:auto!important;margin:14px 0 0 auto!important}
-.reviewDone{text-align:center;font-size:23.5px;font-weight:800;color:#ffe08a;letter-spacing:.8px;padding:18px 0 6px}
-.reviewDoneNote{text-align:center;font-size:18.16px;color:#d8f0e6;margin:6px 0 16px;line-height:1.5}
+.reviewDone{text-align:center;font-size:29.38px;font-weight:800;color:#ffe08a;letter-spacing:.8px;padding:18px 0 6px}
+.reviewDoneNote{text-align:center;font-size:22.7px;color:#d8f0e6;margin:6px 0 16px;line-height:1.5}
 /* The honest note when a right answer was not yet enough to clear the step. It
    sits inside the answer key, so it inherits that block's frame instead of
    competing with it, and it is deliberately lighter than the rule above it —
    this is a note about progress, not a correction. */
-.reviewKept{font-size:17.4px;line-height:1.34;color:#9fd8c2;margin:7px 0 0!important}
+.reviewKept{font-size:21.75px;line-height:1.34;color:#9fd8c2;margin:7px 0 0!important}
 
 /* ---------- compound index ----------
    The index is a reading surface, not a menu: the formula is the thing the
@@ -1939,31 +1959,31 @@ body.tut-active #dodgeMeter{display:none}
 .indexIcon{background:linear-gradient(150deg,#24405c,#16283a);color:#a8d4ff}
 .indexProgress{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .indexCount{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
-  background:rgba(255,255,255,.05);border:1px solid var(--line,rgba(255,255,255,.1));font-size:17.32px;color:#cfe3da}
+  background:rgba(255,255,255,.05);border:1px solid var(--line,rgba(255,255,255,.1));font-size:21.65px;color:#cfe3da}
 .indexCount.mastered{color:#8ff0c8;border-color:rgba(143,240,200,.35);background:rgba(143,240,200,.09)}
 .indexTabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
-.indexTab{pointer-events:auto;cursor:pointer;padding:6px 13px;border-radius:999px;font-size:17.32px;
+.indexTab{pointer-events:auto;cursor:pointer;padding:6px 13px;border-radius:999px;font-size:21.65px;
   background:rgba(255,255,255,.04);border:1px solid var(--line,rgba(255,255,255,.1));color:#9fb8ae;
   transition:background .2s ease,color .2s ease,border-color .2s ease}
 .indexTab:hover{color:#dcf3ea;border-color:rgba(143,240,200,.35)}
 .indexTab.on{background:rgba(143,240,200,.14);border-color:rgba(143,240,200,.5);color:#d8fff0}
 .indexGroup{margin-bottom:16px}
-.indexGroupHead{display:flex;align-items:center;justify-content:space-between;font-size:17.4px;
+.indexGroupHead{display:flex;align-items:center;justify-content:space-between;font-size:21.75px;
   letter-spacing:1.6px;text-transform:uppercase;margin-bottom:7px;padding-left:2px}
-.indexGroupHead span{font-size:17px;opacity:.7;letter-spacing:0}
+.indexGroupHead span{font-size:21.25px;opacity:.7;letter-spacing:0}
 .indexRow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;margin-bottom:5px;
   background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
 .indexRow.mastered{background:rgba(143,240,200,.07);border-color:rgba(143,240,200,.22)}
 .indexRow.unseen{opacity:.66}
-.indexFormula{flex:0 0 auto;min-width:74px;font-size:19.5px;color:#eaf7f1;font-variant-numeric:tabular-nums}
-.indexName{flex:1 1 auto;min-width:0;font-size:17.32px;color:#a9c4bb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.indexFormula{flex:0 0 auto;min-width:74px;font-size:24.38px;color:#eaf7f1;font-variant-numeric:tabular-nums}
+.indexName{flex:1 1 auto;min-width:0;font-size:21.65px;color:#a9c4bb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .indexPips{flex:0 0 auto;display:inline-flex;gap:4px;margin-left:auto}
 .indexPip{width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
-  font-size:17px;font-style:normal;background:rgba(255,255,255,.05);color:#63756e;
+  font-size:21.25px;font-style:normal;background:rgba(255,255,255,.05);color:#63756e;
   border:1px solid rgba(255,255,255,.07)}
 .indexPip.on{background:rgba(143,240,200,.18);color:#b8ffe6;border-color:rgba(143,240,200,.42)}
-.indexSteps{flex:0 0 auto;font-size:17.32px;color:#8aa8a0;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
-.indexEmpty{text-align:center;font-size:18.16px;color:#9fb8ae;padding:26px 10px}
+.indexSteps{flex:0 0 auto;font-size:21.65px;color:#8aa8a0;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+.indexEmpty{text-align:center;font-size:22.7px;color:#9fb8ae;padding:26px 10px}
 
 /* ---------- trial record (playtest evidence) ----------
    The sheet exists to be screenshotted, so it is laid out like a printed
@@ -1971,24 +1991,24 @@ t   table: fixed columns, tabular numerals, and a row per question. */
 .recordCard{width:min(760px,94vw)}
 .recordIcon{background:linear-gradient(150deg,#2b4a3c,#16281f);color:#8ff0c8}
 #recordStats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:14px}
-#recordStats .lbl{font-size:17.32px}
-#recordStats .val{font-size:19.5px}
+#recordStats .lbl{font-size:21.65px}
+#recordStats .val{font-size:24.38px}
 #recordBars{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;margin-bottom:14px}
 #recordTable{max-height:min(38vh,300px);overflow:auto;border-top:1px solid rgba(255,255,255,.08)}
 .recordHead,.recordRow{display:grid;grid-template-columns:minmax(64px,1fr) 1.3fr 0.8fr 0.5fr;gap:10px;align-items:center}
-.recordHead{position:sticky;top:0;background:#0c1a18;font-size:17.32px;letter-spacing:1px;color:#7fa093;
+.recordHead{position:sticky;top:0;background:#0c1a18;font-size:21.65px;letter-spacing:1px;color:#7fa093;
   text-transform:uppercase;padding:8px 6px 6px;z-index:1}
-.recordRow{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.05);font-size:17.6px;color:#cfe3da}
-.recordRow b{font-size:18.16px;color:#eafaf4;font-variant-numeric:tabular-nums}
+.recordRow{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.05);font-size:22px;color:#cfe3da}
+.recordRow b{font-size:22.7px;color:#eafaf4;font-variant-numeric:tabular-nums}
 .recordRow.bad{background:rgba(255,120,100,.07)}
 .recordMark{font-weight:700}
 .recordRow.ok .recordMark{color:#8ff0c8}
 .recordRow.bad .recordMark{color:#ffb4a8}
 .recordHint{color:#9fb8ae;text-align:right}
 .recordRow.ok .recordHint{color:#8ff0c8}
-.recordNote{font-size:17.6px;line-height:1.45;color:#bcd4cb;margin-top:10px}
+.recordNote{font-size:22px;line-height:1.45;color:#bcd4cb;margin-top:10px}
 .recordNote b{color:#eafaf4;margin-right:4px}
-.recordEmpty{text-align:center;font-size:18.16px;color:#9fb8ae;padding:24px 10px}
+.recordEmpty{text-align:center;font-size:22.7px;color:#9fb8ae;padding:24px 10px}
 /* Narrow cards: two stat columns, one bar per row, and the four table columns
    fold Result/Hint under the compound so nothing bleeds off the card. */
 @media (max-width:620px){
@@ -2036,11 +2056,11 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   opacity:.18;filter:blur(.4px);animation:beamSweep 4.8s linear infinite;animation-delay:calc(var(--i) * -.18s)}
 @keyframes beamSweep{0%{opacity:.1}50%{opacity:.42}100%{opacity:.1}}
 .gachaHead{position:relative;text-align:center;z-index:3}
-.gachaKicker{font-size:17.32px;font-weight:800;letter-spacing:4px;color:var(--rarity)}
+.gachaKicker{font-size:21.65px;font-weight:800;letter-spacing:4px;color:var(--rarity)}
 .gachaTitle{font-size:clamp(20px,3vw,32px);font-weight:600;letter-spacing:2px;color:#f4fffb;margin-top:3px}
-.gachaSub{font-size:17.98px;color:#9fc3b5;margin-top:5px;min-height:18px}
+.gachaSub{font-size:22.48px;color:#9fc3b5;margin-top:5px;min-height:18px}
 .gachaClose{position:absolute;right:22px;top:18px;z-index:5;width:38px;height:38px;border-radius:50%;
-  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#eafff7;font-size:24.6px;cursor:pointer}
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#eafff7;font-size:30.75px;cursor:pointer}
 .gachaClose:hover{background:rgba(255,255,255,.14)}
 .gachaStage{position:relative;z-index:2;display:grid;place-items:center;perspective:1400px;align-self:stretch}
 .gachaCard{width:min(360px,76vw);height:min(510px,62vh);cursor:pointer;outline:none;transform-style:preserve-3d}
@@ -2057,16 +2077,16 @@ t   table: fixed columns, tabular numerals, and a row per question. */
     linear-gradient(150deg,#11252a,#071013 62%,#020405)}
 .gachaBack::before{content:'';position:absolute;inset:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--rarity) 30%,transparent);
   box-shadow:inset 0 0 32px color-mix(in srgb,var(--rarity) 10%,transparent)}
-.gachaRune{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;font-size:48px;color:var(--rarity);
+.gachaRune{width:116px;height:116px;border-radius:50%;display:grid;place-items:center;font-size:60px;color:var(--rarity);
   border:2px solid color-mix(in srgb,var(--rarity) 55%,transparent);box-shadow:0 0 40px color-mix(in srgb,var(--rarity) 30%,transparent);
   animation:runeSpin 7s linear infinite}
 @keyframes runeSpin{to{transform:rotate(360deg)}}
-.gachaBackLabel{font-size:18.52px;letter-spacing:5px;color:#eafff7;font-weight:600}
-.gachaBackHint{font-size:17.72px;letter-spacing:1.6px;color:#7fa094;text-transform:uppercase}
+.gachaBackLabel{font-size:23.15px;letter-spacing:5px;color:#eafff7;font-weight:600}
+.gachaBackHint{font-size:22.15px;letter-spacing:1.6px;color:#7fa094;text-transform:uppercase}
 .gachaFront{transform:rotateY(180deg);background:linear-gradient(155deg,#173038,#081114 62%,#030607)}
 .gachaFrontInner{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;padding:24px 18px 20px;
   background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rarity) 17%,transparent),transparent 44%)}
-.gachaRarityLine{font-size:19.05px;letter-spacing:5px;color:var(--rarity);text-shadow:0 0 14px color-mix(in srgb,var(--rarity) 60%,transparent)}
+.gachaRarityLine{font-size:23.81px;letter-spacing:5px;color:var(--rarity);text-shadow:0 0 14px color-mix(in srgb,var(--rarity) 60%,transparent)}
 .gachaPortrait{position:relative;width:100%;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;isolation:isolate}
 .gachaHalo{position:absolute;left:50%;top:47%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
   background:radial-gradient(circle,color-mix(in srgb,var(--rarity) 24%,transparent),transparent 65%);filter:blur(5px);z-index:-1}
@@ -2089,12 +2109,12 @@ t   table: fixed columns, tabular numerals, and a row per question. */
 .gScarf{fill:var(--rarity);opacity:.72}
 .gAccent{fill:var(--rarity);filter:drop-shadow(0 0 6px var(--rarity))}
 .gachaPortrait.male .gBody{transform:scaleX(1.08);transform-origin:center}
-.gachaName{font-size:28.6px;font-weight:700;letter-spacing:2px;color:#f6fffc;line-height:1.1;text-shadow:0 0 18px color-mix(in srgb,var(--rarity) 30%,transparent)}
-.gachaRole{font-size:17.98px;color:var(--rarity);margin-top:5px;letter-spacing:1px}
-.gachaElement{font-size:17px;letter-spacing:2px;color:#78978d;margin-top:6px}
-.gachaQuote{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:88%;text-align:center;font-size:17.72px;
+.gachaName{font-size:35.75px;font-weight:700;letter-spacing:2px;color:#f6fffc;line-height:1.1;text-shadow:0 0 18px color-mix(in srgb,var(--rarity) 30%,transparent)}
+.gachaRole{font-size:22.48px;color:var(--rarity);margin-top:5px;letter-spacing:1px}
+.gachaElement{font-size:21.25px;letter-spacing:2px;color:#78978d;margin-top:6px}
+.gachaQuote{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:88%;text-align:center;font-size:22.15px;
   color:#a9c7bc;font-style:italic;line-height:1.45;text-shadow:0 2px 6px #000}
-.gachaMeta{position:relative;z-index:3;min-height:18px;font-size:17.72px;color:#b5d3c7;text-align:center;letter-spacing:.5px}
+.gachaMeta{position:relative;z-index:3;min-height:18px;font-size:22.15px;color:#b5d3c7;text-align:center;letter-spacing:.5px}
 .gachaActions{position:relative;z-index:3;display:flex;gap:10px;justify-content:center;padding-top:8px}
 .gachaActions button{pointer-events:auto}
 .gachaDrawBtn{min-width:180px;background:linear-gradient(100deg,var(--rarity2),var(--rarity))!important;color:#081210!important;font-weight:800!important}
@@ -2102,8 +2122,8 @@ t   table: fixed columns, tabular numerals, and a row per question. */
 @media (max-width:620px){
   .gachaModal{padding:16px 12px 14px}
   .gachaCard{width:min(300px,82vw);height:min(430px,60vh)}
-  .gachaName{font-size:23.65px}
-  .gachaTitle{font-size:20.8px}
+  .gachaName{font-size:29.56px}
+  .gachaTitle{font-size:26px}
   .gachaClose{right:12px;top:10px}
   #perfectBanner b{letter-spacing:3px}
 }
@@ -2121,8 +2141,8 @@ t   table: fixed columns, tabular numerals, and a row per question. */
 
 @media (max-width:620px){
   #bigHint.bh{width:calc(100vw - 24px);max-width:calc(100vw - 24px);padding:14px 16px;box-sizing:border-box}
-  #bigHint .bhText{font-size:22.7px;line-height:1.2;text-align:center;max-width:100%}
-  #bigHint .bhSub{font-size:17.98px;text-align:center;line-height:1.4}
+  #bigHint .bhText{font-size:28.38px;line-height:1.2;text-align:center;max-width:100%}
+  #bigHint .bhSub{font-size:22.48px;text-align:center;line-height:1.4}
   #bigHint .bhBar{width:100%}
   /* On a phone there is not room for the quest panel and the coaching banner at
      once, and the banner loses the fight: its last line ended up underneath the
@@ -2172,8 +2192,8 @@ t   table: fixed columns, tabular numerals, and a row per question. */
     #bigHint .bhSub{line-height:1.3}
   }
   #topbar{gap:5px}
-  #topbar .pill{padding:4px 7px;font-size:17.32px}
-  #topbar .iconBtn{width:28px;height:28px;font-size:17.72px}
+  #topbar .pill{padding:4px 7px;font-size:21.65px}
+  #topbar .iconBtn{width:28px;height:28px;font-size:22.15px}
 }
 
 @media (max-width:900px){
@@ -2243,13 +2263,13 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   }
   body.is-touch.tut-active #bigHint.bh.show{transform:translateY(0);animation:none}
   body.is-touch.tut-active #bigHint.bh.show .bhText{animation:none}
-  body.is-touch.tut-active #bigHint .bhText{font-size:20.8px;line-height:1.15}
-  body.is-touch.tut-active #bigHint .bhSub{font-size:17.32px;line-height:1.28;max-width:100%}
+  body.is-touch.tut-active #bigHint .bhText{font-size:26px;line-height:1.15}
+  body.is-touch.tut-active #bigHint .bhSub{font-size:21.65px;line-height:1.28;max-width:100%}
   body.is-touch.tut-active #bigHint .bhKeys{flex-wrap:wrap;gap:4px}
-  body.is-touch.tut-active #bigHint kbd{min-width:26px;padding:3px 7px;font-size:17.32px}
+  body.is-touch.tut-active #bigHint kbd{min-width:26px;padding:3px 7px;font-size:21.65px}
   body.is-touch.tut-active #bigHint .bhSkip{margin-top:6px;padding:5px 13px}
   body.is-touch.tut-active #bigHint .bhChem{display:none}
-  body.is-touch.tut-active #bigHint .bhStep{font-size:17.32px}
+  body.is-touch.tut-active #bigHint .bhStep{font-size:21.65px}
   body.is-touch.tut-active #bigHint .bhBar{width:200px;height:6px;margin-top:4px}
   body.is-touch.tut-active #questPanel{transform:translateX(-118%);opacity:0;pointer-events:none}
   body.is-touch.tut-active .qpTab{transform:translateX(0);opacity:1;pointer-events:auto}
@@ -2266,10 +2286,10 @@ t   table: fixed columns, tabular numerals, and a row per question. */
     padding:11px 18px;border-radius:14px;
   }
   #zoneCard.show{transform:translateY(0)}
-  #zoneCard .zcName{font-size:20.8px}
-  #zoneCard .zcCourse{font-size:17.4px}
-  #zoneCard .zcHint{font-size:17.32px;line-height:1.3}
-  #zoneCard .zcKicker{font-size:17px}
+  #zoneCard .zcName{font-size:26px}
+  #zoneCard .zcCourse{font-size:21.75px}
+  #zoneCard .zcHint{font-size:21.65px;line-height:1.3}
+  #zoneCard .zcKicker{font-size:21.25px}
 }
 
 @media (max-width:620px){
@@ -2288,9 +2308,9 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   #zoneCard{top:auto;bottom:calc(250px + env(safe-area-inset-bottom,0px));
     transform:translate(-50%,14px);padding:14px 16px 12px;border-radius:15px}
   #zoneCard.show{transform:translate(-50%,0)}
-  #zoneCard .zcName{font-size:22.7px}
-  #zoneCard .zcCourse{font-size:17.4px;margin-bottom:8px}
-  #zoneCard .zcHint{font-size:17.32px;line-height:1.36;padding-left:9px}
+  #zoneCard .zcName{font-size:28.38px}
+  #zoneCard .zcCourse{font-size:21.75px;margin-bottom:8px}
+  #zoneCard .zcHint{font-size:21.65px;line-height:1.36;padding-left:9px}
   /* The phone card sits where the quest panel and minimap live. They step
      aside for as long as it is up rather than being painted over: the card is
      an introduction, the panel is reference the player already walked past.
@@ -2306,8 +2326,8 @@ t   table: fixed columns, tabular numerals, and a row per question. */
     #zoneCard{top:124px;bottom:auto;transform:translate(-50%,-12px);padding:12px 14px 11px}
     #zoneCard.show{transform:translate(-50%,0)}
     #zoneCard .zcHint{display:none}
-    #zoneCard .zcName{font-size:20.8px;margin-bottom:3px}
-    #zoneCard .zcKicker{font-size:17px;margin-bottom:4px}
+    #zoneCard .zcName{font-size:26px;margin-bottom:3px}
+    #zoneCard .zcKicker{font-size:21.25px;margin-bottom:4px}
   }
 }
 
@@ -2323,11 +2343,11 @@ t   table: fixed columns, tabular numerals, and a row per question. */
 #trialHud.show{display:block;opacity:1;transform:translate(-50%,0)}
 #trialHud.complete{border-color:rgba(255,216,106,.7);box-shadow:0 18px 46px rgba(0,0,0,.5),0 0 38px rgba(255,200,80,.24)}
 .trialTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.trialKicker{font-size:17.32px;font-weight:800;letter-spacing:2.2px;color:#8ff0c8}
-#trialTimer{font-size:17.98px;font-weight:700;color:#d7ede4;font-variant-numeric:tabular-nums}
+.trialKicker{font-size:21.65px;font-weight:800;letter-spacing:2.2px;color:#8ff0c8}
+#trialTimer{font-size:22.48px;font-weight:700;color:#d7ede4;font-variant-numeric:tabular-nums}
 .trialPips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 9px}
 .trialPip{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.04);
-  border:1px solid rgba(255,255,255,.1);color:#809d93;font-size:17.32px;letter-spacing:.4px;transition:.2s}
+  border:1px solid rgba(255,255,255,.1);color:#809d93;font-size:21.65px;letter-spacing:.4px;transition:.2s}
 .trialPip i{width:11px;height:11px;border-radius:50%;background:currentColor;opacity:.38;box-shadow:0 0 0 transparent}
 .trialPip b{font-weight:700}
 .trialPip.ionic{--ptc:#3fd8ff;color:#3fd8ff}.trialPip.covalent{--ptc:#5fd0a8;color:#5fd0a8}.trialPip.metallic{--ptc:#ffc85f;color:#ffc85f}
@@ -2335,22 +2355,35 @@ t   table: fixed columns, tabular numerals, and a row per question. */
 .trialPip.got i{opacity:1;background:var(--ptc);box-shadow:0 0 12px var(--ptc)}
 .trialPip.got b{color:#effff9}
 .trialPip.got b::after{content:' ✓'}
-#trialGoal{font-size:18.16px;color:#cbe5da;line-height:1.45}
+#trialGoal{font-size:22.7px;color:#cbe5da;line-height:1.45}
 #trialHud.complete #trialGoal{color:#ffe3a0;font-weight:700}
 #trialContinueBtn{display:none;pointer-events:auto;margin:11px 0 0;padding:10px 16px;border:none;border-radius:10px;
-  background:linear-gradient(100deg,#ffe08a,#ffc857);color:#241801;font-size:17.4px;font-weight:800;font-family:inherit;cursor:pointer;
+  background:linear-gradient(100deg,#ffe08a,#ffc857);color:#241801;font-size:21.75px;font-weight:800;font-family:inherit;cursor:pointer;
   box-shadow:0 0 22px rgba(255,200,80,.28)}
 #trialHud.complete #trialContinueBtn{display:inline-block;animation:trialCta 1.25s ease-in-out infinite}
 @keyframes trialCta{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 body.intro-trial #questPanel{opacity:.35;pointer-events:none}
 @media (max-width:900px){
   #trialHud{top:112px;width:calc(100vw - 24px);padding:11px 12px 12px}
-  .trialPip{padding:6px;gap:5px;font-size:17px}
-  #trialGoal{font-size:17.86px}
+  .trialPip{padding:6px;gap:5px;font-size:21.25px}
+  #trialGoal{font-size:22.33px}
 }
 
 #trialHud.celebrating{opacity:0!important;transform:translate(-50%,-14px)!important;pointer-events:none!important}
 #startScreen{background:radial-gradient(circle at 50% 28%,rgba(24,52,48,.94),rgba(4,8,10,.985))}
+
+/* One owner per band. Before this, the trial HUD (top:78px), the toast stack
+   (top:80px) and the big banner (top:22%) all claimed the top centre: measured
+   overlap was 26 520 px² at 1920x1080 and 55 848 px² at 1200x720, and the
+   banner covered the HUD's own goal line. During a bond trial the three now
+   stack in a fixed order - HUD, then banner, then toasts - using two offsets
+   game.js computes from the HUD's measured height, because that height changes
+   with the language (the Chinese goal line is taller) and with the .complete
+   continue button (187.8px vs 246.8px). Outside a trial both vars are unset,
+   so the original positions apply untouched. */
+body.intro-trial #perfectBanner{top:var(--trialBannerTop,22%)}
+body.intro-trial #comboBadge{top:var(--trialComboTop,120px)}
+body.intro-trial #toastWrap{top:var(--trialToastTop,80px)}
 
 body.intro-trial #minimap,body.intro-trial .qpTab{display:none!important}
 
@@ -2368,18 +2401,18 @@ body.intro-trial #minimap,body.intro-trial .qpTab{display:none!important}
 #bossHud.show{display:block;opacity:1;transform:translate(-50%,0) scale(1)}
 #bossHud.hurt{border-color:rgba(255,220,120,.85)}
 .bossTop{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.bossKicker{font-size:17.16px;font-weight:800;letter-spacing:2.4px;color:#ff9d86}
-.bossFamily{font-size:17.16px;font-weight:800;letter-spacing:1.6px;padding:2px 8px;border-radius:999px;
+.bossKicker{font-size:21.45px;font-weight:800;letter-spacing:2.4px;color:#ff9d86}
+.bossFamily{font-size:21.45px;font-weight:800;letter-spacing:1.6px;padding:2px 8px;border-radius:999px;
   border:1px solid currentColor}
 .bossFamily.ionic{color:#3fd8ff}
 .bossFamily.covalent{color:#5fd0a8}
 .bossFamily.metallic{color:#ffc85f}
-.bossName{font-size:18.82px;font-weight:800;letter-spacing:.6px;color:#ffe9e2;margin:3px 0 5px;
+.bossName{font-size:23.53px;font-weight:800;letter-spacing:.6px;color:#ffe9e2;margin:3px 0 5px;
   text-shadow:0 2px 8px rgba(0,0,0,.7)}
 /* The tell line: names the incoming attack shape so six guardians read as six
    different problems rather than one boss reskinned. Sits under the name and
    only shows during the wind-up. */
-.bossTell{font-size:17.72px;font-weight:650;letter-spacing:.3px;color:#ffcf9a;margin:0 0 7px;
+.bossTell{font-size:22.15px;font-weight:650;letter-spacing:.3px;color:#ffcf9a;margin:0 0 7px;
   line-height:1.28;text-shadow:0 1px 6px rgba(0,0,0,.75)}
 .bossTell:empty{display:none}
 #bossHud.casting .bossTell{color:#ffe08a}
@@ -2394,15 +2427,15 @@ body.intro-trial #minimap,body.intro-trial .qpTab{display:none!important}
   background:linear-gradient(90deg,rgba(255,240,170,.15),rgba(255,240,170,.6));
   transition:width .08s linear}
 .bossFoot{display:flex;align-items:center;justify-content:space-between;margin-top:5px;
-  font-size:17.56px;letter-spacing:.7px;color:#c9b3ad;font-variant-numeric:tabular-nums}
+  font-size:21.95px;letter-spacing:.7px;color:#c9b3ad;font-variant-numeric:tabular-nums}
 #bossState{font-weight:800;letter-spacing:1.4px;color:#ffb9a6}
 #bossHud.casting .bossBar{border-color:rgba(255,225,140,.75)}
 #bossHud.casting #bossState{color:#ffe08a}
 @media (max-width:900px){
   #bossHud{top:64px;width:calc(100vw - 24px);padding:8px 12px 9px}
-  .bossName{font-size:18.28px;margin:2px 0 5px}
+  .bossName{font-size:22.85px;margin:2px 0 5px}
   .bossBar{height:9px}
-  .bossFoot{font-size:17.16px}
+  .bossFoot{font-size:21.45px}
 }
 
 /* ---------- region-change pulse on the HUD pill (replaces the old centre toast) ---------- */
@@ -2414,7 +2447,7 @@ body.intro-trial #minimap,body.intro-trial .qpTab{display:none!important}
 }
 #zoneLabel.pulse{animation:zonePulseAnim 1.5s cubic-bezier(.22,.9,.24,1) 1}
 
-.kbdHint{margin-top:10px;font-size:17.56px;color:#7fa094;letter-spacing:.4px;text-align:right}
+.kbdHint{margin-top:10px;font-size:21.95px;color:#7fa094;letter-spacing:.4px;text-align:right}
 .opt.kbdFocus{background:rgba(95,208,168,.12);border-color:#8ff0c8;box-shadow:0 0 0 1px rgba(143,240,200,.28),0 0 16px rgba(143,240,200,.12)}
 /* The focused-option caret must NOT be a grid item: .opt is a 3-column grid
    (letter | text | arrow), so an in-flow ::before became a 4th item and shoved
@@ -2424,12 +2457,12 @@ body.intro-trial #minimap,body.intro-trial .qpTab{display:none!important}
 body.is-touch .kbdHint{display:none}
 
 /* trial combat feedback */
-.damageNumber{position:fixed;z-index:74;pointer-events:none;transform:translate(-50%,-50%);font-weight:900;font-size:24.6px;color:#fff4d6;text-shadow:0 2px 0 #3c1608,0 0 12px rgba(255,180,70,.8);animation:damageFloat .78s ease-out forwards;white-space:nowrap;-webkit-text-stroke:1px rgba(40,12,0,.55)}
-.damageNumber.crit{font-size:36.7px;color:#ffe17a;text-shadow:0 3px 0 #5a2704,0 0 22px rgba(255,190,60,.95)}
-.damageNumber.reaction{color:#8ff0c8;font-size:20.8px}
+.damageNumber{position:fixed;z-index:74;pointer-events:none;transform:translate(-50%,-50%);font-weight:900;font-size:30.75px;color:#fff4d6;text-shadow:0 2px 0 #3c1608,0 0 12px rgba(255,180,70,.8);animation:damageFloat .78s ease-out forwards;white-space:nowrap;-webkit-text-stroke:1px rgba(40,12,0,.55)}
+.damageNumber.crit{font-size:45.88px;color:#ffe17a;text-shadow:0 3px 0 #5a2704,0 0 22px rgba(255,190,60,.95)}
+.damageNumber.reaction{color:#8ff0c8;font-size:26px}
 @keyframes damageFloat{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.12)}100%{opacity:0;transform:translate(-50%,-155%) scale(.95)}}
-.bondReaction{position:fixed;left:50%;top:34%;z-index:73;pointer-events:none;transform:translate(-50%,-50%) scale(.8);padding:8px 18px;border-radius:999px;font-weight:900;font-size:19.05px;letter-spacing:1.4px;white-space:nowrap;opacity:0;animation:bondReactionPop .9s cubic-bezier(.15,.9,.2,1) forwards;border:1px solid rgba(255,255,255,.3);background:rgba(6,20,22,.9);text-shadow:0 2px 8px #000}
-.bondReaction small{display:block;text-align:center;font-size:17.32px;letter-spacing:.8px;margin-top:2px;opacity:.8}
+.bondReaction{position:fixed;left:50%;top:34%;z-index:73;pointer-events:none;transform:translate(-50%,-50%) scale(.8);padding:8px 18px;border-radius:999px;font-weight:900;font-size:23.81px;letter-spacing:1.4px;white-space:nowrap;opacity:0;animation:bondReactionPop .9s cubic-bezier(.15,.9,.2,1) forwards;border:1px solid rgba(255,255,255,.3);background:rgba(6,20,22,.9);text-shadow:0 2px 8px #000}
+.bondReaction small{display:block;text-align:center;font-size:21.65px;letter-spacing:.8px;margin-top:2px;opacity:.8}
 .bondReaction.ionic{color:#6fe7ff;box-shadow:0 0 28px rgba(63,216,255,.35);border-color:rgba(63,216,255,.55)}
 .bondReaction.covalent{color:#7dffc8;box-shadow:0 0 28px rgba(95,208,168,.35);border-color:rgba(95,208,168,.55)}
 .bondReaction.metallic{color:#ffe08a;box-shadow:0 0 28px rgba(255,200,95,.38);border-color:rgba(255,200,95,.55)}
@@ -2667,22 +2700,22 @@ body.is-touch .kbdHint{display:none}
 .dcLedger::-webkit-scrollbar{width:5px}
 .dcLedger::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
 .dcLedger:empty{display:none}
-.dcLedHead{font-size:17.72px;letter-spacing:.05em;color:#8fb2a6;margin-bottom:7px}
+.dcLedHead{font-size:22.15px;letter-spacing:.05em;color:#8fb2a6;margin-bottom:7px}
 .dcLedRows{display:flex;flex-wrap:wrap;gap:6px 10px}
 .dcLedRow{display:flex;align-items:baseline;gap:7px;padding:5px 10px;border-radius:9px;
-  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);font-size:18.16px}
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);font-size:22.7px}
 .dcLedRow.ok{border-color:rgba(95,208,168,.5);background:rgba(95,208,168,.12)}
-.dcLedSym{font-size:19.32px;color:#eafaf4;font-weight:600}
-.dcLedCalc{color:#9fbcb1;font-size:17.98px}
-.dcLedOk{color:#8ef0c8;font-size:17.98px}
-.dcLedShort{color:#ffcf9a;font-size:17.98px}
-.dcLedWide{color:#c9b0f0;font-size:17.98px}
-.dcLedFoot{margin-top:7px;font-size:17.72px;line-height:1.5;color:#8fb2a6}
-.dcLedNote{margin-top:6px;font-size:17.72px;line-height:1.5;color:#c9b0f0}
+.dcLedSym{font-size:24.15px;color:#eafaf4;font-weight:600}
+.dcLedCalc{color:#9fbcb1;font-size:22.48px}
+.dcLedOk{color:#8ef0c8;font-size:22.48px}
+.dcLedShort{color:#ffcf9a;font-size:22.48px}
+.dcLedWide{color:#c9b0f0;font-size:22.48px}
+.dcLedFoot{margin-top:7px;font-size:22.15px;line-height:1.5;color:#8fb2a6}
+.dcLedNote{margin-top:6px;font-size:22.15px;line-height:1.5;color:#c9b0f0}
 @media (max-width:620px){
-  .dcLedRow{gap:5px;padding:4px 8px;font-size:17.4px}
-  .dcLedCalc{font-size:17.4px}
-  .dcLedFoot,.dcLedNote{font-size:17.4px}
+  .dcLedRow{gap:5px;padding:4px 8px;font-size:21.75px}
+  .dcLedCalc{font-size:21.75px}
+  .dcLedFoot,.dcLedNote{font-size:21.75px}
   /* On a phone the card is 541 px and the head and buttons already take 269 of
      it, so the ledger gets the height of a couple of lines and no more. It keeps
      the arithmetic - that is the part being taught - and drops the standing
@@ -2696,12 +2729,12 @@ body.is-touch .kbdHint{display:none}
   /* The heading is what tells the reader the first number is lone pairs and the
      second is shared pairs, so it stays even on the phone - it is one short line
      now, not the long caption it used to be. */
-  .dcLedHead{display:block;margin-bottom:3px;font-size:17.36px}
+  .dcLedHead{display:block;margin-bottom:3px;font-size:21.7px}
   .dcLedRow{padding:2px 7px}
   .dcLedFoot{display:none}
   .dcLedRows{flex-direction:column;gap:3px}
   .dcLedRow{padding:2px 7px;gap:6px}
-  .dcLedSym{font-size:17.72px}
+  .dcLedSym{font-size:22.15px}
   /* The ionic board stacks three explained cards, a bracket button and a charge
      row before the diagram even starts: 518 px of content in the 256 px a
      360x640 phone has left once the title, the totals and the buttons are paid
@@ -2711,11 +2744,11 @@ body.is-touch .kbdHint{display:none}
   #dcToolbar{gap:6px;margin-bottom:6px}
   .dcIonStep p{display:none}
   .dcIonStep{padding:4px 8px;gap:7px}
-  .dcIonBody b{font-size:17.72px}
+  .dcIonBody b{font-size:22.15px}
   .dcBracketBig{padding:7px 10px;gap:9px}
   .dcBracketText i{display:none}
-  .dcBracketText b{font-size:17.72px}
-  .dcBracketGlyph{font-size:19px;padding:1px 7px}
+  .dcBracketText b{font-size:22.15px}
+  .dcBracketGlyph{font-size:23.75px;padding:1px 7px}
   /* "Na transferred its valence electrons ..." is a 126 px paragraph inside the
      stage on a 360 px screen - bigger than the diagram it explains. The ledger
      head already says which electrons were transferred and why the metal has no
@@ -2749,12 +2782,12 @@ body.is-touch .kbdHint{display:none}
      the next-compound button joins the same row. Both are longer than "Check",
      so at 360 px the row has to wrap honestly rather than clip the outcome the
      player just earned. */
-  #dotcrossModal .modalFoot button{width:100%;font-size:17px;padding:8px 4px;
+  #dotcrossModal .modalFoot button{width:100%;font-size:21.25px;padding:8px 4px;
     white-space:normal;overflow-wrap:anywhere}
   #dotcrossModal .footGo{grid-template-columns:1fr 1fr}
   #dcActions{grid-column:1 / -1}
-  #dcActions .primary{font-size:17.72px}
-  #dotcrossModal .modalFoot .primary{font-size:17.72px;padding:9px 6px}
+  #dcActions .primary{font-size:22.15px}
+  #dotcrossModal .modalFoot .primary{font-size:22.15px;padding:9px 6px}
   /* The three-step list is prose; the "next step" line above the buttons already
      says what to do now, and on a phone this block was costing the totals row.
      Addressed by id because the short-screen rule further down the sheet sets the
@@ -2815,7 +2848,19 @@ body.is-touch .kbdHint{display:none}
      fits at 14vh because the stage's own note is what was pushing it down,
      so the diagram gets the height back instead. */
   .dcStage.ionBoard svg{max-height:14vh}
-  #dcIonicWrap{max-height:88px}
+  /* An 88 px cap on the strip does not shorten the instructions, it slices the
+     top card mid-sentence and leaves the next card's border sitting on the
+     half-drawn letters - which reads as overlapping text. Collapsing the two
+     steps that are not in progress is how the phone card already solves the
+     same height problem: every step keeps its number, title and count, and only
+     the step being done keeps its sentence. The strip then needs no cap at all,
+     so nothing is cut through a glyph. */
+  #dcIonicWrap{max-height:none;overflow:visible}
+  #dcIonicWrap .dcIonStep.done p,
+  #dcIonicWrap .dcIonStep.todo p{display:none}
+  #dcIonicWrap .dcIonStep.done,
+  #dcIonicWrap .dcIonStep.todo{padding:4px 10px;gap:9px}
+  #dcIonicWrap .dcIonCharge.todo .dcCharges{display:none}
   /* Shrinking the diagram to make room for the totals is the wrong trade - the
      drawing is the question. The ledger therefore lives outside the scroll area
      (see template.html), so no sticky or fixed positioning is needed here. */
@@ -2831,7 +2876,7 @@ body.is-touch .kbdHint{display:none}
      board with five ions, which pushed the ledger 32 px under the fold - the
      ledger being the row the player has to read to answer. One line, scrolling
      in place, keeps the sentence without spending the height. */
-  .dcNote{margin-top:4px;padding:4px 8px;font-size:17px;line-height:1.28;
+  .dcNote{margin-top:4px;padding:4px 8px;font-size:21.25px;line-height:1.28;
     max-height:2.7em;overflow-y:auto;scrollbar-width:thin}
 }
 
@@ -2843,10 +2888,10 @@ body.is-touch .kbdHint{display:none}
   /* Fixed-height icon buttons that clipped their glyph. */
   #qpBeaconBtn,#qpFoldBtn{min-width:44px;min-height:44px;padding:0 6px;
     display:inline-flex;align-items:center;justify-content:center}
-  .qpFoldChev{font-size:20px;line-height:1.05;margin-top:0}
+  .qpFoldChev{font-size:25px;line-height:1.05;margin-top:0}
   #qpTab{width:48px;padding:14px 0 12px}
-  .qpTabIcon,.qpTabArrow{font-size:19px;line-height:1.1}
-  .qpTabText{font-size:17px;line-height:1.15}
+  .qpTabIcon,.qpTabArrow{font-size:23.75px;line-height:1.1}
+  .qpTabText{font-size:21.25px;line-height:1.15}
 
   /* The chapter strip clipped "THE BOND AWAKENS" at its own line height. */
   #chapterTitle,.chapterTitle{line-height:1.32;overflow:visible;
@@ -2858,7 +2903,7 @@ body.is-touch .kbdHint{display:none}
 
   /* The tutorial's own skip control - the first thing a stuck beginner
      reaches for - was 36 px tall. */
-  #bigHint .bhSkip{padding:11px 20px;min-height:44px;font-size:17.4px}
+  #bigHint .bhSkip{padding:11px 20px;min-height:44px;font-size:21.75px}
 
   /* Drawer close. */
   #glossaryCloseBtn{min-width:44px;min-height:44px}
@@ -2898,51 +2943,51 @@ body.is-touch .kbdHint{display:none}
    the six-to-ten-minute lesson had no ending. This is that ending: what you
    can now do, the weakest spot by name, and the named next stop. */
 .lwCard{width:min(620px,94vw)}
-.lwClock{margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:17.72px;
+.lwClock{margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:22.15px;
   letter-spacing:.02em;color:#a8f0d4;background:rgba(143,240,200,.10);
   border:1px solid rgba(143,240,200,.30)}
 .lwBlock{margin:0 0 13px}
 .lwBlock:last-child{margin-bottom:0}
-.lwBlock .lwHead{font-size:17.72px;letter-spacing:.06em;color:#8fb2a6;margin-bottom:6px}
-.lwBlock p{margin:0 0 6px;font-size:18.16px;line-height:1.55;color:#cee3db}
+.lwBlock .lwHead{font-size:22.15px;letter-spacing:.06em;color:#8fb2a6;margin-bottom:6px}
+.lwBlock p{margin:0 0 6px;font-size:22.7px;line-height:1.55;color:#cee3db}
 .lwBlock p:last-child{margin-bottom:0}
 .lwBlock .lwOk{color:#8ef0c8}
-.lwBlock .lwWeak{color:#ffcf9a;font-size:18.16px}
-.lwBlock .lwNote{font-size:17.72px;color:#a9cabe;border-left:2px solid rgba(169,202,190,.45);
+.lwBlock .lwWeak{color:#ffcf9a;font-size:22.7px}
+.lwBlock .lwNote{font-size:22.15px;color:#a9cabe;border-left:2px solid rgba(169,202,190,.45);
   padding-left:10px;margin-top:8px}
 @media (max-width:620px){
   .lwCard{padding:15px 16px}
-  .lwClock{font-size:17.4px;padding:8px 10px;margin-bottom:10px}
-  .lwBlock .lwHead{font-size:17.4px}
-  .lwBlock p{font-size:17.4px;line-height:1.5}
-  .lwBlock .lwWeak{font-size:17.4px}
-  .lwBlock .lwNote{font-size:17.4px}
+  .lwClock{font-size:21.75px;padding:8px 10px;margin-bottom:10px}
+  .lwBlock .lwHead{font-size:21.75px}
+  .lwBlock p{font-size:21.75px;line-height:1.5}
+  .lwBlock .lwWeak{font-size:21.75px}
+  .lwBlock .lwNote{font-size:21.75px}
   /* On a 360-wide phone the card has room for the three answers the rubric
      asks for and nothing else. The general explanation is the one part that is
      restatement rather than result, so it is the part that goes. */
   .lwWhy{display:none}
   #lessonWrapModal .modalFoot{gap:7px;padding-top:10px}
-  #lessonWrapModal .modalFoot button{font-size:17.4px;padding:9px 12px}
-  #lessonWrapModal .modalFoot .primary{font-size:17.72px;padding:10px 14px}
+  #lessonWrapModal .modalFoot button{font-size:21.75px;padding:9px 12px}
+  #lessonWrapModal .modalFoot .primary{font-size:22.15px;padding:10px 14px}
 }
 
 /* ---------- learning objectives on the summary (rubric R5) ---------- */
 .sumObjectives{margin:0 0 14px}
 .sumObjectives:empty{display:none}
-.objHead{font-size:17.72px;letter-spacing:.06em;color:#8fb2a6;margin-bottom:8px}
+.objHead{font-size:22.15px;letter-spacing:.06em;color:#8fb2a6;margin-bottom:8px}
 .objRows{display:grid;gap:6px}
 .objRow{display:grid;grid-template-columns:26px 1fr auto;align-items:baseline;gap:9px;
   padding:8px 11px;border-radius:10px;background:rgba(255,255,255,.04);
-  border:1px solid rgba(255,255,255,.08);font-size:18.16px;color:#cee3db}
+  border:1px solid rgba(255,255,255,.08);font-size:22.7px;color:#cee3db}
 .objRow .objNum{display:flex;align-items:center;justify-content:center;width:22px;height:22px;
-  border-radius:50%;background:rgba(143,240,200,.16);color:#a8f0d4;font-size:17.4px}
-.objRow .objScore{font-size:17.72px;color:#8fb2a6;white-space:nowrap}
+  border-radius:50%;background:rgba(143,240,200,.16);color:#a8f0d4;font-size:21.75px}
+.objRow .objScore{font-size:22.15px;color:#8fb2a6;white-space:nowrap}
 .objRow.met{border-color:rgba(95,208,168,.42);background:rgba(95,208,168,.10)}
 .objRow.met .objScore{color:#8ef0c8}
 .objRow.partly{border-color:rgba(255,207,154,.36)}
 .objRow.partly .objScore{color:#ffcf9a}
 .objRow.untried{opacity:.72}
-.objGoals{margin-top:9px;font-size:17.72px;line-height:1.55;color:#a9cabe}
+.objGoals{margin-top:9px;font-size:22.15px;line-height:1.55;color:#a9cabe}
 .objGoals>b{display:block;color:#a8f0d4;margin-bottom:4px}
 .objGoals ul{margin:0;padding-left:19px}
 .objGoals li{margin-bottom:3px}
@@ -2951,11 +2996,11 @@ body.is-touch .kbdHint{display:none}
      height of every row, and on a 640px-tall phone the score ended up below the
      scroll edge - the objective was visible but its result was not, which is the
      one thing R5 needs the panel to show. */
-  .objRow{grid-template-columns:22px 1fr auto;gap:6px;padding:7px 9px;font-size:17.4px;
+  .objRow{grid-template-columns:22px 1fr auto;gap:6px;padding:7px 9px;font-size:21.75px;
     align-items:start}
   .objRow .objNum{margin-top:1px}
-  .objRow .objScore{font-size:17.4px;white-space:nowrap;text-align:right}
-  .objGoals{font-size:17.4px}
+  .objRow .objScore{font-size:21.75px;white-space:nowrap;text-align:right}
+  .objGoals{font-size:21.75px}
 }
 
 /* ---------- misconception clinic panel (rubric R3) ---------- */
@@ -2969,33 +3014,33 @@ body.is-touch .kbdHint{display:none}
 .misIcon{background:rgba(255,150,150,.14)!important;border-color:rgba(255,150,150,.4)!important;color:#ffb0a0}
 .misList{display:grid;gap:9px;margin-top:4px}
 .misEmpty{padding:16px;border-radius:12px;background:rgba(255,255,255,.04);
-  color:#8fb2a6;font-size:18.16px}
+  color:#8fb2a6;font-size:22.7px}
 .misCard2{border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:11px 13px;
   background:rgba(255,255,255,.035)}
 .misCard2.caught{border-color:rgba(255,176,160,.5);background:rgba(255,150,150,.08)}
 .misTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 9px;margin-bottom:6px}
-.misName{font-size:19.09px;color:#f0fff8;line-height:1.35}
-.misTag{font-size:17.4px;color:#88a89c;padding:1px 8px;border-radius:20px;
+.misName{font-size:23.86px;color:#f0fff8;line-height:1.35}
+.misTag{font-size:21.75px;color:#88a89c;padding:1px 8px;border-radius:20px;
   background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
-.misHit{font-size:17.4px;color:#ffb0a0;margin-left:auto;white-space:nowrap}
-.misClaim,.misWhy{font-size:18.16px;line-height:1.55;color:#cee3db;margin-top:4px}
-.misClaim>span,.misWhy>span{display:inline-block;font-size:17.4px;letter-spacing:.05em;
+.misHit{font-size:21.75px;color:#ffb0a0;margin-left:auto;white-space:nowrap}
+.misClaim,.misWhy{font-size:22.7px;line-height:1.55;color:#cee3db;margin-top:4px}
+.misClaim>span,.misWhy>span{display:inline-block;font-size:21.75px;letter-spacing:.05em;
   margin-right:7px;padding:1px 7px;border-radius:6px}
 .misClaim>span{color:#ffb0a0;background:rgba(255,150,150,.14)}
 .misWhy>span{color:#8ef0c8;background:rgba(95,208,168,.14)}
 @media (max-width:620px){
-  .misName{font-size:18.16px}
-  .misClaim,.misWhy{font-size:17.4px}
+  .misName{font-size:22.7px}
+  .misClaim,.misWhy{font-size:21.75px}
   /* The header text is the panel's own instructions, so it stays - but the
      language toggle moves out of the flow and the intro is capped, the same
      trade the dot-and-cross header makes. */
   .misCard{padding:14px 16px;position:relative}
   .misCard .modalHead{margin-bottom:8px;gap:8px}
   .misCard .modalHead>div:not(.chestIcon){align-items:flex-start}
-  .misIcon{width:34px;height:34px;flex:0 0 34px;font-size:17.6px}
-    #misKicker{font-size:17.4px;line-height:1.3;padding-right:68px}
-  #misTitle{font-size:18.16px}
-  #misSub{max-height:5.4em;overflow-y:auto;font-size:17.4px;line-height:1.34;padding-right:5px;
+  .misIcon{width:34px;height:34px;flex:0 0 34px;font-size:22px}
+    #misKicker{font-size:21.75px;line-height:1.3;padding-right:68px}
+  #misTitle{font-size:22.7px}
+  #misSub{max-height:5.4em;overflow-y:auto;font-size:21.75px;line-height:1.34;padding-right:5px;
     scrollbar-width:thin;overscroll-behavior:contain}
   #misSub::-webkit-scrollbar{width:4px}
   #misSub::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
@@ -3005,13 +3050,13 @@ body.is-touch .kbdHint{display:none}
      across. */
   #misStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
   #misStats .statBox{padding:7px 8px}
-  #misStats .lbl{font-size:17px;line-height:1.25}
-  #misStats .val{font-size:19.32px}
+  #misStats .lbl{font-size:21.25px;line-height:1.25}
+  #misStats .val{font-size:24.15px}
   /* The kicker repeats the title that sits directly under it, so on the phone
      the title row alone carries the name and the heading costs three lines. */
   #misKicker{display:none}
-  #misTitle{font-size:19.09px;margin-bottom:3px}
-  #misSub{max-height:4.4em;font-size:17.32px}
+  #misTitle{font-size:23.86px;margin-bottom:3px}
+  #misSub{max-height:4.4em;font-size:21.65px}
   .misCard2{padding:9px 10px}
   .misList{gap:7px}
 }
@@ -3023,15 +3068,15 @@ body.is-touch .kbdHint{display:none}
    could not read. Smaller buttons, two rows instead of five. */
 @media (max-width:620px){
   #summaryModal .modalFoot{gap:7px;padding-top:10px}
-  #summaryModal .modalFoot button{font-size:17.4px;padding:8px 11px}
-  #summaryModal .modalFoot .primary{font-size:17.72px;padding:9px 14px}
+  #summaryModal .modalFoot button{font-size:21.75px;padding:8px 11px}
+  #summaryModal .modalFoot .primary{font-size:22.15px;padding:9px 14px}
 }
 /* ---------- phone usability ----------
    Measured on a 360x640 profile: the top-bar buttons were 28 px tall, the quest
    panel's two icons 17x24 and 22x29, and every one of those is something a
    beginner is expected to tap. 38 px is the smallest that reliably lands. */
 @media (max-width:620px){
-  #topbar .iconBtn{width:38px;height:38px;font-size:18.52px}
+  #topbar .iconBtn{width:38px;height:38px;font-size:23.15px}
   #topbar .labBtn{width:auto;padding:0 12px}
   /* Real class names: the quest panel's icon and fold buttons. */
   .qpIcon{width:34px;height:34px;flex:0 0 34px}
@@ -3040,7 +3085,7 @@ body.is-touch .kbdHint{display:none}
      button read as a free action. It wraps instead of hiding the cost. */
   #dcAutoBtn{white-space:normal!important;height:auto!important;min-height:40px;line-height:1.25;text-align:left;padding:6px 12px}
   .dcBracketBig{padding:9px 11px}
-  .dcBracketGlyph{font-size:20.8px;padding:2px 8px}
+  .dcBracketGlyph{font-size:26px;padding:2px 8px}
   /* Measured on 360x640: the top bar wraps onto two rows and ends at y=138, the
      mission panel ran to y=610 over the HP bar, the minimap started at x=202 and
      covered the panel's last words, and the HP box sat on top of the ultimate
@@ -3053,17 +3098,166 @@ body.is-touch .kbdHint{display:none}
   #ultMeter,#skillMeter{right:10px;width:150px}
   /* A thumb target, and short enough that the time budget cannot push the next
      instruction out of the panel's scroll window. */
-  .qpGo{min-height:42px;font-size:17.72px;padding:9px 10px}
+  .qpGo{min-height:42px;font-size:22.15px;padding:9px 10px}
   /* Measured on 360x640: the objective card's own description is long enough
      that "Take me there" sat at y=712 inside a panel whose visible band ends at
      y=440 - the one control that ends the walking was the one thing you had to
      scroll to find. It now pins to the bottom of the panel instead. */
   #questPanel .qpGo{position:sticky;bottom:2px;z-index:2;box-shadow:0 -8px 14px rgba(6,16,20,.72)}
-  .qpEta{font-size:17.2px}
+  .qpEta{font-size:21.5px}
   /* Centered on the viewport, this pill landed on the ultimate meter: the meter
      column owns the right 160 px, so the hint stops short of the meter column
      and centres itself in what is left. Nothing else lives in that band - the
      quest panel's visible area ends well above it. */
   #lockHint{left:12px;right:168px;transform:none;width:auto;text-align:center;
-    font-size:17.4px;padding:7px 10px;line-height:1.3}
+    font-size:21.75px;padding:7px 10px;line-height:1.3}
 }
+
+/* ---------- type scale: layout compensation ----------
+   The type above was enlarged by 1.25x at the player's request. Everything
+   below exists only because enlarged text needs the room it used to have: the
+   bottom meters were pinned with fixed offsets tuned to one-line labels, the
+   quiz card was sized to the old line count, and the training banner carried
+   blocks the player has already read by the step they appear on. No text is
+   removed here except the banner's four redundant blocks, which are listed in
+   the order they were dropped.
+
+   Measured at 1440x900: before this block the enlarged build put the 4th answer
+   under the footer and stacked "100 / 100" on top of the ultimate label. */
+
+/* The meters are pinned from the bottom, so their offsets grow with the type;
+   their widths grow too, or a label wraps onto two lines and collides with the
+   meter below it (measured: #hpNum over #ultLabel by 28px at 1.25x). */
+#controlsHint{bottom:22.5px}
+/* 176px, not 95px: the interaction prompt pill lives at 96px and the two
+   centred pills painted on the same baseline. Measured zero overlap at 176 and
+   a 6695px² collision at 95. */
+#lockHint{bottom:176px}
+#skillMeter{right:24px;bottom:30px;width:262.5px}
+#ultMeter{right:24px;bottom:85px;width:262.5px}
+#hpMeter{right:24px;bottom:140px;width:262.5px}
+#dodgeMeter{right:24px;bottom:195px;width:262.5px}
+#questPanel{width:300px}
+#hpMeter .hpTxt,#ultMeter .ultLabel,#dodgeMeter .dodgeLabel,#skillMeter .skillLabel{white-space:nowrap}
+
+/* The quiz card widens so the answers do not have to move down. At 1440 wide the
+   four options fit with the long trap block expanded; the min() keeps it inside
+   a 1280 screen, where it clamps to 96vw and still fits. */
+#dialogModal .modalCard.quizMode{width:min(1320px,96vw);padding:10px 16px}
+#dialogModal .modalCard.quizMode .modalHead{margin-bottom:4px;padding-bottom:4px;flex:0 0 auto}
+#dialogModal .modalCard.quizMode .npcScript{margin-top:6px}
+#dialogModal .modalCard.quizMode .npcSay{padding:7px 12px 7px 14px;overflow-y:auto}
+/* The clamp must be a whole number of lines, or the last line is cut by the
+   box border and reads as text sitting on the step chips underneath. 3 lines
+   at line-height 1.55 plus the 7px+7px padding. */
+#dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(3 * 1.55em + 18px);overflow-y:auto}
+/* Short windows: two lines of story, not three. Measured at 1366x768 the card
+   is 760px tall, the head 168 and the foot 57, leaving 504px for a 528px
+   question - the fourth answer sat 29px below the fold. The quote scrolls, so
+   every word stays reachable, and the same story is on the quest panel behind
+   the dialog. The 1440x900 layout keeps its three lines. */
+@media (min-width:801px) and (max-height:820px){
+  /* Short screens: the story keeps all three lines. */
+  #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(3 * 1.55em + 16px);overflow-y:auto}
+  #dialogModal .modalCard.quizMode{max-height:100vh}
+  @media (max-height:820px){
+    #dialogModal .modalCard.quizMode .npcScript .npcSay{line-height:1.5}
+    #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(3 * 1.5em + 16px)}
+  }
+}
+#dialogModal .modalCard.quizMode .stepDots{margin-bottom:0}
+/* The chip was a fixed 34px tall with a fixed 18px numeral circle. At 1.25x the
+   numeral needs 26px inside that 18px circle and the label needs 35px inside a
+   32px content box, so overflow:hidden cut both — which reads on screen as text
+   squatting on whatever is drawn underneath. Both now size themselves. */
+#dialogModal .stepDots .d{height:auto;min-height:34px;padding:1px 10px;line-height:1.25;overflow:visible}
+/* 32px, not 28px: at 28 the 27px glyph had 1px of headroom, so the numeral was
+   stuck at 20px (1.15x) while every label around it took 1.25x. The extra 4px
+   buys the 21.65px numeral room without clipping. */
+#dialogModal .stepDots .d i{width:32px;height:32px;flex:0 0 32px;font-size:21.65px;line-height:32px}
+
+#dialogModal .modalCard.quizMode .duelBar{padding:4px 12px 3px;margin-bottom:4px}
+#dialogModal .modalCard.quizMode .duelHead{margin-bottom:2px}
+#dialogModal .modalCard.quizMode .lessonObjective{margin-bottom:2px}
+#dialogModal .modalCard.quizMode .chemLessonGrid{gap:16px;grid-template-columns:minmax(280px,1fr) minmax(350px,1fr)}
+#dialogModal .modalCard.quizMode .chemVisual{padding:9px 12px}
+#dialogModal .modalCard.quizMode .chemFormula{margin-bottom:8px}
+#dialogModal .modalCard.quizMode .chemCaption{margin-top:6px}
+#dialogModal .modalCard.quizMode .chemKey{margin-top:6px;padding-top:4px}
+#dialogModal .modalCard.quizMode .qBlock{margin:0 0 4px}
+#dialogModal .modalCard.quizMode .qZh{margin-bottom:5px}
+#dialogModal .modalCard.quizMode .pairsAsk{margin:4px 0}
+#dialogModal .modalCard.quizMode .electronTotal{margin:4px 0}
+#dialogModal .modalCard.quizMode #dlgOpts{gap:5px}
+#dialogModal .modalCard.quizMode .opt{padding:6px 12px}
+#dialogModal .modalCard.quizMode .optBadge{margin-bottom:0}
+#dialogModal .modalCard.quizMode .modalFoot{margin-top:0;padding-top:1px}
+#dialogModal .modalCard.quizMode #dlgOpts{gap:4px}
+
+/* The diagram: the drawing is width-limited, so it gets the wider column and is
+   never letterboxed by the height cap that used to shrink it to 0.61x. The other
+   diagrams keep the shipping cap - raising it too stole an answer's room. */
+#dialogModal .modalCard.quizMode .chemArt{min-height:150px}
+#dialogModal .modalCard.quizMode .chemArt svg.ionicPairsSvg{max-height:none}
+#dialogModal .modalCard.quizMode .chemArt svg:not(.ionicPairsSvg){max-height:150px}
+/* 720px-tall windows: the tightest tier. The story keeps two whole lines and
+   scrolls; the duel bar's flavour sentence goes, exactly as the phone layout
+   already does at max-height:700px. Nothing a student must read is removed. */
+@media (min-width:801px) and (max-height:760px){
+  #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(2 * 1.5em + 16px);overflow-y:auto}
+  #dialogModal .modalCard.quizMode .duelLine{display:none}
+  #dialogModal .modalCard.quizMode .chemArt{min-height:110px;max-height:118px;overflow:hidden}
+  #dialogModal .modalCard.quizMode .opt{min-height:34px;padding:4px 10px;font-size:21.5px;line-height:1.3}
+  #dialogModal .modalCard.quizMode #dlgOpts{gap:4px}
+  #dialogModal .modalCard.quizMode .qZh{margin-bottom:4px}
+  #dialogModal .modalCard.quizMode .chemArt svg:not(.ionicPairsSvg){max-height:110px}
+}
+
+/* Training banner: the four blocks a player has already read by the step they
+   appear on. The step counter is repeated in the quest panel, the progress bar
+   is at the end on the last step, and the loop chips have just been walked
+   through. The lesson line, the key hint, the skip control and the chemistry
+   note all stay. Measured: 312 -> 173 characters, 332 -> 257 px tall. */
+body.tut-active #bigHint .bhStep{display:none}
+body.tut-active #bigHint .bhBar{display:none}
+body.tut-active #bigHint .bhSub{display:none}
+body.tut-active #bigHint.bh .bhLoop{display:none !important}
+
+/* Start screen: the type alone pushed it 65px past the window. The card gets
+   wider (fewer wrapped lines) and its gaps tighten; every button and both
+   paragraphs stay on screen and stay clickable. */
+.startCard{width:min(1040px,94vw)}
+.startCard .labIntro{margin-bottom:6px}
+.startCard .startLoop{gap:8px}
+.startCard .startLoopNote{margin-top:6px}
+.startCard .startMeta{margin-top:6px}
+.startFoot{gap:8px;padding-top:10px}
+.startContinue{gap:6px}
+.startSaveNote{margin-top:4px}
+
+#dialogModal .modalCard.recapMode{width:min(1320px,96vw);padding:10px 18px}
+#dialogModal .modalCard.recapMode .challengeComplete{padding:7px 14px}
+#dialogModal .modalCard.recapMode .duelRecap{padding:8px 12px;margin-bottom:7px}
+#dialogModal .modalCard.recapMode .reasonRecap{gap:6px;margin-bottom:7px}
+#dialogModal .modalCard.recapMode .recapStep{padding:4px 9px}
+#dialogModal .modalCard.recapMode .recapStep p{line-height:1.44;margin-top:2px}
+#dialogModal .modalCard.recapMode .modalBody{padding-bottom:8px}
+#dialogModal .modalCard.recapMode .challengeComplete h2{margin:0;line-height:1.15}
+#dialogModal .modalCard.recapMode .challengeComplete{padding:5px 14px}
+#dialogModal .modalCard.recapMode .duelRecap{padding:6px 12px;margin-bottom:6px}
+#dialogModal .modalCard.recapMode .recapHandoff{padding:5px 10px;margin-top:4px}
+#dialogModal .modalCard.recapMode .modalHead{margin-bottom:2px}
+#dialogModal .modalCard.recapMode .recapMore{margin-top:6px}
+#dialogModal .modalCard.recapMode .recapHandoff{padding:5px 10px}
+#dialogModal .modalCard.recapMode .reasonRecap{gap:5px;margin-bottom:6px}
+#dialogModal .modalCard.recapMode .recapHandoff{padding:6px 11px;gap:3px}
+#dialogModal .modalCard.recapMode .modalHead{margin-bottom:4px}
+
+/* Start screen, second pass: the player still had 14px of the card below the
+   fold. Two blocks go, both named by the player: the secondary "Free roam"
+   route (the same skip lives on the training banner as "Skip tutorial · Esc",
+   so no route becomes unreachable) and the save note (the top bar already
+   says the progress is in this browser). Both elements stay in the markup with
+   their ids, so anything that looks them up still finds them. */
+.startCard #exploreBtn{display:none}
+.startCard .startSaveNote{display:none}
