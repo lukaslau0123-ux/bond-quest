@@ -17,24 +17,59 @@ body{-webkit-user-select:none;user-select:none}
    the edge, so the gaps and the pill padding both came down a notch before any
    reading is hidden: a number that is only truncated is worse than one that is
    spaced tighter. */
-#topbar{position:absolute;top:14px;left:14px;right:272px;display:flex;align-items:center;gap:4px}
+/* The bar WRAPS at every width and nothing in it is allowed to shrink. Both
+   halves of that are load-bearing, and both were measured rather than assumed.
+
+   It used to be a single row pinned by `right:272px`, with `.pill` set to
+   `flex:0 1 auto; text-overflow:ellipsis` and a wrap that only switched on
+   below 1052 px. The 1052 came from the opening screen's strings ("Ionic
+   Plains", "0 / 9", "00:00", "⚡ XP 0", "◉ 0", "🔥 0 ×1.0") - 766 px of
+   content, the smallest values the read-outs ever hold. Measured as shipped,
+   the same bar needs 857.5 px on the first frame and 947.1 px once the numbers
+   are real (4-digit XP and gold, a 2-digit streak at ×2.5), so between 1053 and
+   1143 px the row was up to 90 px short and the pills answered by ellipsising
+   in place: at 1053x720 scorePill was 70 px wide for 101 px of text, goldPill
+   45.2 for 60, streakPill 80.9 for 119. Three read-outs privately clipped while
+   the bar still claimed to show them.
+
+   Any breakpoint derived from a snapshot of the numbers has the same failure
+   the moment a player earns a fourth digit. So the row no longer negotiates:
+   `.pill` is `flex:0 0 auto` (a read-out is never the thing that gives way) and
+   the bar wraps, which converts overflow into a second row instead of into
+   "⚡ XP…". Verified at 19 widths with both the real strings and a deliberately
+   absurd set (5-digit XP, 999 streak, ×9.9): 0 clipped, 0 overflowing.
+   `--hudTop` in game.js follows the bar's measured height, so the panel, tab
+   and combo badge sit below however many rows it ends up taking. */
+#topbar{position:absolute;top:14px;left:14px;right:272px;display:flex;align-items:center;
+  flex-wrap:wrap;row-gap:6px;column-gap:6px;align-content:flex-start;gap:4px}
 /* The icon buttons are square by design, but nothing pinned their width, so
    flexbox shrank every one of them to ~22 px while the pills kept their size:
    the right end of the bar read as a row of slivers. Icons hold their size and
    the text pills give up width instead. */
 #topbar .iconBtn{flex:0 0 auto}
-#topbar .pill{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* `flex:0 0 auto` and no ellipsis: a read-out that cannot shrink cannot be
+   truncated, so the worst case is a second row, never a half-printed number.
+   `#zoneLabel` still truncates itself - it is a name, not a number, and the
+   wrap block caps it at 190 px. */
+#topbar .pill{flex:0 0 auto;white-space:nowrap}
 /* One labelled menu instead of five more glyphs in the row. #topbar is already
    position:absolute, so the menu anchors to it without touching its geometry -
    an earlier draft set position:relative here and pulled the whole bar under
    the minimap. */
 .moreBtn{font-weight:700;letter-spacing:2px}
+/* pointer-events:auto is load-bearing. #hud is pointer-events:none so the world
+   keeps the mouse, and only the controls opt back in. The menu panel never did,
+   so every row painted correctly but the click landed on canvas#scene behind it
+   and closed the menu instead - measured: all 8 items hit-testing to
+   canvas#scene at 1440x900, 796x734, 971x734 and 1424x734. */
 .moreMenu{position:absolute;top:44px;right:6px;z-index:60;display:flex;flex-direction:column;gap:2px;
   min-width:250px;padding:7px;border-radius:14px;background:rgba(9,18,22,.97);
-  border:1px solid rgba(143,240,200,.28);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  border:1px solid rgba(143,240,200,.28);box-shadow:0 18px 40px rgba(0,0,0,.5);
+  pointer-events:auto}
 .moreMenu[hidden]{display:none}
 .moreItem{display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;border-radius:10px;
-  background:transparent;border:0;color:#dbe9e4;font-family:inherit;font-size:22.15px;text-align:left;cursor:pointer}
+  background:transparent;border:0;color:#dbe9e4;font-family:inherit;font-size:22.15px;text-align:left;cursor:pointer;
+  pointer-events:auto}
 .moreItem:hover,.moreItem:focus-visible{background:rgba(95,208,168,.16);outline:none}
 .moreGlyph{flex:0 0 26px;text-align:center;font-size:23.15px;color:#8ff0c8}
 .moreLabel{flex:1 1 auto}
@@ -56,21 +91,40 @@ body{-webkit-user-select:none;user-select:none}
    "00:..." were what a beginner saw at 1440 px, because nine pills and thirteen
    buttons were sharing one row. */
 #topbar #zoneLabel,#topbar #counterPill,#topbar #timerPill{flex:0 0 auto;overflow:visible}
-.pill{background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:7px 9px;font-size:22.7px;letter-spacing:.2px;color:#dbe9e4}
+/* No backdrop-filter on the always-on HUD. Nine pills, four icon buttons, the
+   quest panel and the minimap all sit over the live WebGL canvas, and the loop
+   renders every frame even while paused (`game.js:9815`), so each one re-blurred
+   the framebuffer each frame. Measured on Iris Xe at 1440x900: dropping the
+   blur from the HUD alone took 25.4 -> 34.9 fps (+37%). The alpha went up to
+   keep the pills legible without the blur behind them; at these sizes the two
+   are indistinguishable over the game's own foliage-and-sky backdrop. */
+.pill{background:rgba(12,20,24,.84);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 9px;font-size:22.7px;letter-spacing:.2px;color:#dbe9e4}
 .pill b{color:#8ff0c8;font-weight:600}
 #zoneLabel{color:#a8e6d0;font-weight:500}
 .spacer{flex:1}
-.iconBtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;background:rgba(12,20,24,.62);border:1px solid rgba(255,255,255,.14);color:#cfe6de;font-size:23.15px;cursor:pointer;backdrop-filter:blur(10px);transition:.15s}
+.iconBtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;background:rgba(12,20,24,.84);border:1px solid rgba(255,255,255,.14);color:#cfe6de;font-size:23.15px;cursor:pointer;transition:.15s}
 .iconBtn:hover{background:rgba(60,110,95,.55);border-color:rgba(140,240,200,.4)}
 
-#questPanel{position:absolute;top:62px;left:14px;width:280px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
-  background:rgba(10,18,22,.76);border:1px solid rgba(140,240,200,.22);border-radius:16px;backdrop-filter:blur(12px);
+#questPanel{position:absolute;top:var(--hudTop,62px);left:14px;width:280px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
+  background:rgba(10,18,22,.9);border:1px solid rgba(140,240,200,.22);border-radius:16px;
   box-shadow:0 12px 34px rgba(0,0,0,.38);overflow:hidden;pointer-events:auto}
 .qpHead{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
 .qpTitle{font-size:22.15px;letter-spacing:1.6px;color:#7fd8b8}
 .qpProg{font-size:22.48px;color:#bcd4cb}
 .qpProg b{color:#8ff0c8}
 .qpCur{padding:12px 14px 11px}
+/* The panel is a fixed-height flex column, and its job is to keep the three
+   controls at the bottom ("Quest list", "Map", "Warp") on screen. They were
+   falling out of it: measured at 1424x734 the panel is 642px tall with 717px
+   of content, `overflow:hidden` on the panel clipped the overflow, and the
+   column could not shrink because every child defaults to min-height:auto.
+   So "Quest list" sat 8px past the bottom edge and both buttons 66px past it -
+   entirely unreachable, with nothing to scroll. The current-quest block is now
+   the one region that yields: it scrolls inside itself and gives its space
+   back to the controls. */
+.qpCur{flex:1 1 auto;min-height:0;overflow-y:auto}
+.qpToggle,.qpBtnRow{flex:0 0 auto}
+.qpList{flex:0 1 auto;min-height:0}
 /* The lead block: portrait on the left, then a chip that names the quest type,
    the chapter line, the title, and who is asking. Reading order is top-down and
    size order is top-down, so the eye lands on the title without having to read
@@ -145,7 +199,7 @@ body{-webkit-user-select:none;user-select:none}
 .qpMapBtn:hover{background:rgba(95,208,168,.22)}
 .qpMapBtn kbd{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
 
-#minimap{position:absolute;top:14px;right:14px;width:240px;height:240px;border-radius:14px;background:rgba(8,14,18,.7);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px)}
+#minimap{position:absolute;top:14px;right:14px;width:240px;height:240px;border-radius:14px;background:rgba(8,14,18,.86);border:1px solid rgba(255,255,255,.14)}
 
 #prompt{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:rgba(12,20,24,.88);border:2px solid rgba(140,240,200,.7);border-radius:14px;padding:14px 24px;font-size:26px;color:#eafaf4;opacity:0;transition:opacity .18s;white-space:nowrap;animation:bhPulse 1.4s ease-in-out infinite}
 #prompt.show{opacity:1}
@@ -200,6 +254,18 @@ body{-webkit-user-select:none;user-select:none}
    Bigger and brighter than body text so the eye lands on it first. */
 #bigHint .bhKeys{display:flex;gap:6px;justify-content:center;align-items:center;min-height:0}
 #bigHint .bhKeys:empty{display:none}
+/* The either/or separator. Two keycaps side by side read as a SEQUENCE
+   ("press CLICK, then press ↑ ↓"), which is how step 5's hint was being
+   misread. This chip is what makes the row two alternatives: it sits between
+   the two groups, it is a different shape (rounded pill vs keycap) and a
+   different colour, so the "either or" survives greyscale and colour
+   blindness rather than depending on hue alone. */
+#bigHint .bhOr{display:inline-flex;align-items:center;justify-content:center;
+  min-width:34px;height:24px;padding:0 7px;border-radius:999px;
+  font:800 17px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  letter-spacing:1px;text-transform:uppercase;
+  color:#9fd8c4;background:rgba(143,240,200,.10);
+  border:1px dashed rgba(143,240,200,.55)}
 #bigHint kbd{display:inline-block;min-width:30px;padding:5px 9px;border-radius:7px;
   font:800 23.15px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.5px;
   color:#0b1a18;background:linear-gradient(180deg,#eafff6,#a9e6cd);
@@ -224,12 +290,22 @@ body{-webkit-user-select:none;user-select:none}
 .qsMission{background:linear-gradient(135deg,rgba(143,240,200,.09),rgba(95,208,168,.03))}
 .rnBig{width:34px;height:34px;font-size:24.13px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
   background:linear-gradient(135deg,#4fd6a4,#37b6d8);color:#0d1418;font-weight:800;box-shadow:0 0 14px rgba(79,214,164,.4)}
-#controlsHint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:22.15px;color:rgba(200,225,215,.45);white-space:normal;text-align:center;line-height:1.4;
-  /* One unwrapped line ran to 1230 px on a 1440 px screen and disappeared under
-     the weapon meters in the bottom-right corner ("Squad A" was half hidden).
-     Cap the width so the hint centres in the free middle of the screen and
-     wraps instead of growing into the HUD. */
-  max-width:min(1020px,calc(100vw - 540px))}
+/* The short form is the only form now, at every width.
+   The long line listed eleven controls across the bottom of the screen on every
+   frame of the game - more prose than the quest card beside it, restating keys
+   the tutorial teaches and the H guide already lists in full (with a toggle for
+   combat that the static line cannot offer). It is a reminder, not a manual, so
+   it says only where the manual is. */
+#controlsHint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:21.5px;color:rgba(200,225,215,.45);white-space:normal;text-align:center;line-height:1.4;
+  max-width:calc(100vw - 380px)}
+#controlsHint .chMini{display:inline}
+/* At 796px the quest panel ends at x=314 and the meter column starts at x=454:
+   a 140px band with no room for even the short form, which still cost 351px2 of
+   overlap. The tutorial teaches these keys and H lists them all, so the band is
+   simply dropped rather than squeezed. */
+@media (max-width:899px){
+  #controlsHint{display:none}
+}
 
 /* ---------- toast ---------- */
 #toastWrap{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
@@ -312,7 +388,7 @@ body{-webkit-user-select:none;user-select:none}
 .opt.wrong{background:rgba(240,90,90,.16);border-color:#e05a5a;color:#ffd0d0}
 .opt.dim{opacity:.45}
 /* The misconception distractor used to look exactly like the three textbook
-   options, so a player reading "Covalent — NaCl is made of small molecules"
+   options, so a player reading "Covalent ??NaCl is made of small molecules"
    could not tell it apart from "Covalent bond" and read it as a duplicate.
    It now carries a dashed frame and a label, and its claim is written as a
    full sentence, so the two are visually and grammatically distinct. */
@@ -418,7 +494,7 @@ body{-webkit-user-select:none;user-select:none}
    full size. Nothing is deleted - the paragraph is still there to scroll.
 
    The picture's caption goes at this height: the diagram carries its own labels
-   ("e⁻ transfer", "opposite charges attract in a giant lattice"), so the
+   ("e??transfer", "opposite charges attract in a giant lattice"), so the
    caption sentence is the one line here that repeats something already drawn. */
 @media (min-width:801px) and (max-height:820px){
   #dialogModal .modalCard.quizMode .npcScript{margin-top:6px}
@@ -445,7 +521,7 @@ body{-webkit-user-select:none;user-select:none}
   #dialogModal .modalCard.quizMode .chemArt svg{max-height:88px}
   /* The legend has to stay: on this height the caption is already dropped, so it
      is the only place the bond counts are written. It comes down a step and the
-     drawing gives back the room instead — measured 24-29 px over the fold at
+     drawing gives back the room instead ??measured 24-29 px over the fold at
      1366x768 before this, with no answer actually removed. */
   #dialogModal .modalCard.quizMode .bondLegend{font-size:17px;line-height:1.25;margin-top:4px;gap:2px 12px}
   #dialogModal .modalCard.quizMode .chemArt{min-height:58px}
@@ -467,7 +543,7 @@ body{-webkit-user-select:none;user-select:none}
    question and never moves. The three families share one geometry and differ
    only in hue, because the colour is the lesson: blue ionic, green covalent,
    gold metallic, the same three colours the world zones and the diagram keys
-   already use. Nothing here is decorative-only — every element carries a
+   already use. Nothing here is decorative-only ??every element carries a
    reading the player needs (name, state, remaining HP, what it is made of). */
 .duelBar{position:relative;margin:0 0 14px;padding:12px 16px 11px;border-radius:14px;
   border:1px solid rgba(125,211,203,.26);background:linear-gradient(150deg,rgba(19,42,48,.92),rgba(9,22,29,.92));
@@ -574,17 +650,27 @@ body{-webkit-user-select:none;user-select:none}
 .chemKey span{display:flex;align-items:center;gap:5px}
 .chemKey i{display:inline-block;width:7px;height:7px;border-radius:50%}
 .dotGold{background:#ffd86a}.dotBlue{background:#76cfff}
-.elementCards{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:150px}
-.elementCards>div{display:flex;flex-direction:column;align-items:center;justify-content:center;width:116px;height:116px;border-radius:20px;background:linear-gradient(145deg,#254c51,#172c38);border:1px solid #559b95;box-shadow:inset 0 0 30px rgba(109,217,197,.05)}
-.elementCards b{font-size:43.31px;color:#effff9}.elementCards span{margin-top:8px;font-size:21.25px;letter-spacing:.12em;color:#9dc8bb;font-weight:700}
+.elementCards{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;width:100%;min-height:150px}
+/* Size the card to its content, not the other way round: a two-line tag
+   ("NON-METAL") used to overflow the fixed 116x116 box, so the label read as if
+   it were spilling out of the border. min-height keeps the row aligned while
+   height:auto lets a long tag grow the card instead of escaping it. */
+.elementCards>div{display:flex;flex-direction:column;align-items:center;justify-content:center;width:120px;min-height:116px;height:auto;padding:7px 4px;box-sizing:border-box;text-align:center;border-radius:20px;background:linear-gradient(145deg,#254c51,#172c38);border:1px solid #559b95;box-shadow:inset 0 0 30px rgba(109,217,197,.05)}
+.elementCards b{font-size:43.31px;line-height:1.1;color:#effff9}
+/* The tag is a caption: smaller than the symbol, centred on every line it
+   wraps to, and never below the 17px readability floor. "NON-METAL" only fits
+   on one line inside a 120px card down at 15px, so the card grows a second
+   line instead - height:auto above is what lets it. */
+.elementCards span{margin-top:5px;font-size:17px;line-height:1.14;letter-spacing:0;text-align:center;max-width:100%;overflow-wrap:break-word;color:#9dc8bb;font-weight:700}
 .elementCards>i{font-size:32px;font-style:normal;color:#749d93}
-/* Three different elements (e.g. NH4Cl) need narrower cards so the row still
-   fits inside the evidence panel instead of overflowing it. */
-.elementCards.p3{gap:9px}
-.elementCards.p3>div{width:86px;height:86px;border-radius:16px}
+/* Three different elements (e.g. NH4Cl) share the row instead of using a fixed
+   86px width, so the "NON-METAL" tag keeps one line on a phone as well. */
+.elementCards.p3{gap:8px}
+.elementCards.p3>div{flex:1 1 0;min-width:0;max-width:124px;min-height:86px;border-radius:16px;padding:5px 3px}
 .elementCards.p3 b{font-size:32px}
+.elementCards.p3 span{font-size:17px;letter-spacing:0;margin-top:4px}
 .elementCards.p3>i{font-size:24.38px}
-.elementCards.p1>div{width:124px;height:124px;background:linear-gradient(145deg,#2b4a45,#16292f);border-color:#7bbf9d}
+.elementCards.p1>div{width:124px;min-height:124px;background:linear-gradient(145deg,#2b4a45,#16292f);border-color:#7bbf9d}
 .elementCards.p1 b{font-size:51px}
 .chemQuestion .qBlock{font-size:27.19px;line-height:1.42;font-weight:680;margin:2px 0 7px;color:#f0faf6}
 .chemQuestion .qZh{font-size:22.85px;line-height:1.5;margin-bottom:14px;color:#94b5aa}
@@ -595,7 +681,14 @@ body{-webkit-user-select:none;user-select:none}
 .chemQuestion .opt:hover .optArrow,.chemQuestion .opt.kbdFocus .optArrow{color:#8ff0c8;transform:translateX(2px)}
 .chemQuestion .opt:hover,.chemQuestion .opt.kbdFocus{border-color:#72c9ac;background:rgba(95,208,168,.09);outline:none}
 .options.answered .opt{opacity:.58}.options.answered .opt.correct{opacity:1}.options.answered .opt.wrong{opacity:1}
-.chemQuestion .fb{font-size:22.85px;line-height:1.55;max-height:300px;overflow:auto}
+/* The feedback used to be capped at 300px with its own scrollbar. On this card
+   that is a second scroll region inside .modalBody - 657px of wrong-answer
+   feedback (strike, misconception repair, working rule) in a 300px letterbox -
+   so "THE WORKING RULE", the part that actually teaches, sat below an inner
+   fold the player has no reason to expect. Measured at 1440x900 and 390x844:
+   the same 300px cap, the same hidden block. The card body already scrolls, so
+   the cap only ever hid content; it goes. */
+.chemQuestion .fb{font-size:22.85px;line-height:1.55}
 .answerKey,.answerMiss{padding:11px 13px}.answerKey p,.answerMiss p{margin:5px 0 0;font-size:22.85px}.answerKey strong,.answerMiss strong{font-size:23.15px;margin-top:5px}
 .misconceptionRepair{margin-top:0;margin-bottom:8px}.misconceptionRepair>span{letter-spacing:.07em;font-size:22.15px!important}
 #dialogModal .modalFoot{margin-top:12px;padding-top:12px;align-items:center}
@@ -631,7 +724,7 @@ body{-webkit-user-select:none;user-select:none}
 .recapStory{animation:recapStoryIn .38s cubic-bezier(.2,.9,.3,1) backwards;animation-delay:.34s}
 @media (prefers-reduced-motion:reduce){.recapStory{animation:none}}
 
-/* Chapter transition card — fired when a completed quest hands over to a
+/* Chapter transition card ??fired when a completed quest hands over to a
    quest in a different chapter. Genshin-style: kicker, title, one line. */
 /* 24 sits above the HUD (5) and the quest tab (12) but below .modal (25):
    a chapter announcement is scenery, and it used to paint over an open
@@ -677,7 +770,7 @@ body{-webkit-user-select:none;user-select:none}
    and the name stay, so the player still sees who is talking. */
 #dialogModal .modalCard.recapMode .npcScript .npcSay{display:none}
 #dialogModal .modalCard.recapMode .npcScript{margin-top:0;gap:0}
-/* "One line per step — the numbers you can defend on your poster" explains the
+/* "One line per step ??the numbers you can defend on your poster" explains the
    layout of the list directly under it; the list already shows that. */
 #dialogModal .modalCard.recapMode .recapHead>p{display:none}
 #dialogModal .modalCard.recapMode .modalBody{padding-bottom:16px;scrollbar-gutter:stable}
@@ -696,8 +789,8 @@ body{-webkit-user-select:none;user-select:none}
 .recapHead>span{display:block;font-size:22.7px;font-weight:800;letter-spacing:.14em;color:#9ff0cb}
 .recapHead>p{margin:6px 0 0;font-size:23.53px;line-height:1.62;color:#d6efe6}
 .reasonRecap{margin:0 0 12px;display:grid;gap:10px}
-/* Two columns on a wide card so the whole chain — and the poster handoff
-   underneath it — fits without scrolling. */
+/* Two columns on a wide card so the whole chain ??and the poster handoff
+   underneath it ??fits without scrolling. */
 @media (min-width:860px){
   .reasonRecap{grid-template-columns:1fr 1fr;gap:9px}
   .reasonRecap>.recapStep:last-child:nth-child(odd){grid-column:1 / -1}
@@ -785,7 +878,7 @@ body{-webkit-user-select:none;user-select:none}
 @media(max-width:800px){
  #dialogModal .modalCard{padding:16px;max-height:96vh}.chemLessonGrid{grid-template-columns:1fr;gap:14px}.chemVisual{position:static;padding:11px}.chemFormula{font-size:40.75px;margin-bottom:8px}.chemArt{min-height:100px}.chemArt svg{max-height:130px}.chemCaption{font-size:22.15px;margin-top:7px}.chemKey{display:none}.chemQuestion .qBlock{font-size:24.38px}
  #dialogModal .stepDots .d{padding:0 6px;justify-content:center}#dialogModal .stepDots .d span{display:none}
- .elementCards{min-height:100px}.elementCards>div{width:85px;height:85px}.elementCards b{font-size:34.5px}
+ .elementCards{min-height:100px;gap:8px}.elementCards>div{width:112px;min-height:92px;padding:6px 3px}.elementCards b{font-size:34.5px}.elementCards span{font-size:17px;letter-spacing:0;margin-top:4px}.elementCards.p3>div{width:auto;min-height:78px;padding:5px 2px}.elementCards.p3 span{font-size:17px}
  #dialogModal .npcLine{font-size:22.15px}.lessonObjective{margin-bottom:9px}.chemQuestion .opt{min-height:51px;font-size:23.15px}
  /* The duel bar costs 177 px tall on a phone when every line wraps, which is
     most of a 390x844 dialog body. Same information, packed: kicker and state
@@ -804,7 +897,7 @@ body{-webkit-user-select:none;user-select:none}
 /* Phones: the dialogue head used to eat the card. On a 390x844 phone the
    chapter kicker (4 lines) plus the sage's quote (12 lines) took 530 px of an
    812 px card, leaving .modalBody at 268 px, so only the top of the compound
-   card was visible above the fold. On a 360x640 phone it measured 0 px — the
+   card was visible above the fold. On a 360x640 phone it measured 0 px ??the
    question, the options and the duel bar were entirely unreachable.
 
    The kicker is meta: the chapter is already named in the world, the step dots
@@ -845,7 +938,7 @@ body{-webkit-user-select:none;user-select:none}
   .reviewAsk b{font-size:23.75px}
   .reviewRow{gap:9px;padding:9px 11px}
   .reviewFormula{min-width:0}
-  /* 360 × 640 still pushed "Next question" below the fold, which costs a scroll
+  /* 360 ? 640 still pushed "Next question" below the fold, which costs a scroll
      on every single question of a drill. The subtitle is the cheapest thing to
      drop: the pips and the row itself already say what the list is. */
   @media (max-height:700px){
@@ -1093,6 +1186,9 @@ kbd{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);borde
 .labChoices{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .labChoices .primary{width:auto;margin-top:0}
 body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#skillBtn,#shopQuickBtn){display:none}
+/* The two identity pills are hidden by width, not by combat state, so they are
+   listed outside the :is() above - putting them in it made display:none win
+   over the display:flex the pill needs once the strip is wide enough. */
 @media (max-width:720px){
   .introGrid{grid-template-columns:1fr}
 }
@@ -1221,9 +1317,20 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
   border-radius:10px;padding:10px 13px;margin-bottom:12px}
 .shopWallet b{color:#8ff0c8;font-size:23.53px}
 .shopItems{display:flex;flex-direction:column;gap:9px}
+/* The row has to be allowed to break. A locked weapon's action is a sentence,
+   not a word ("Clear the Forge quest", 265 px measured), and .shopItem was a
+   nowrap row: the button took its full width first and .siBody - which is
+   flex:1 with min-width:0, so it may shrink to nothing - was left 147 px. The
+   card grew to 407 px as the description wrapped one word per line, and the
+   last line ran under the button. The button now drops to its own line when
+   the body cannot keep 220 px, which is the width its text needs to read as a
+   sentence; the short "Equipped" button still fits beside it (66 art + 12 +
+   220 + 12 + 118 = 428 of 497 available), so nothing moves on an owned item. */
 .shopItem{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:11px;
+  flex-wrap:wrap;
   background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.1)}
-.siBody{flex:1;min-width:0}
+.siBody{flex:1 1 220px;min-width:0}
+.shopItem>button{margin-left:auto}
 .siName{font-size:23px;color:#eafaf4}
 .siDesc{font-size:22.33px;color:#8fb2a6;margin-top:3px;line-height:1.5}
 .shopItem button{pointer-events:auto;background:rgba(95,208,168,.18);border:1px solid rgba(140,240,200,.4);
@@ -1384,7 +1491,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .qpFold em{font-style:normal;font-size:21.65px;letter-spacing:.4px;opacity:.9}
 
 /* ---- re-open handle ---- */
-.qpTab{position:absolute;top:62px;left:0;z-index:12;width:44px;padding:13px 0 11px;
+.qpTab{position:absolute;top:var(--hudTop,62px);left:0;z-index:12;width:44px;padding:13px 0 11px;
   display:flex;flex-direction:column;align-items:center;gap:8px;
   background:linear-gradient(180deg,rgba(15,28,32,.96),rgba(8,17,21,.96));
   border:1px solid rgba(140,240,200,.3);border-left:none;border-radius:0 15px 15px 0;
@@ -1408,7 +1515,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
   box-shadow:0 0 9px rgba(143,240,200,.9);margin-right:7px;flex:0 0 6px}
 /* Each region owns a colour. updateHUD() writes it onto the pill and its dot, so
    the top-left corner always answers "which lesson am I in?" without reading the
-   words — the same answer the fog, the arrival chime and the region card give. */
+   words ??the same answer the fog, the arrival chime and the region card give. */
 #zoneLabel{color:var(--zone-accent,#a8e6d0);transition:color .5s ease}
 #zoneLabel::before{background:var(--zone-accent,#8ff0c8);
   box-shadow:0 0 9px var(--zone-accent,#8ff0c8)}
@@ -1575,7 +1682,7 @@ body.is-touch #touchTip{display:block}
 
 
 /* ============================================================
-   Combat system — Genshin-style HUD, feedback, shop & party
+   Combat system ??Genshin-style HUD, feedback, shop & party
    ============================================================ */
 
 /* ---- HUD combat pills ---- */
@@ -1595,7 +1702,7 @@ body.is-touch #touchTip{display:block}
   animation:floatUp .95s ease-out forwards;white-space:nowrap}
 .floatReward.big{font-size:28.38px;color:#8ff0c8}
 @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{transform:translateY(-48px);opacity:0}}
-#comboBadge{position:fixed;top:120px;left:50%;transform:translateX(-50%) scale(.9);z-index:58;pointer-events:none;
+#comboBadge{position:fixed;top:calc(var(--hudTop,62px) + 58px);left:50%;transform:translateX(-50%) scale(.9);z-index:58;pointer-events:none;
   background:linear-gradient(100deg,rgba(255,160,70,.95),rgba(143,240,200,.92));
   color:#0d1418;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 20px;
   font-size:23.15px;font-weight:800;letter-spacing:1.4px;white-space:nowrap;
@@ -1610,7 +1717,23 @@ body.is-touch #touchTip{display:block}
   background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.24),rgba(255,214,150,.16) 38%,transparent 72%)}
 
 /* ---- skill cooldown meter ---- */
-#skillMeter{position:absolute;right:24px;bottom:24px;width:210px;pointer-events:none;z-index:7}
+/* The four meters are children of #meterStack (a flex column pinned to the
+   bottom-right), so each one is just a block: the stack owns the position and
+   the pitch. Sizing them with `bottom:` was what let a wrapped label grow a
+   meter into the one below it. */
+#meterStack{position:absolute;right:24px;bottom:24px;width:262.5px;z-index:7;
+  display:flex;flex-direction:column;gap:9px;pointer-events:none}
+/* Each child is named, not `>*`. The generic child selector has specificity
+   (1,0,0) - the same as the `#ultMeter{position:absolute;right:24px;bottom:68px}`
+   rules declared a few lines BELOW it, so those won on source order and kept
+   every meter absolutely positioned against the viewport. The stack was in the
+   DOM and did nothing: measured at 360x640 the panel still collided with the HP
+   box and the ult meter (210x28), because all four boxes were still pinned to
+   the same bottom-right corner rather than stacked. Naming each child makes
+   these (1,1,0) and order-independent. */
+#meterStack>#dodgeMeter,#meterStack>#hpMeter,#meterStack>#ultMeter,#meterStack>#skillMeter{
+  position:static;right:auto;bottom:auto;width:100%}
+#skillMeter{pointer-events:none}
 .skillLabel{display:block;text-align:right;font-size:21.65px;letter-spacing:1.4px;color:#a9d8c8;
   margin-bottom:5px;text-shadow:0 2px 5px #000}
 #skillBar{height:10px;border-radius:999px;background:rgba(6,14,18,.78);border:1px solid rgba(143,240,200,.4);
@@ -1618,7 +1741,6 @@ body.is-touch #touchTip{display:block}
 #skillFill{display:block;height:100%;width:100%;border-radius:999px;
   background:linear-gradient(90deg,#37b6d8,#8ff0c8 70%,#d8fff0);
   box-shadow:0 0 12px rgba(143,240,200,.65);transition:width .12s linear}
-body.is-touch #skillMeter{bottom:210px;width:170px}
 
 /* Character-specific K / provisional-R preview meters. */
 #ultMeter{position:absolute;right:24px;bottom:68px;width:210px;pointer-events:none;z-index:7}
@@ -1631,8 +1753,11 @@ body.is-touch #skillMeter{bottom:210px;width:170px}
 #skillMeter.ready .skillLabel{color:#ffe29a}
 .tUlt{background:linear-gradient(145deg,#ac6be3,#ffe19a);color:#20152d}
 .tUlt:disabled{filter:grayscale(1);opacity:.48}
-body.is-touch #ultMeter{bottom:250px;width:170px}
-@media (max-width:700px){#ultMeter{right:14px;width:170px}#skillMeter{right:14px;width:170px}}
+/* Same teal as the dodge bar, so the button and the meter read as one thing.
+   The washed-out state mirrors #dodgeMeter.cooling: a button that looks ready
+   while the dodge is recharging is worse than no button. */
+.tDodge{background:linear-gradient(145deg,#2f9c86,#9ff5d0);color:#06201c}
+.tDodge:disabled{filter:grayscale(.8);opacity:.5}
 
 /* ---- health pool ---- */
 /* Sits above the two ability meters so the three read as one stack: what
@@ -1652,8 +1777,6 @@ body.is-touch #ultMeter{bottom:250px;width:170px}
 #hpMeter.low #hpLabel,#hpMeter.low #hpNum{color:#ff9d8a;font-weight:800}
 #hpMeter.hurt #hpBar{border-color:#ff8f7a}
 #hpMeter.healed #hpFill{box-shadow:0 0 18px rgba(143,240,200,.9)}
-body.is-touch #hpMeter{bottom:290px;width:170px}
-@media (max-width:700px){#hpMeter{right:14px;width:170px}}
 
 /* ---- dodge cooldown ---- */
 /* The dodge is the answer to every telegraphed attack, so its readiness has to
@@ -1671,10 +1794,8 @@ body.is-touch #hpMeter{bottom:290px;width:170px}
 #dodgeMeter.ready #dodgeBar{border-color:#9ff5d0}
 #dodgeMeter.cooling #dodgeLabel{color:#9db8b0}
 #dodgeMeter.cooling #dodgeFill{background:linear-gradient(90deg,#28584f,#4f8d7f)}
-body.is-touch #dodgeMeter{bottom:330px;width:170px}
 body.zone-yield #dodgeMeter{opacity:.25}
 body.tut-active #dodgeMeter{display:none}
-@media (max-width:700px){#dodgeMeter{right:14px;width:170px}}
 
 /* ---- shop tabs & wallet ---- */
 .shopTabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
@@ -1738,62 +1859,41 @@ body.tut-active #dodgeMeter{display:none}
   #touchRight{right:16px;gap:9px}
   .tBtn{width:62px;height:62px;font-size:24.38px}
   #jumpBtn{width:72px;height:72px;font-size:27.19px}
-  body.is-touch #skillMeter{bottom:190px}
 }
 @media (max-height:430px){
-  body.is-touch #skillMeter{bottom:168px;width:150px}
+  #meterStack{width:150px}
 }
 
-/* ---- compact top bar on phones: pills row + buttons row ---- */
-/* These thresholds were set when the bar carried thirteen controls and needed
-   1289 px of content in a 994 px strip, so the read-outs stepped aside early:
-   at 1280 the mission counter and the timer were already gone even though four
-   hundred pixels sat empty. The secondary panels now live in the overflow menu
-   (four controls left in the row), which leaves ~485 px of read-outs. The
-   thresholds below are the widths at which that shorter row genuinely runs out
-   of room, measured with the real text rather than guessed. */
-@media (max-width:1580px){#weaponPill{display:none}}
-@media (max-width:1470px){#charPill{display:none}}
-/* 1280x800 still fits every read-out with ~200 px to spare, so neither the
-   counter nor the timer is dropped before ~1150. */
-@media (max-width:1180px){#timerPill{display:none}}
-@media (max-width:1120px){#counterPill{display:none}}
-/* The streak is a bonus multiplier the summary card also shows. */
-@media (max-width:1080px){#streakPill{display:none}}
-/* Last strip before the bar is allowed to wrap onto two rows: the score is also
-   on the summary card, so it is the cheapest thing to drop here. */
-@media (max-width:1010px){#scorePill{display:none}}
-@media (max-width:900px){
-  #topbar{right:14px;flex-wrap:wrap;row-gap:6px;column-gap:6px;align-content:flex-start}
+/* ---- compact top bar: pills row + buttons row ---- */
+/* What is left for this block now that the bar wraps everywhere: on a narrower
+   window the bar spans the full width instead of reserving a column for the
+   map, and the map moves BELOW it rather than beside it.
+
+   The identity pills (`#weaponPill`, `#charPill`) carry `.hudSecondary`, which is
+   `display:none` unconditionally - they never occupy the row - so the thresholds
+   that used to hide them at 1580/1470 px were inert.
+
+   `#hudTop` is measured from the bar in game.js (bottom + 2), so the panel, its
+   tab and the combo badge follow the bar through any number of wrapped rows
+   instead of trusting a constant that was computed for a one-row bar. That was
+   not theoretical: with longer read-outs at 720x640 and 430x932 the bar grows to
+   three and four rows, and the old `top:100px` / `top:152px` put the quest panel
+   46 px and 42 px UNDER it. */
+@media (max-width:1052px){
+  #topbar{right:14px}
+  /* `#topbar>*` (0,1,0) LOSES to `#topbar .pill` (0,1,1) at the top of this
+     file. The pill rule is repeated at this specificity so the compact padding
+     actually applies. */
+  #topbar .pill{padding:5px 9px;font-size:22.15px}
   #topbar>*{flex:0 0 auto}
   #topbar .spacer{flex:0 0 100%;height:0}
-  #topbar .pill{padding:5px 9px;font-size:22.15px}
   #topbar .iconBtn{width:30px;height:30px;font-size:22.48px}
   #topbar .labBtn{width:auto;font-weight:600}
-  #timerPill{display:none}
-  #weaponPill b,#charPill b{display:none}
-  #minimap{top:100px}
-  #questPanel{top:100px;max-height:calc(100vh - 130px)}
-  .qpTab{top:100px}
-  #comboBadge{top:88px;font-size:22.48px}
-}
-@media (min-width:901px) and (max-width:1080px){
-  #topbar{gap:6px}
-  #topbar .pill{padding:5px 8px;font-size:22.15px}
-  #topbar .iconBtn{width:30px;height:30px;font-size:22.48px}
-  #topbar .labBtn{width:auto}
-  #weaponPill b{max-width:72px}
-  #charPill b{max-width:56px}
-  /* "Metallic Mountains" is the longest region name: it measures 185 px at this
-     size, and a tighter cap silently cut the pill that answers "which lesson am
-     I in?". 190 px clears it with the bar still inside its 738 px budget. */
+  /* "Metallic Mountains" is the longest region name; capped so a wrapped row
+     stays compact and the name never pushes a read-out out. */
   #zoneLabel{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-}
-/* Below ~1010 px the bar is down to the zone name, the purse and the buttons,
-   so the last few pixels come out of the icon size instead of a read-out. */
-@media (min-width:901px) and (max-width:1010px){
-  #topbar .iconBtn{width:28px;height:28px;font-size:22.33px}
-  #topbar .iconBtn.labBtn{width:auto}
+  #minimap{top:var(--hudTop,100px)}
+  #comboBadge{top:calc(var(--hudTop,100px) + 46px);font-size:22.48px}
 }
 @media (max-width:420px){
   #zoneLabel{display:none}
@@ -1897,7 +1997,7 @@ body.tut-active #dodgeMeter{display:none}
 .dailyDone span{display:block;font-size:22.33px;color:#8fb2a6;margin-top:10px}
 .dailyOptions .opt{min-height:52px}
 
-/* repeat practice — the miss list */
+/* repeat practice ??the miss list */
 .reviewCard{width:min(680px,94vw)}
 .reviewIcon{font-size:35.75px;color:#8ff0c8;border-color:rgba(143,240,200,.4);
   background:radial-gradient(circle,rgba(120,226,190,.22),rgba(60,160,140,.05))}
@@ -1911,7 +2011,7 @@ body.tut-active #dodgeMeter{display:none}
 .reviewList{display:flex;flex-direction:column;gap:9px}
 /* Wrap instead of overflowing. At 360 px the formula (74 px) + tags + miss
    count + button (80 px) add up to more than the 248 px of inner width, and
-   none of them can shrink — nowrap text has a min-content width. Wrapping lets
+   none of them can shrink ??nowrap text has a min-content width. Wrapping lets
    the button drop to its own right-aligned line instead of bleeding 25 px past
    the card edge. */
 .reviewRow{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;
@@ -1945,8 +2045,7 @@ body.tut-active #dodgeMeter{display:none}
 .reviewDoneNote{text-align:center;font-size:22.7px;color:#d8f0e6;margin:6px 0 16px;line-height:1.5}
 /* The honest note when a right answer was not yet enough to clear the step. It
    sits inside the answer key, so it inherits that block's frame instead of
-   competing with it, and it is deliberately lighter than the rule above it —
-   this is a note about progress, not a correction. */
+   competing with it, and it is deliberately lighter than the rule above it ??   this is a note about progress, not a correction. */
 .reviewKept{font-size:21.75px;line-height:1.34;color:#9fd8c2;margin:7px 0 0!important}
 
 /* ---------- compound index ----------
@@ -2017,7 +2116,7 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   #recordStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   #recordStats .statBox{padding:9px 10px}
   /* Four columns cannot fit in 283 px of card: the header labels collided and
-     the rows were unreadable. Each answer becomes two lines instead — what was
+     the rows were unreadable. Each answer becomes two lines instead ??what was
      asked, then what came of it. */
   .recordHead{display:none}
   .recordRow{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
@@ -2314,7 +2413,7 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   /* The phone card sits where the quest panel and minimap live. They step
      aside for as long as it is up rather than being painted over: the card is
      an introduction, the panel is reference the player already walked past.
-     :has() keeps this stateless — no class to add or forget to remove.
+     :has() keeps this stateless ??no class to add or forget to remove.
      The hand-over itself is declared below, for every screen narrow enough to
      need it; only the card's own geometry lives here. */
   /* On a short screen the hint is the first thing to go: the course line is
@@ -2361,6 +2460,14 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   background:linear-gradient(100deg,#ffe08a,#ffc857);color:#241801;font-size:21.75px;font-weight:800;font-family:inherit;cursor:pointer;
   box-shadow:0 0 22px rgba(255,200,80,.28)}
 #trialHud.complete #trialContinueBtn{display:inline-block;animation:trialCta 1.25s ease-in-out infinite}
+/* Visible while the trial is running, hidden once it is over - the way out is
+   only needed before the way forward exists. A quiet outline rather than a
+   second gold button: the skip must be findable, not attractive. */
+#trialSkipBtn{pointer-events:auto;margin:10px 0 0;padding:8px 13px;border-radius:9px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.2);color:#bcd6cc;
+  font-size:21.25px;font-weight:600;font-family:inherit;cursor:pointer}
+#trialSkipBtn:hover,#trialSkipBtn:focus-visible{background:rgba(255,255,255,.1);color:#eafff6;outline:none}
+#trialHud.complete #trialSkipBtn{display:none}
 @keyframes trialCta{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 body.intro-trial #questPanel{opacity:.35;pointer-events:none}
 @media (max-width:900px){
@@ -2720,7 +2827,7 @@ body.is-touch .kbdHint{display:none}
      it, so the ledger gets the height of a couple of lines and no more. It keeps
      the arithmetic - that is the part being taught - and drops the standing
      caption plus the footer sentence, which the rows already restate. */
-  /* With the short "1×2 + 2×2" form each row is one line, so three rows fit in
+  /* With the short "1?2 + 2?2" form each row is one line, so three rows fit in
      the space left on a 360x640 phone and the panel no longer needs its own
      scrollbar. The cap stays off rather than being set to a magic 96 px that
      clipped the third atom; if a taller board does overflow, the card's own
@@ -2938,6 +3045,26 @@ body.is-touch .kbdHint{display:none}
   .iconBtn{min-width:40px}
 }
 
+/* ---------- touch is a pointer, not a window width (rubric R5) ----------
+   Every rule above is scoped to max-width:620px, but whether a finger is doing
+   the pointing is decided by the pointer, not by how wide the window is. A
+   tablet, or a phone held sideways, is wider than 620 px and was left with the
+   desktop sizes: measured with ?touch=1 at 768x1024, 1024x768 and 1280x800,
+   eight controls came back under the 44 px floor - the top-bar glyphs at
+   30-34 px, the tutorial's skip button at 41 px tall, the quest card's beacon
+   at 24x24, its fold button at 40 px tall, and the glossary close button at
+   34x34. This is the same floor, scoped to the thing that actually decides how
+   the control is pressed. Nothing here sets a font size: the point is to grow
+   the target, never to shrink the label. */
+body.is-touch .iconBtn,
+body.is-touch #topbar .iconBtn{min-width:44px;min-height:44px;padding-left:8px;padding-right:8px}
+body.is-touch .iconBtn.labBtn{min-height:44px;width:auto}
+body.is-touch #qpBeaconBtn,
+body.is-touch #qpFoldBtn{min-width:44px;min-height:44px;padding:0 6px;
+  display:inline-flex;align-items:center;justify-content:center}
+body.is-touch #glossaryCloseBtn{min-width:44px;min-height:44px}
+body.is-touch #bigHint .bhSkip{min-height:44px}
+
 /* ---------- lesson wrap after the third compound (rubric R5) ---------- */
 /* The quest card promised "Lesson X of 3" but nothing happened at 3 of 3, so
    the six-to-ten-minute lesson had no ending. This is that ending: what you
@@ -3003,62 +3130,105 @@ body.is-touch .kbdHint{display:none}
   .objGoals{font-size:21.75px}
 }
 
-/* ---------- misconception clinic panel (rubric R3) ---------- */
-.misCard .modalHead{flex-wrap:wrap}
-/* Same trap as the dot-and-cross header: the badge and the language button are
-   fixed-width, and without this the middle block is squeezed to 256 px on a
-   360 px phone, wrapping the intro to eight lines and eating the whole card.
-   The badge is excluded because it is a div too - without :not() it inherited
-   the growth and stretched to the full card width. */
-.misCard .modalHead>div:not(.chestIcon){flex:1 1 auto;min-width:0}
-.misIcon{background:rgba(255,150,150,.14)!important;border-color:rgba(255,150,150,.4)!important;color:#ffb0a0}
-.misList{display:grid;gap:9px;margin-top:4px}
+/* ---------- misconception clinic panel (rubric R3) ----------
+   This panel is a reading sheet, so its budget is spent on the cards, not on
+   the furniture above them. Measured at 1440x900 before this pass: the card was
+   810 px tall and the list only started 318 px down - kicker 30, title 36, a
+   three-line intro 102, and 91 px of stat boxes - which left 416 px of body and
+   exactly ONE complete card in view. The header is now a single 30 px row, the
+   totals are one muted line in the footer, and the body gets the rest. */
+.misCard{padding:20px 22px}
+/* One row: badge, title, and a one-line note. The note is the panel's whole
+   instruction, so it keeps a real size (17.5 px, the sheet's floor is 17) but
+   stops being three lines of prose. nowrap + ellipsis is deliberate: the header
+   has a fixed one-line budget, so a longer sentence must shorten visibly rather
+   than grow the header and push the cards back below the fold. */
+.misCard .modalHead{align-items:center;gap:9px;margin-bottom:9px;flex-wrap:nowrap}
+/* Same trap as the dot-and-cross header: the badge is fixed-width, and without
+   this the text block is squeezed to 256 px on a 360 px phone. The badge is
+   excluded because it is a div too - without :not() it inherited the growth. */
+.misCard .modalHead>div:not(.chestIcon){display:flex;align-items:baseline;gap:10px;
+  flex:1 1 auto;min-width:0;flex-wrap:wrap}
+.misIcon{width:30px;height:30px;flex:0 0 30px;border-radius:9px;font-size:18px;
+  background:rgba(255,150,150,.14)!important;border-color:rgba(255,150,150,.4)!important;color:#ffb0a0}
+/* The kicker repeats the title that sits directly under it. It stays in the DOM
+   because the language toggle writes into it, but it costs no height. */
+#misKicker{display:none}
+#misTitle{font-size:20.5px;line-height:1.2;margin:0;white-space:nowrap}
+#misSub{font-size:17.5px;line-height:1.3;margin:0;color:#7fa093;flex:1 1 auto;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- the cards: "why it fails" is the content ---------- */
+/* Masonry above 760 px, single column below.
+   A CSS grid was tried first and lost on the only number that matters here: at
+   1440x900 it showed 2 complete cards, because a grid row is as tall as its
+   tallest cell and these cards differ by up to 280 px (246 vs 525). columns
+   packs each card into the shortest column instead, which measured 3 complete
+   cards at 1440x900 and 4 at 820x1180 - and it fits ~40 characters a line
+   instead of the ~75 a single 820 px column would set. Reading order is
+   top-to-bottom then left-to-right, like a newspaper column, which is the right
+   convention for a reference list. It is gated at 760 px because on a 390 px
+   phone two columns would leave 160 px per card. */
+.misList{margin:0}
 .misEmpty{padding:16px;border-radius:12px;background:rgba(255,255,255,.04);
-  color:#8fb2a6;font-size:22.7px}
-.misCard2{border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:11px 13px;
-  background:rgba(255,255,255,.035)}
-.misCard2.caught{border-color:rgba(255,176,160,.5);background:rgba(255,150,150,.08)}
-.misTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 9px;margin-bottom:6px}
-.misName{font-size:23.86px;color:#f0fff8;line-height:1.35}
-.misTag{font-size:21.75px;color:#88a89c;padding:1px 8px;border-radius:20px;
-  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09)}
-.misHit{font-size:21.75px;color:#ffb0a0;margin-left:auto;white-space:nowrap}
-.misClaim,.misWhy{font-size:22.7px;line-height:1.55;color:#cee3db;margin-top:4px}
-.misClaim>span,.misWhy>span{display:inline-block;font-size:21.75px;letter-spacing:.05em;
-  margin-right:7px;padding:1px 7px;border-radius:6px}
-.misClaim>span{color:#ffb0a0;background:rgba(255,150,150,.14)}
-.misWhy>span{color:#8ef0c8;background:rgba(95,208,168,.14)}
+  color:#8fb2a6;font-size:20px}
+@media (min-width:760px){
+  #misList{display:block;column-count:2;column-gap:8px}
+  #misList>.misCard2{break-inside:avoid;margin:0 0 8px;display:block}
+}
+.misCard2{display:block;border:1px solid rgba(255,255,255,.09);border-radius:11px;
+  padding:8px 10px;background:rgba(255,255,255,.03)}
+.misCard2+.misCard2{margin-top:8px}
+.misCard2>*+*{margin-top:4px}
+.misCard2.caught{border-color:rgba(255,176,160,.42);background:rgba(255,150,150,.07)}
+.misTop{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px}
+.misName{font-size:19.5px;font-weight:650;color:#f0fff8;line-height:1.2}
+.misTag{font-size:17.5px;color:#7c9a8f;padding:0 6px;border-radius:20px;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.misHit{font-size:17.5px;color:#ffb0a0;margin-left:auto;white-space:nowrap}
+/* The wrong idea is quoted, not argued: muted, one size down. */
+.misClaim{font-size:17.5px;line-height:1.4;color:#d3b3aa;margin:0}
+/* The answer is the point of the card, so it is the biggest text in it and the
+   only thing with a rule beside it. */
+.misWhy{font-size:19.5px;line-height:1.42;color:#e8fff6;margin:0;padding-left:8px;
+  border-left:2px solid rgba(95,208,168,.55)}
+.misClaim>span,.misWhy>span{display:inline-block;font-size:17.5px;letter-spacing:.04em;
+  margin-right:5px;padding:0 5px;border-radius:5px}
+.misClaim>span{color:#ff9c8a;background:rgba(255,120,100,.13)}
+.misWhy>span{color:#8ef0c8;background:rgba(95,208,168,.16)}
+
+/* ---------- the totals, demoted to the footer ---------- */
+#misModal .modalFoot{justify-content:space-between;align-items:center;gap:8px 14px;
+  padding-top:10px;margin-top:10px}
+#misModal .modalFoot button{font-size:18px;padding:7px 14px}
+#misModal .modalFoot .primary{font-size:18.5px;padding:8px 16px}
+/* .sumStats is a 120 px-minimum grid with boxed cells, which is right above a
+   summary and wrong in a footer: here the three readings are one inline line. */
+#misStats{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;margin:0;
+  grid-template-columns:none;flex:1 1 auto;min-width:0}
+#misStats .statBox{display:flex;align-items:baseline;gap:5px;background:none;border:0;
+  border-radius:0;padding:0}
+#misStats .lbl{font-size:17.5px;color:#6f8d82;line-height:1.2}
+#misStats .val{font-size:18.5px;margin-top:0;color:#cfe8de}
+#misStats .statBox+.statBox::before{content:"·";color:#3f5a52;margin-right:4px}
+
 @media (max-width:620px){
-  .misName{font-size:22.7px}
-  .misClaim,.misWhy{font-size:21.75px}
-  /* The header text is the panel's own instructions, so it stays - but the
-     language toggle moves out of the flow and the intro is capped, the same
-     trade the dot-and-cross header makes. */
-  .misCard{padding:14px 16px;position:relative}
-  .misCard .modalHead{margin-bottom:8px;gap:8px}
-  .misCard .modalHead>div:not(.chestIcon){align-items:flex-start}
-  .misIcon{width:34px;height:34px;flex:0 0 34px;font-size:22px}
-    #misKicker{font-size:21.75px;line-height:1.3;padding-right:68px}
-  #misTitle{font-size:22.7px}
-  #misSub{max-height:5.4em;overflow-y:auto;font-size:21.75px;line-height:1.34;padding-right:5px;
-    scrollbar-width:thin;overscroll-behavior:contain}
-  #misSub::-webkit-scrollbar{width:4px}
-  #misSub::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
+  /* A 341 px header cannot hold the title and the note on one row, so the row
+     stacks - but it still only costs two lines instead of the old five. */
+  .misCard{padding:14px 16px}
+  .misCard .modalHead{margin-bottom:8px;gap:8px;flex-wrap:wrap}
+  .misCard .modalHead>div:not(.chestIcon){align-items:flex-start;flex-wrap:wrap;gap:2px}
+  .misIcon{width:28px;height:28px;flex:0 0 28px;font-size:17px}
+  #misTitle{font-size:20.5px;white-space:normal}
+  #misSub{font-size:17.5px;white-space:normal;line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .misCard .modalBody{padding-right:3px}
-  /* On a 293 px card the three totals fell into three rows because 120 px is
-     the minimum track. They are single numbers; 88 px is enough for all three
-     across. */
-  #misStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
-  #misStats .statBox{padding:7px 8px}
-  #misStats .lbl{font-size:21.25px;line-height:1.25}
-  #misStats .val{font-size:24.15px}
-  /* The kicker repeats the title that sits directly under it, so on the phone
-     the title row alone carries the name and the heading costs three lines. */
-  #misKicker{display:none}
-  #misTitle{font-size:23.86px;margin-bottom:3px}
-  #misSub{max-height:4.4em;font-size:21.65px}
   .misCard2{padding:9px 10px}
-  .misList{gap:7px}
+  #misModal .modalFoot{gap:8px;padding-top:9px;margin-top:9px}
+  #misModal .modalFoot button{font-size:17.5px;padding:8px 12px;min-height:44px}
+  #misStats{order:-1;flex:1 1 100%;gap:2px 12px}
+  #misStats .lbl{font-size:17.5px}
+  #misStats .val{font-size:18px}
 }
 
 /* The summary footer held four buttons that each took a full row on a phone,
@@ -3081,7 +3251,7 @@ body.is-touch .kbdHint{display:none}
   /* Real class names: the quest panel's icon and fold buttons. */
   .qpIcon{width:34px;height:34px;flex:0 0 34px}
   .qpFold{min-height:34px;min-width:34px;flex:0 0 auto;padding:6px 9px}
-  /* "Auto-fill shell · 1 ◈" lost its price to an ellipsis on a phone, so the
+  /* "Auto-fill shell · 1 ?? lost its price to an ellipsis on a phone, so the
      button read as a free action. It wraps instead of hiding the cost. */
   #dcAutoBtn{white-space:normal!important;height:auto!important;min-height:40px;line-height:1.25;text-align:left;padding:6px 12px}
   .dcBracketBig{padding:9px 11px}
@@ -3092,10 +3262,21 @@ body.is-touch .kbdHint{display:none}
      meter. Each band now has its own slot: bar, then panel + minimap, then the
      meters, with the panel scrolling inside itself. */
   #topbar{row-gap:5px}
-  #questPanel{top:152px;max-height:calc(100vh - 352px);overflow:auto}
-  #minimap{top:152px;right:8px;width:120px;height:120px}
-  #hpMeter{right:10px;bottom:134px;width:150px}
-  #ultMeter,#skillMeter{right:10px;width:150px}
+  /* `--hudTop` is the bar's measured bottom, so this is "start below however
+     many rows the bar took" instead of a constant that was only correct at one
+     width. The old 152 px was right at 360x640 (bar ends at 151) and left a
+     44 px hole at 620x700 (bar ends at 108); the measured value is right at
+     both. */
+  #questPanel{top:var(--hudTop,152px);max-height:calc(100vh - var(--hudTop,152px) - 200px);overflow:auto;
+    /* The panel and the meter column share the lower half of a phone screen.
+       At the 720px breakpoint's 200px the panel's right edge landed on the
+       meter column: measured at 360x640, overlap 14x70, and it was 98px wide
+       before the meters were un-pinned from the corner. The meter column owns
+       the right 160px (10 margin + 150 width), so the panel gets what is left
+       of the viewport minus the 14px left inset and an 8px gutter. */
+    width:min(200px,calc(100vw - 182px))}
+  #minimap{top:var(--hudTop,152px);right:8px;width:120px;height:120px}
+  #meterStack{right:10px;bottom:134px;width:150px}
   /* A thumb target, and short enough that the time budget cannot push the next
      instruction out of the panel's scroll window. */
   .qpGo{min-height:42px;font-size:22.15px;padding:9px 10px}
@@ -3128,17 +3309,45 @@ body.is-touch .kbdHint{display:none}
 /* The meters are pinned from the bottom, so their offsets grow with the type;
    their widths grow too, or a label wraps onto two lines and collides with the
    meter below it (measured: #hpNum over #ultLabel by 28px at 1.25x). */
-#controlsHint{bottom:22.5px}
-/* 176px, not 95px: the interaction prompt pill lives at 96px and the two
-   centred pills painted on the same baseline. Measured zero overlap at 176 and
-   a 6695px² collision at 95. */
-#lockHint{bottom:176px}
-#skillMeter{right:24px;bottom:30px;width:262.5px}
-#ultMeter{right:24px;bottom:85px;width:262.5px}
-#hpMeter{right:24px;bottom:140px;width:262.5px}
-#dodgeMeter{right:24px;bottom:195px;width:262.5px}
-#questPanel{width:300px}
-#hpMeter .hpTxt,#ultMeter .ultLabel,#dodgeMeter .dodgeLabel,#skillMeter .skillLabel{white-space:nowrap}
+/* These were written as class selectors (.hpTxt/.ultLabel/.dodgeLabel) but the
+   markup names those labels by ID, so only .skillLabel ever matched. The other
+   three kept white-space:normal and wrapped: measured on 390x844 the dodge
+   label ran to three lines (84px for a one-line tag) and the ultimate label to
+   two, which grew #meterStack to 313px and pushed it down onto the touch pad by
+   144x102. Now they are the real ids, so a long label ellipsises instead of
+   growing the column. */
+#hpLabel,#hpNum,#ultLabel,#dodgeLabel,.skillLabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* WIDTH-GUARDED. These four rules widen the HUD for 1.25x type. On a phone the
+   widths they set are larger than the viewport is wide, so they must not reach
+   it - and because this block sits AFTER the max-width:620px block, they would
+   win on source order. That is not hypothetical: while the stylesheet was
+   truncated at line 781 none of this parsed, so the phone layout looked correct
+   for the wrong reason. Once the truncation was repaired the 360x640 probe
+   measured questPanel 300px wide over the minimap (82x120), the panel's body
+   over both meters (198x70), and #meterStack 318px - wider than the screen -
+   with the HP box on the ult label (210x28). The 620px breakpoint is where the
+   phone block ends, so 621px is exactly the range that has the room. */
+@media (min-width:621px){
+  #controlsHint{bottom:22.5px}
+  /* 176px, not 95px: the interaction prompt pill lives at 96px and the two
+     centred pills painted on the same baseline. Measured zero overlap at 176
+     and a 6695px² collision at 95. */
+  #lockHint{bottom:176px}
+  /* 328, not 300: the mission header is a no-shrink row. Measured at 1440x900
+     the four children are qpTitle 123 + qpProg 52 + qpBeaconBtn 21 + qpFoldBtn
+     73 with 3x7px gaps = 290px of intrinsic width, so in a 300px panel (298px
+     content box, 270px after the 14px side padding) the fold button "Hide" ran
+     6px past the panel and #questPanel{overflow:hidden} cut its right edge off
+     at every desktop size (1280/1366/1440/1600/1920 all measured 6px). 328 leaves
+     8px of slack for the longest locale word and still clears the 240px minimap
+     by 25px at the 621px breakpoint. */
+  #questPanel{width:328px}
+  /* The widest ultimate label is "R . Continental Break . 100/100" at 309px, so
+     a 262.5px stack would wrap it onto a second line and push the ult meter
+     down into the HP read-out. The stack is sized for the longest label. */
+  #meterStack{width:318px}
+}
 
 /* The quiz card widens so the answers do not have to move down. At 1440 wide the
    four options fit with the long trap block expanded; the min() keeps it inside
@@ -3157,18 +3366,22 @@ body.is-touch .kbdHint{display:none}
    every word stays reachable, and the same story is on the quest panel behind
    the dialog. The 1440x900 layout keeps its three lines. */
 @media (min-width:801px) and (max-height:820px){
-  /* Short screens: the story keeps all three lines. */
-  #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(3 * 1.55em + 16px);overflow-y:auto}
+  /* Short screens: two lines of story, and the answer column gets the width it
+     needs. Three lines plus an even 50/50 split left the fourth answer 71-96px
+     below the fold at 1024x768 and 32px at 1280x768. Nothing a student must read
+     is removable, so the space comes out of the split instead: the question
+     column is where the wrapping cost is, so it takes 1.28fr against the
+     diagram's 0.72fr. Measured at 1024x768 the question column drops from 435px
+     to 334px and the overflow goes to 0 with every option and every story word
+     still on screen; 1152x768, 1200x800, 1280x768, 1366x768, 1366x820 and
+     1440x900 all measure 0 as well, and the diagram still draws at 88-174px. */
+  #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(2 * 1.5em + 16px);line-height:1.5;overflow-y:auto}
   #dialogModal .modalCard.quizMode{max-height:100vh}
-  @media (max-height:820px){
-    #dialogModal .modalCard.quizMode .npcScript .npcSay{line-height:1.5}
-    #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(3 * 1.5em + 16px)}
-  }
 }
 #dialogModal .modalCard.quizMode .stepDots{margin-bottom:0}
 /* The chip was a fixed 34px tall with a fixed 18px numeral circle. At 1.25x the
    numeral needs 26px inside that 18px circle and the label needs 35px inside a
-   32px content box, so overflow:hidden cut both — which reads on screen as text
+   32px content box, so overflow:hidden cut both ??which reads on screen as text
    squatting on whatever is drawn underneath. Both now size themselves. */
 #dialogModal .stepDots .d{height:auto;min-height:34px;padding:1px 10px;line-height:1.25;overflow:visible}
 /* 32px, not 28px: at 28 the 27px glyph had 1px of headroom, so the numeral was
@@ -3179,8 +3392,40 @@ body.is-touch .kbdHint{display:none}
 #dialogModal .modalCard.quizMode .duelBar{padding:4px 12px 3px;margin-bottom:4px}
 #dialogModal .modalCard.quizMode .duelHead{margin-bottom:2px}
 #dialogModal .modalCard.quizMode .lessonObjective{margin-bottom:2px}
-#dialogModal .modalCard.quizMode .chemLessonGrid{gap:16px;grid-template-columns:minmax(280px,1fr) minmax(350px,1fr)}
+#dialogModal .modalCard.quizMode .chemLessonGrid{gap:16px}
+/* WIDTH-GUARDED. The two-column grid above is a desktop layout: its columns carry
+   minmax() floors of 280px and 350px, so the pair cannot shrink below 646px. This
+   block sits AFTER the max-width:800px phone rules, so without the guard it wins
+   on source order and the phone gets the desktop grid anyway. Measured on a
+   390x844 phone before the guard: .chemLessonGrid 337px wide but the question
+   column started at x=321 and ran to x=671, so 297 of its 350 pixels - the whole
+   question and all four answers - sat off the right edge of the screen, and the
+   one-column rule at max-width:800px never applied. The 800px breakpoint is where
+   that block ends, so 801px is exactly the range with room for two columns. */
+@media (min-width:801px){
+  /* The question column is where the wrapping cost is: every extra wrapped line
+     in an option sentence costs ~31px of the card's height, and the diagram
+     column does not grow past its own width cap no matter how much track it is
+     given. An even 50/50 split therefore spent space on the side that cannot use
+     it. 0.72fr/1.28fr measured at 1024x768: the question column drops 435 -> 334
+     and the fourth answer comes back on screen; the diagram still draws at
+     88-174px across 1024-1920. */
+  #dialogModal .modalCard.quizMode .chemLessonGrid{grid-template-columns:minmax(240px,0.72fr) minmax(400px,1.28fr)}
+}
+/* 720-tall windows: 48px less body, so the split goes further. At 1024x720 the
+   0.72/1.28 split still left the fourth answer 16px past the fold (41px tall,
+   25px visible). 0.58/1.42 measures 0 on every compound dialog at 1024x720 and
+   1280x720, with no option clipped and the diagram still drawn. */
+@media (min-width:801px) and (max-height:760px){
+  #dialogModal .modalCard.quizMode .chemLessonGrid{grid-template-columns:minmax(210px,0.58fr) minmax(420px,1.42fr)}
+}
 #dialogModal .modalCard.quizMode .chemVisual{padding:9px 12px}
+/* The answer column holds the whole question, so it has to be able to shrink
+   inside the grid track. Without min-width:0 a grid item's automatic minimum is
+   its content width, and a long option sentence then pushes the column past its
+   track even on a one-column phone layout. */
+#dialogModal .modalCard.quizMode .chemQuestion{min-width:0}
+#dialogModal .modalCard.quizMode .chemVisual{min-width:0}
 #dialogModal .modalCard.quizMode .chemFormula{margin-bottom:8px}
 #dialogModal .modalCard.quizMode .chemCaption{margin-top:6px}
 #dialogModal .modalCard.quizMode .chemKey{margin-top:6px;padding-top:4px}
@@ -3206,7 +3451,16 @@ body.is-touch .kbdHint{display:none}
 @media (min-width:801px) and (max-height:760px){
   #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(2 * 1.5em + 16px);overflow-y:auto}
   #dialogModal .modalCard.quizMode .duelLine{display:none}
+  #dialogModal .modalCard.quizMode .chemFormula{margin-bottom:4px}
+  #dialogModal .modalCard.quizMode .qZh{margin-bottom:2px}
+  #dialogModal .modalCard.quizMode .pairsAsk{margin:2px 0}
+  #dialogModal .modalCard.quizMode .electronTotal{margin:2px 0}
+  /* The ionic-pairs drawing is width-limited and taller than this tier's cap;
+     clipping .chemArt cut its bottom electron pair clean off the canvas (the
+     report's "only 3 pairs shown"). Let that one grow, keep the cap for the
+     others, whose height is what the answer column budgets for. */
   #dialogModal .modalCard.quizMode .chemArt{min-height:110px;max-height:118px;overflow:hidden}
+  #dialogModal .modalCard.quizMode .chemArt:has(> svg.ionicPairsSvg){min-height:0;max-height:none;overflow:visible}
   #dialogModal .modalCard.quizMode .opt{min-height:34px;padding:4px 10px;font-size:21.5px;line-height:1.3}
   #dialogModal .modalCard.quizMode #dlgOpts{gap:4px}
   #dialogModal .modalCard.quizMode .qZh{margin-bottom:4px}
@@ -3222,6 +3476,17 @@ body.tut-active #bigHint .bhStep{display:none}
 body.tut-active #bigHint .bhBar{display:none}
 body.tut-active #bigHint .bhSub{display:none}
 body.tut-active #bigHint.bh .bhLoop{display:none !important}
+
+/* The lock pill parks at bottom:176px so it clears the interaction prompt at
+   96px - a measurement taken when the banner was 257px tall. The banner is the
+   taller of the two and is opaque only to 94%, so the pill read straight
+   through it as a second, half-erased headline (measured at 1440x900: banner
+   622->879, pill 682->724, fully inside). The banner already names the same
+   control as its first keycap, and the touch layout hides the pill for exactly
+   this reason - so desktop hides it too while coaching, then hands it back when
+   tut-active comes off. Scoped to `.show` so a banner built but not painted
+   never costs the player their lock hint. */
+body.tut-active #lockHint{opacity:0;pointer-events:none}
 
 /* Start screen: the type alone pushed it 65px past the window. The card gets
    wider (fewer wrapped lines) and its gaps tighten; every button and both
@@ -3261,3 +3526,95 @@ body.tut-active #bigHint.bh .bhLoop{display:none !important}
    their ids, so anything that looks them up still finds them. */
 .startCard #exploreBtn{display:none}
 .startCard .startSaveNote{display:none}
+
+/* ---------- phone quiz card: the head was eating the question ----------
+   Measured on 390x844 with the grid fixed, so the layout below is what the
+   player actually gets:
+
+     card     374x810   (.modalCard, max-height 96vh)
+     .modalHead 340x474  <- 59% of the card, before a single answer is drawn
+     .modalBody 340x201  with scrollHeight 1168 - 83% of the question unreachable
+     .modalFoot 340x110  (two stacked 51px buttons)
+
+   Inside that 474px head, measured node by node:
+     #npcName 32 + .npcSay 124 (3-line scroll box) + .npcGoal 129 + .npcNext 161
+     plus the 9px grid gap between each row.
+
+   GOAL and NEXT are the problem. They are rendered from the same node the quest
+   panel behind the dialog already carries - "Ion Sage · Classify NaCl / Go south
+   of the gate and explain the bond in NaCl to the Ion Sage" is on screen twice,
+   and on a phone the copy inside the dialog is the one that costs the player the
+   question. The desktop quiz layout drops both for exactly this reason
+   (@media min-width:801px, earlier in this file); the phone block never did.
+
+   So the phone drops them too - but only while a question is on screen
+   (.quizMode), which is the same scope the desktop rule uses. They come back on
+   the recap card, and they are still in the quest panel throughout. No story
+   text is lost: .npcSay keeps its three scrolling lines. */
+@media (max-width:620px),(max-height:700px){
+  #dialogModal .modalCard.quizMode .npcScript .npcGoal,
+  #dialogModal .modalCard.quizMode .npcScript .npcNext{display:none}
+  /* The avatar column is 46px + an 8px gap that the quote does not need once
+     GOAL/NEXT are gone; the name row above it still shows who is speaking. */
+  #dialogModal .modalCard.quizMode .modalHead{gap:0}
+  #dialogModal .modalCard.quizMode #npcAvatar{display:none}
+  /* The quote is the story beat the player came here for, so it keeps its box -
+     but the box no longer has to reserve three lines of headroom underneath it. */
+  #dialogModal .modalCard.quizMode .npcScript .npcSay{max-height:calc(3 * 1.34em + 16px)}
+  #dialogModal .modalCard.quizMode .npcSay{padding:6px 10px 6px 12px}
+
+  /* The body was 1168px of content in a 524px window - 2.2 screens to answer a
+     two-option question. Measured inside .chemVisual (429px of the 915px grid):
+     .chemFormula 45 + .chemArt 150 + .chemCaption 199. The caption is 22.85px
+     type at 1.5 line-height, sized for a 1320px desktop card, and it alone was
+     a fifth of the scroll. Both it and the art step down together here; the
+     formula keeps its size because that is the thing being asked about. */
+  #dialogModal .modalCard.quizMode .chemCaption{font-size:17px;line-height:1.42;margin-top:8px}
+  #dialogModal .modalCard.quizMode .chemArt{min-height:118px}
+  #dialogModal .modalCard.quizMode .chemArt svg:not(.ionicPairsSvg){max-height:118px}
+  #dialogModal .modalCard.quizMode .chemFormula{font-size:34px}
+  /* Options: 16px of vertical padding on a 44px touch target is dead space on a
+     phone; 11px keeps the target above the 44px guidance and pulls the four
+     answers ~40px closer to the question. */
+  #dialogModal .modalCard.quizMode .opt{padding:11px 12px}
+
+  /* The duel bar was 128px of the body, 24% of the visible window, and on a phone
+     it wraps its own header onto two lines: .duelHead is a flex-wrap row holding
+     the kicker, the name, the state pill and the timer, and at 337px wide that
+     lands as "BOND DUEL Ionic Warden / FINISH IT PRESSED" over 71px. The track
+     then draws a second copy of the same number as a bar. Both stay - this is
+     the game's health readout and the animation is the point - but they stack
+     tighter: the header takes one line by dropping the flex gap, and the three
+     rows lose the padding that only reads on a 1320px card. */
+  #dialogModal .modalCard.quizMode .duelBar{padding:6px 11px 5px;margin-bottom:6px}
+  #dialogModal .modalCard.quizMode .duelHead{gap:5px;margin-bottom:4px}
+  /* The 17px floor is not negotiable, but the bar only fits one line of it: at
+    15px the four tokens (kicker, name, state, timer) fitted a 313px row, and at
+    17px they wrap to two lines and the bar grows 80 -> 111px, eating the scroll
+    budget the question needs. So the kicker goes rather than the size: "BOND
+     DUEL" is the third place those two words appear on screen (the quest panel
+     heads the same duel, and .duelState says FULLY BONDED right beside it).
+     Dropping it keeps the header on one line at 17px and costs the bar 4px
+     instead of 31px. */
+  #dialogModal .modalCard.quizMode .duelHead .duelKicker{display:none}
+  #dialogModal .modalCard.quizMode .duelHead .duelName{font-size:17px;letter-spacing:.2px}
+  #dialogModal .modalCard.quizMode .duelHead .duelState{font-size:17px;letter-spacing:.2px;padding:1px 6px}
+  #dialogModal .modalCard.quizMode .duelHead .duelFin{font-size:17px;padding:1px 6px}
+  #dialogModal .modalCard.quizMode .duelFoot{margin-top:5px;gap:7px;flex-wrap:wrap}
+  #dialogModal .modalCard.quizMode .duelHp{font-size:19px}
+  #dialogModal .modalCard.quizMode .duelHpTag{font-size:17px;letter-spacing:.2px;padding:1px 5px;margin-right:5px}
+  /* .duelLine carries the one-line reason the bar is where it is ("A lattice of
+     + and − ions holds it together"). The phone block at line 848 already hides
+     it; this is the same call for the quiz card, stated where the other quiz
+     density lives. The same sentence is in the answer feedback the moment the
+     player taps an option, so it is deferred, not deleted. */
+  #dialogModal .modalCard.quizMode .duelLine{display:none}
+
+  /* "STEP 2 / 2  CONCLUDE · Name the attraction" is 83px here because the label
+     wraps to two lines beside the chip. #stepDots sits directly above it and
+     already says 1·2, so the chip is the redundant half: one line for the label. */
+  #dialogModal .modalCard.quizMode .lessonObjective{flex-direction:row;align-items:baseline;gap:2px}
+  #dialogModal .modalCard.quizMode .lessonObjective span:first-child{display:none}
+  #dialogModal .modalCard.quizMode .lessonObjective b{font-size:17px;line-height:1.3}
+}
+

@@ -1345,7 +1345,16 @@ test('新手第一屏：HUD 唔會擠到省略，次要功能有字', () => {
 test('手機上新手要按嘅嘢夠大，價錢唔會被切', () => {
   const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
   const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
-  const phone = css.slice(css.lastIndexOf('@media (max-width:620px)'));
+  /* Every phone-scoped block, not just the last one. The old slice took
+     css.lastIndexOf('@media (max-width:620px)') and then looked for the 38px rule
+     inside it - which broke the moment another phone block was appended after
+     the one holding the rule. The rule was still live (measured 44x44 at
+     390x844); the assertion was reading the wrong region. Concatenating every
+     phone block tests what the check actually means: "this rule is in effect on
+     a phone". */
+  const phone = [...css.matchAll(/@media \(max-width:620px\)[^{]*\{[\s\S]*?\n\}/g)]
+    .map((m) => m[0]).join('\n');
+  must(phone.length > 1000, 'styles.css 冇搵到手機規則區塊');
   must(/#topbar \.iconBtn\{width:38px;height:38px/.test(phone), '手機頂欄掣仍然細過 38px');
   must(/\.qpIcon\{width:34px;height:34px;flex:0 0 34px\}/.test(phone), '任務面板嘅圖示仍然細到按唔中');
   must(/#dcAutoBtn\{white-space:normal!important/.test(phone), '自動填滿掣仍然把價錢藏喺省略號後面');
@@ -1466,8 +1475,33 @@ test('離子電子對圖必須顯示獨立帶電離子，不能畫成共價鍵',
   const branch = gj.slice(start, end);
   must(start >= 0 && end > start, '找不到電子對圖分支');
   must(/const ion = c\.ions && c\.ions\.find/.test(branch), '離子圖沒有辨認陰離子');
-  must(/if \(ion\) \{[\s\S]*?M116 38 h-10 v126 h10 M236 38 h10 v126 h-10/.test(branch),
+  /* Assert the notation, not one literal `d` string. The bracket is built from
+     layout constants (bLeft/bRight/bTop/bBot/arm) because the frozen
+     coordinates were exactly what let the charge drift inside the bracket. */
+  must(/bracketArm\(/.test(branch) && /<path d="' \+ bracketArm/.test(branch),
     '離子圖沒有畫方括號包住的獨立離子');
+  /* The user's actual complaint: the charge sign sat INSIDE the bracket. Read
+     the constants out of the branch and check the relationship, so the test
+     fails if anyone moves the charge back over the glyph. */
+  /* The constants are declared as one list (`const bLeft = 118, bRight = 252,
+     arm = 14;`), so match the name/value pair wherever it sits in the list
+     rather than requiring a `const` right before it. */
+  const num = (name) => {
+    const m = new RegExp('(?:^|[,\\s])' + name + ' = (-?\\d+)').exec(branch);
+    return m ? Number(m[1]) : null;
+  };
+  const bRight = num('bRight'), armHalf = num('arm');
+  must(bRight !== null && armHalf !== null, '離子圖括號冇用版面常數，電荷位置無法驗證');
+  /* The charge must sit to the right of the closing arm's outer x. The arm is
+     drawn from bRight-arm outward, so the bracket's rightmost ink is at bRight;
+     the charge starts at bRight + 8. Assert that ordering numerically, which is
+     what the screenshot was actually measuring. */
+  const chargeX = (() => {
+    const m = new RegExp("x=\"' \\+ \\(bRight \\+ (\\d+)\\) \\+ '\"").exec(branch);
+    return m ? bRight + Number(m[1]) : null;
+  })();
+  must(chargeX !== null, '電荷符號冇綁喺括號右臂外側，會跌返入括號入面');
+  must(chargeX > bRight + 2, '電荷符號同括號右臂疊住（x=' + chargeX + ' ≤ 臂 ' + bRight + '）');
   must(/ionChargeSuffix\(ion\[1\]\)/.test(branch), '離子圖沒有從資料讀取正確電荷');
   must(/No shared pair or covalent bond/.test(branch), '離子圖沒有明確標示不共享電子');
   must(!/Math\.max\(1, p\.bond \|\| 1\)/.test(branch), '鍵對為零時仍被強制畫出共價鍵');
@@ -1717,13 +1751,18 @@ test('手機版 HUD 各有各嘅位置，唔會互相蓋住', () => {
 
   /* Measured at 360x640: the centered "Drag to look" pill sat on the ultimate
      meter (overlap 47x36). The meter column owns the right edge, so the hint has
-     to reserve it. Both numbers are in the rules below; if either drifts the
-     overlap comes back and no test would notice. */
-  const meterWidth = 150, meterMargin = 10;
-  must(new RegExp('#ultMeter,#skillMeter\\{right:' + meterMargin + 'px;width:' + meterWidth + 'px\\}').test(css),
-    '計量條嘅寬度或邊距改咗，下面嘅 168px 預留就跟唔上');
-  must(new RegExp('#lockHint\\{left:12px;right:' + (meterWidth + meterMargin + 8) + 'px;transform:none').test(css),
-    '提示藥丸仲係全寬居中，會再一次蓋住 R/K 計量條');
+     to reserve it.
+     The meters are no longer pinned one by one - they live in a #meterStack
+     column - so read the column's own geometry and check the hint reserves it.
+     Hard-coding 150/10 here only re-tested yesterday's implementation; what must
+     stay true is that lockHint stops exactly at the column's left edge. */
+  const stackRule = /#meterStack\{right:(\d+)px;bottom:134px;width:(\d+)px\}/.exec(css);
+  must(stackRule, '手機版冇 #meterStack 定寬，計量條又變返各自浮喺角落');
+  const meterRight = Number(stackRule[1]), meterWidth = Number(stackRule[2]);
+  must(meterWidth > 0, '計量條欄闊度係 0，成欄都會消失');
+  must(new RegExp('#lockHint\\{left:12px;right:' + (meterWidth + meterRight + 8) + 'px;transform:none').test(css),
+    '提示藥丸留嘅右邊界（' + (meterWidth + meterRight + 8) + 'px）同計量條欄（' +
+    meterRight + '+' + meterWidth + '）對唔上，會再一次蓋住 R/K 計量條');
   must(/#lockHint\{[^}]*text-align:center/.test(css), '提示藥丸改成單邊對齊，視覺上會偏左');
 
   /* The chapter card is an announcement read once, over the quest panel and the
@@ -1810,8 +1849,7 @@ test('Cl⁻ 嘅電子核算要加得埋數，唔可以寫「8 粒留喺 Cl」再
      ends on `outer`, because there the sum really is the atom's own count. */
   const enStart = gj.indexOf("gained > 0\n        ? name + ' started with '");
   const enIon = gj.slice(enStart, gj.indexOf(": outer !== null", enStart));
-  must(enIon.length > 200, '搵唔到英文離子分支');
-  must(enIon.indexOf("= ' + outer") < 0, '英文離子分支仍然以中性原子數目收尾（加唔埋數）');
+  must(enIon.length > 200, '搵唔到英文離子分支');  must(enIon.indexOf("= ' + outer") < 0, '英文離子分支仍然以中性原子數目收尾（加唔埋數）');
   const zhStart = gj.indexOf("? name + ' 原本只有 '");
   const zhIon = gj.slice(zhStart, gj.indexOf(": outer !== null", zhStart));
   must(zhIon.length > 150, '搵唔到中文離子分支');

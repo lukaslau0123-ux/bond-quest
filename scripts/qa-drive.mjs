@@ -15,7 +15,7 @@
 // non-empty list, or { err: ... }. Probes that return none of those keys are
 // treated as informational and exit 0, so a probe must say what it means.
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { ROOT } from './lib.mjs';
@@ -44,9 +44,32 @@ const hash = flags.hash ? '#' + flags.hash : '';
    snapshot in QA/backup/index.html.orig, so before/after crops come from the
    same driver, viewport and probe instead of two different harnesses. */
 const PAGE = flags.page ? path.resolve(ROOT, flags.page) : path.join(ROOT, 'index.html');
-const URL = 'file:///' + PAGE.replace(/\\/g, '/') + hash;
+/* --query lets a run reach the game's own feature overrides, and the one that
+   matters for layout QA is ?touch=1. Without it every "phone" measurement was
+   taken with body.is-touch ABSENT, so #touchUI stayed display:none and the
+   probes reported a clean phone HUD that no phone ever sees. */
+const query = flags.query ? '?' + flags.query : '';
+const URL = 'file:///' + PAGE.replace(/\\/g, '/') + query + hash;
 const PORT = 9700 + Math.floor(Math.random() * 280);
 const PROFILE = path.join(os.tmpdir(), 'bq-drive-' + Date.now() + '-' + PORT);
+
+/* Sweep profiles left behind by EARLIER runs. The cleanup below only removes
+   this run's own directory, and it can still lose the race with Windows file
+   handles - 102 directories (1.9 GB) had accumulated before this sweep existed,
+   and the extra disk churn is what made the heavier probes time out
+   intermittently (a failing test varied from run to run). Only touch
+   directories older than an hour, so a concurrently running probe is never
+   robbed of its profile. */
+try {
+  const cutoff = Date.now() - 3600 * 1000;
+  for (const name of readdirSync(os.tmpdir())) {
+    if (!name.startsWith('bq-drive-')) continue;
+    const full = path.join(os.tmpdir(), name);
+    try {
+      if (statSync(full).mtimeMs < cutoff) rmSync(full, { recursive: true, force: true });
+    } catch { /* in use or already gone */ }
+  }
+} catch { /* temp dir unreadable; not fatal */ }
 
 const chrome = spawn(CHROME, [
   `--user-data-dir=${PROFILE}`, '--headless=new', '--hide-scrollbars',
@@ -93,6 +116,11 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  /* The page reports (pointer:coarse) from the emulated metrics, so touch mode
+     has to be emulated too - otherwise a 390x844 run is a 390x844 DESKTOP and
+     the probe measures a HUD the phone build never draws. */
+  const touchRun = String(flags.touch || '').trim() === '1' || /(^|&)touch=1(&|$)/.test(query.slice(1));
+  if (touchRun) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await send('Page.navigate', { url: URL });
 
   const t0 = Date.now();

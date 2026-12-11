@@ -73,6 +73,10 @@
       <span class="trialPip metallic" data-trial="metallic"><i></i><b>Metallic</b></span>
     </div>
     <div id="trialGoal">Run through all 3 electron motes</div>
+    <!-- A trial the player cannot leave is a gate, not a tutorial. Escape is
+         already bound to releasing the pointer lock, so it cannot also mean
+         "abandon"; this is the visible way out. -->
+    <button id="trialSkipBtn" type="button">Skip the trial</button>
     <button id="trialContinueBtn" type="button">Enter Chem Lab</button>
   </div>
 
@@ -143,29 +147,41 @@
   <canvas id="minimap" width="360" height="360"></canvas>
 
   <div id="prompt">Press <kbd>E</kbd> to interact</div>
-  <div id="controlsHint">WASD move · LMB/J attack · F heavy · K skill · R ultimate · Shift dash · E interact · 1–8 switch character · C cycle · Q squad · H help</div>
+  <!-- One hint, not two. This used to carry a full eight-control list as
+       `.chFull` with this short form demoted to narrow screens; the list restated
+       what the tutorial teaches and the H guide spells out in full, and it
+       occupied the bottom of the screen on every frame. The short form is now
+       the only form at every width, so the markup keeps just that. -->
+  <div id="controlsHint"><span class="chMini"><b>H</b> · all controls</span></div>
   <div id="lockHint">Click to lock mouse</div>
-  <!-- Health pool. The bar is the only place the player's own life is shown,
-       so it sits directly above the two ability meters and shares their width. -->
-  <div id="hpMeter" aria-live="polite">
-    <span id="hpLabel">HP</span>
-    <div id="hpBar"><i id="hpFill"></i></div>
-    <span id="hpNum">100 / 100</span>
-  </div>
-  <div id="skillMeter">
-    <span class="skillLabel">SKILL (K)</span>
-    <div id="skillBar"><i id="skillFill"></i></div>
-  </div>
-  <div id="ultMeter" aria-live="polite">
-    <span id="ultLabel">R · ULTIMATE · 0/100</span>
-    <div id="ultBar"><i id="ultFill"></i></div>
-  </div>
-  <!-- The dodge is the answer to the attacks that telegraph a shape on the
-       ground: a short hop with a moment of invulnerability. Without a visible
-       cooldown plus a key hint, a new player never finds out it exists. -->
-  <div id="dodgeMeter" aria-live="polite">
-    <span id="dodgeLabel"><kbd>Shift</kbd> DODGE</span>
-    <div id="dodgeBar"><i id="dodgeFill"></i></div>
+  <!-- The four combat meters are one stack, top-down: dodge, health, ultimate,
+       skill. They used to be four independently `bottom:`-positioned boxes,
+       which is why a label that wrapped onto a second line pushed its meter
+       into the one below it. As flex items the pitch is the gap, so a wrap
+       grows the stack instead of overlapping it. -->
+  <div id="meterStack">
+    <!-- The dodge is the answer to the attacks that telegraph a shape on the
+         ground: a short hop with a moment of invulnerability. Without a visible
+         cooldown plus a key hint, a new player never finds out it exists. -->
+    <div id="dodgeMeter" aria-live="polite">
+      <span id="dodgeLabel"><kbd>Shift</kbd> DODGE</span>
+      <div id="dodgeBar"><i id="dodgeFill"></i></div>
+    </div>
+    <!-- Health pool. The bar is the only place the player's own life is shown,
+         so it sits directly above the two ability meters and shares their width. -->
+    <div id="hpMeter" aria-live="polite">
+      <span id="hpLabel">HP</span>
+      <div id="hpBar"><i id="hpFill"></i></div>
+      <span id="hpNum">100 / 100</span>
+    </div>
+    <div id="ultMeter" aria-live="polite">
+      <span id="ultLabel">R · ULTIMATE · 0/100</span>
+      <div id="ultBar"><i id="ultFill"></i></div>
+    </div>
+    <div id="skillMeter">
+      <span class="skillLabel">SKILL (K)</span>
+      <div id="skillBar"><i id="skillFill"></i></div>
+    </div>
   </div>
 
   <!-- Touch controls: only shown on devices with a coarse pointer -->
@@ -178,6 +194,11 @@
       <button id="skillBtn" class="tBtn tSkill" aria-label="Skill">✦<small id="skillLabel2">SKILL</small></button>
       <button id="ultBtn" class="tBtn tUlt" aria-label="Ultimate charging">R<small id="ultLabel2">ULT</small></button>
       <button id="swapBtn" class="tBtn tSwap" aria-label="Switch character">☻<small id="tSwapLabel">SWAP</small></button>
+      <!-- The dodge is the one combat verb that was keyboard-only: the meter
+           above said Shift on a phone with no Shift key, and the pad had seven
+           buttons with no way to dodge. It sits between SWAP and SHOP so the
+           three "verb" buttons stay in one row of the 3-column grid. -->
+      <button id="dodgeBtn" class="tBtn tDodge" aria-label="Dodge">⇢<small id="tDodgeLabel">DODGE</small></button>
       <button id="shopQuickBtn" class="tBtn tShop" aria-label="Shop">＄<small id="shopLabel">SHOP</small></button>
     </div>
   </div>
@@ -280,10 +301,14 @@
       </div>
     </div>
     <div class="modalBody">
-      <div id="misStats" class="sumStats"></div>
       <div id="misList" class="misList"></div>
     </div>
+    <!-- The three totals used to sit above the list as 91 px of stat boxes, so
+         the content only started 318 px into an 810 px card. They are a reading
+         aid, not the content: they ride in the footer as one muted strip and the
+         list keeps the whole body. -->
     <div class="modalFoot">
+      <div id="misStats" class="sumStats"></div>
       <button class="ghost" id="misCopyBtn">Copy list</button>
       <button class="primary" id="misCloseBtn">Close</button>
     </div>

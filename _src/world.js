@@ -129,7 +129,15 @@ const WORLD = (function () {
     const params = Object.assign({}, source);
     const rimColor = new THREE.Color(params.rimColor == null ? 0xbfe8ff : params.rimColor);
     const rimStrength = params.rimStrength == null ? 0.24 : params.rimStrength;
-    const fogBase = params.fogBase == null ? 7.0 : params.fogBase;
+    /* Height fog: density is multiplied by exp((fogBase - worldY) * falloff).
+       Base lowered from 7.0 to 4.2 so distant peaks keep aerial perspective
+       without the low ground taking the heaviest haze. Scope, measured rather
+       than assumed: at fogDensity 0.0048 the fog term on the foreground lawn
+       (fogDepth ~20) is only ~1.4%, so this changes the far field and does NOT
+       explain the pale foreground - that comes from the ground albedo itself
+       (see the zone palette in data.js). Confirmed by capture: p10/p50/p90
+       133.7/164.3/216.6 -> 130.7/157.6/216.3, i.e. a small global shift. */
+    const fogBase = params.fogBase == null ? 4.2 : params.fogBase;
     const fogFalloff = params.fogFalloff == null ? 0.055 : params.fogFalloff;
     const wind = !!params.wind;
     const flatShading = !!params.flatShading;
@@ -553,18 +561,32 @@ const WORLD = (function () {
     duration: 0,
     offsetY: 0
   };
-  let beacon = null, beam = null, core = null, ringMesh = null, icon = null, iconGhost = null;
+  let beacon = null, beam = null, ringMesh = null;
   let beaconTarget = null, beaconUntil = 0;
 
   function makeBeamTexture() {
-    const c = document.createElement('canvas'); c.width = 8; c.height = 128;
+    /* The old texture only faded top-to-bottom: horizontally it was uniform, so
+       the cylinder's silhouette was a hard edge and the beam read as a white
+       slab cutting across whatever stood behind it. A horizontal falloff to
+       zero at both edges turns it into a soft column with no visible rim. */
+    const c = document.createElement('canvas'); c.width = 32; c.height = 128;
     const ctx = c.getContext('2d');
     const g = ctx.createLinearGradient(0, 0, 0, 128);
     g.addColorStop(0, 'rgba(255,255,255,0)');
     g.addColorStop(0.25, 'rgba(255,255,255,.55)');
     g.addColorStop(0.75, 'rgba(255,255,255,.75)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 8, 128);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 32, 128);
+    /* punch the horizontal falloff into the alpha channel */
+    const img = ctx.getImageData(0, 0, 32, 128);
+    for (let y = 0; y < 128; y++) {
+      for (let x = 0; x < 32; x++) {
+        const t = x / 31;
+        const edge = Math.sin(Math.PI * t);          /* 0 at the rim, 1 mid */
+        img.data[(y * 32 + x) * 4 + 3] *= edge * edge;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t;
   }
 
@@ -607,20 +629,17 @@ const WORLD = (function () {
     beacon = new THREE.Group();
     const col = 0x8ff0c8;
 
-    const beamMat = new THREE.MeshBasicMaterial({
-      map: makeBeamTexture(), color: col, transparent: true, opacity: 0.5,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
+    /* A cylinder wrapped the falloff texture around the tube, so the gradient ran
+       around the circumference and the column still showed vertical bands and a
+       hard silhouette against the sky. A camera-facing sprite puts the texture
+       where it was always meant to be - across the screen - so the column is soft
+       on both edges from every angle, with no seam and no extra geometry. */
+    const beamMat = new THREE.SpriteMaterial({
+      map: makeBeamTexture(), color: col, transparent: true, opacity: 0.34,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false
     });
-    beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), beamMat);
-    beam.position.y = 0.5;
+    beam = new THREE.Sprite(beamMat);
     beacon.add(beam);
-
-    const coreMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff, transparent: true, opacity: 0.85,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false
-    });
-    core = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), coreMat);
-    beacon.add(core);
 
     const ringMat = new THREE.MeshBasicMaterial({
       color: col, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending,
@@ -631,12 +650,11 @@ const WORLD = (function () {
     ringMesh.position.y = 0.08;
     beacon.add(ringMesh);
 
-    const tex = makeIconTexture();
-    icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
-    iconGhost = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: tex, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false, fog: false
-    }));
-    beacon.add(icon); beacon.add(iconGhost);
+    /* The old beacon also hung a white diamond badge on the column. Standing in
+       front of the CHEMISTRY shop it set a blank white diamond directly under the
+       node's own gem - two diamonds stacked, the shop name unreadable behind
+       them. The gem already marks the node and the beam already points at it; the
+       badge added nothing, so the beacon is light only now. */
 
     beacon.visible = false;
     scene.add(beacon);
@@ -652,8 +670,6 @@ const WORLD = (function () {
             : node.type === 'guild' ? 0x8fc8ff : 0xffa874;
       beam.material.color.setHex(c);
       ringMesh.material.color.setHex(c);
-      icon.material.color.setHex(0xffffff);
-      iconGhost.material.color.setHex(c);
     }
   }
 
@@ -680,27 +696,16 @@ const WORLD = (function () {
     const pulse = 0.72 + Math.sin(t * 2.4) * 0.28;
     const H = cfg.height, R = cfg.radius;
 
+    /* Sprites are sized in world units on both axes, so the column is
+       H tall and 2R wide, standing on the ground like the cylinder did. */
     beam.visible = true;
-    beam.scale.set(R, H, R);
+    beam.scale.set(R * 2.6, H, 1);
     beam.position.y = H / 2;
-    beam.material.opacity = 0.26 * a * pulse;
-    core.scale.set(R * 0.22, H * 0.94, R * 0.22);
-    core.position.y = H * 0.47;
-    core.material.opacity = 0.40 * a;
+    beam.material.opacity = 0.34 * a * pulse;
 
     const rs = cfg.ringRadius * (1 + Math.sin(t * 2.0) * 0.05);
     ringMesh.scale.set(rs, rs, rs);
     ringMesh.material.opacity = 0.55 * a * (0.85 + Math.sin(t * 3.1) * 0.15);
-
-    const iconY = Math.min(H * 0.20, 5.2) + Math.sin(t * 1.5) * 0.5;
-    const sc = Math.max(2.0, Math.min(5.4, dist * 0.055)) * cfg.size;
-    icon.position.set(0, iconY, 0);
-    icon.scale.set(sc, sc, 1);
-    icon.material.opacity = 0.82 * a;
-    iconGhost.position.set(0, iconY, 0);
-    iconGhost.scale.set(sc * 1.08, sc * 1.08, 1);
-    iconGhost.visible = !!cfg.through;
-    iconGhost.material.opacity = 0.30 * a;
   }
 
   function buildTerrain() {
@@ -712,9 +717,15 @@ const WORLD = (function () {
     const col = new THREE.Color();
     const tmp = new THREE.Color();
     const HUB = new THREE.Color(0.15, 0.285, 0.17);
-    const SAND = new THREE.Color(0.58, 0.53, 0.40);
+    /* Salt flats used to be 0.62 grey - nearly twice the luminance of the grass
+       they were blended into - and at 0.86 strength they bleached most of the
+       Ionic Plains to a pale sage. The lawn measured #839181 against plaza stone
+       at #a4ad9e: a 2% value difference, which is why the ground read as one
+       undifferentiated field. Salt now sits just above the grass so it reads as
+       dried ground rather than snow. */
+    const SAND = new THREE.Color(0.50, 0.44, 0.31);
     const SNOW = new THREE.Color(0.93, 0.96, 0.99);
-    const SALT = new THREE.Color(0.62, 0.62, 0.57);
+    const SALT = new THREE.Color(0.42, 0.41, 0.36);
     const zoneCols = {};
     for (const k in ZONES) zoneCols[k] = new THREE.Color(ZONES[k].ground[0], ZONES[k].ground[1], ZONES[k].ground[2]);
 
@@ -2204,9 +2215,14 @@ const WORLD = (function () {
         pl.position.y = 2.2; g.add(pl);
       }
 
+      /* The marker used to run emissiveIntensity 1.3 on its own colour, which
+         ACES pushed to pure white: every quest gem in town read as a blank white
+         diamond floating over the roofs, and the guild's sat in front of the
+         CHEMISTRY sign. A marker needs to be legible, not incandescent - so the
+         emissive drops to a tint and the shape keeps its own colour. */
       const marker = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.62, 0),
-        animeToonMaterial({ color: color, emissive: color, emissiveIntensity: 1.3, transparent: true, opacity: 0.95, rimStrength: 0.46 })
+        animeToonMaterial({ color: color, emissive: color, emissiveIntensity: 0.45, transparent: true, opacity: 0.95, rimStrength: 0.46 })
       );
       marker.position.y = n.type === 'npc' ? 5.0 : (n.type === 'guild' ? 7.2 : n.type === 'shop' ? 4.6 : 3.6);
       g.add(marker);
@@ -3296,8 +3312,17 @@ const WORLD = (function () {
     sun = new THREE.DirectionalLight(0xffd9a0, 1.13);
     sun.position.set(70, 120, 40);
     sun.castShadow = true;
-    sun.shadow.mapSize.width = 1024;
-    sun.shadow.mapSize.height = 1024;
+    /* 1024 over a 92-unit span is ~11 texels/unit, and the eaves are thin
+       boxes: the depth comparison failed along their underside and produced a
+       sawtooth of lit/dark teeth (visible under every roof in QC/bg-bare.png).
+       normalBias offsets along the surface normal, which is what a thin
+       downward-facing overhang needs; a plain negative bias alone only trades
+       the acne for peter-panning. */
+    sun.shadow.mapSize.width = 2048;
+    sun.shadow.mapSize.height = 2048;
+    sun.shadow.normalBias = 0.15;
+    sun.shadow.radius = 2;
+    sun.shadow.bias = -0.0004;
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 320;
     const d = 46;
@@ -6501,12 +6526,12 @@ const WORLD = (function () {
      Display copy (name, zh, tell, hint) lives in data.js BOSSES so the HUD, the
      bestiary and this table never drift apart; only combat numbers live here. */
   const BOSS_VARIANTS = {
-    golem:    { id:'golem',    hp:330, speed:1.8, damage:18, score:180, gold:110, scale:2.05, color:0x72cfff, x:-76,  z:82,   reach:4.6, range:28, family:'ionic',    atk:'slam',   tel:0.95, rec:2.4 },
-    hydra:    { id:'hydra',    hp:270, speed:2.7, damage:14, score:200, gold:125, scale:1.75, color:0x66efb2, x:74,   z:-92,  reach:3.0, range:34, family:'covalent', atk:'volley', tel:0.72, rec:1.9, float:0.18 },
-    tyrant:   { id:'tyrant',   hp:420, speed:2.4, damage:22, score:280, gold:180, scale:2.6,  color:0xff5b45, x:90,   z:74,   reach:3.6, range:26, family:'metallic', atk:'charge', tel:0.78, rec:2.6 },
-    warden:   { id:'warden',   hp:300, speed:1.5, damage:16, score:210, gold:130, scale:2.15, color:0x8fc6ff, x:-132, z:-118, reach:4.0, range:30, family:'ionic',    atk:'cage',   tel:1.05, rec:2.5, float:0.35 },
-    chimera:  { id:'chimera',  hp:360, speed:2.2, damage:15, score:230, gold:145, scale:2.3,  color:0xffd35a, x:124,  z:-124, reach:3.4, range:32, family:'metallic', atk:'spiral', tel:0.86, rec:2.2 },
-    colossus: { id:'colossus', hp:480, speed:1.6, damage:24, score:260, gold:170, scale:2.5,  color:0x9be86a, x:-130, z:126,  reach:5.0, range:30, family:'covalent', atk:'summon', tel:1.15, rec:2.8 }
+    golem:    { id:'golem',    hp:330, speed:1.8, damage:13, score:180, gold:110, scale:2.05, color:0x72cfff, x:-76,  z:82,   reach:4.6, range:28, family:'ionic',    atk:'slam',   tel:0.95, rec:2.4 },
+    hydra:    { id:'hydra',    hp:270, speed:2.7, damage:10, score:200, gold:125, scale:1.75, color:0x66efb2, x:74,   z:-92,  reach:3.0, range:34, family:'covalent', atk:'volley', tel:0.72, rec:1.9, float:0.18 },
+    tyrant:   { id:'tyrant',   hp:420, speed:2.4, damage:16, score:280, gold:180, scale:2.6,  color:0xff5b45, x:90,   z:74,   reach:3.6, range:26, family:'metallic', atk:'charge', tel:0.78, rec:2.6 },
+    warden:   { id:'warden',   hp:300, speed:1.5, damage:12, score:210, gold:130, scale:2.15, color:0x8fc6ff, x:-132, z:-118, reach:4.0, range:30, family:'ionic',    atk:'cage',   tel:1.05, rec:2.5, float:0.35 },
+    chimera:  { id:'chimera',  hp:360, speed:2.2, damage:11, score:230, gold:145, scale:2.3,  color:0xffd35a, x:124,  z:-124, reach:3.4, range:32, family:'metallic', atk:'spiral', tel:0.86, rec:2.2 },
+    colossus: { id:'colossus', hp:480, speed:1.6, damage:18, score:260, gold:170, scale:2.5,  color:0x9be86a, x:-130, z:126,  reach:5.0, range:30, family:'covalent', atk:'summon', tel:1.15, rec:2.8 }
   };
   /* Lazily read the display copy out of data.js so this module never has to
      duplicate the strings (and never trips over script order). */

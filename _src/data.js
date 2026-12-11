@@ -433,10 +433,10 @@ const GLOSSARY = [
     def:{ en:'An electron that is not tied to one atom but can move through a structure — this is why metals conduct.',
           zh:'不受單一原子束縛、可在結構中移動的電子 — 金屬之所以導電的原因。' } },
   { id:'cation', en:'Cation', zh:'陽離子',
-    def:{ en:'A positively charged ion formed when an atom LOSES electrons. e.g. Na → Na⁺ + e⁻',
+    def:{ en:'A positively charged ion formed when an atom LOSES electrons, e.g. Na → Na⁺ + e⁻',
           zh:'原子失去電子後形成的帶正電離子。例：Na → Na⁺ + e⁻' } },
   { id:'anion', en:'Anion', zh:'陰離子',
-    def:{ en:'A negatively charged ion formed when an atom GAINS electrons. e.g. Cl + e⁻ → Cl⁻',
+    def:{ en:'A negatively charged ion formed when an atom GAINS electrons, e.g. Cl + e⁻ → Cl⁻',
           zh:'原子得到電子後形成的帶負電離子。例：Cl + e⁻ → Cl⁻' } },
   { id:'lone', en:'Lone pair', zh:'孤對電子',
     def:{ en:'A pair of outer-shell electrons that belongs to one atom only and is NOT shared in a bond.',
@@ -631,7 +631,7 @@ const CHARACTERS = [
   { id:'mira',   name:'Mira',       gender:'female', role:'Arcane Caster', color:0xb9a7f0, hair:0x8a5a9a, speed:1.05, bonus:-0.05,scoreReq:60,  rarity:5, element:'tide',combatRole:'support', weapon:'staff',   desc:'Ranged orbital mage. Quick and nimble.', zh:{ role:'奧術師', desc:'遠程軌道法師，靈活敏捷。' } },
   { id:'dorian', name:'Dorian',     gender:'male',   role:'Ranger',        color:0x8fd8b0, hair:0x7a5230, speed:1.08, bonus:0.05, scoreReq:140, rarity:4, element:'volt',combatRole:'ranged', weapon:'bows',   desc:'Keen-eyed archer. Fast footwork.', zh:{ role:'遊俠', desc:'眼利的弓手，步法輕快。' } },
   { id:'vex',    name:'Vex',        gender:'female', role:'Shadow Dancer', color:0xe08fb8, hair:0x3a2a44, speed:1.12, bonus:0.10, scoreReq:240, rarity:5, element:'shade',combatRole:'damage', weapon:'daggers',  desc:'Twin-blade whirlwind. Dangerous up close.', zh:{ role:'影舞者', desc:'雙刃旋風，近身很危險。' } },
-  { id:'nyx',    name:'Nyx',        gender:'female', role:'Storm Duelist', color:0x44557f, hair:0x8b96c4, speed:1.14, bonus:0.12, scoreReq:320, rarity:5, element:'volt',combatRole:'ranged', weapon:'scythe',   desc:'Lightning duelist. Arcs jump between whoever she hits.', zh:{ role:'雷暴決鬥家', desc:'閃電決鬥家，電弧會在打中的人之間跳。' } },
+  { id:'nyx',    name:'Nyx',        gender:'female', role:'Storm Duelist', color:0x44557f, hair:0x8b96c4, speed:1.14, bonus:0.12, scoreReq:320, rarity:5, element:'volt',combatRole:'ranged', weapon:'scythe',   desc:'Lightning duelist. Arcs jump between whomever she hits.', zh:{ role:'雷暴決鬥家', desc:'閃電決鬥家，電弧會在打中的人之間跳。' } },
   { id:'orin',   name:'Orin',      gender:'male',   role:'Ember Monk',    color:0xc4763a, hair:0x2a1a14, speed:0.94, bonus:0.24, scoreReq:400, rarity:5, element:'ember', combatRole:'breaker', weapon:'great', desc:'Furnace-fisted monk. Slow, heavy, and unstoppable up close.', zh:{ role:'餘燼僧', desc:'拳頭像燉爐。慢、重、近身無人擋得住。' } },
   /* Ione, the eighth character. Her name is the Greek "violet flower" and also
      the word "ion" spoken aloud, which is the whole character in one syllable:
@@ -719,22 +719,22 @@ const ENEMY_TYPES = [
      (closes the gap then hits), slam (radial shockwave you must step out of)
      and spit (a travelling bolt). `cd` is the recovery after each swing and
      `tel` the warning window, so a fast breed telegraphs for less time. */
-  { id:'boar',    name:'Rift Boar',       hp:150, speed:3.4, damage:19, score:10, gold:12, color:0x9b6b4a, scale:1.26, tier:1, family:'covalent', atk:'lunge', cd:0.95, tel:0.34 },
-  { id:'slime',   name:'Gelatinoid',      hp:104, speed:2.6, damage:15, score:8,  gold:9,  color:0x6fd8c0, scale:1.04, tier:1, family:'ionic',    atk:'swipe', cd:1.05, tel:0.36 },
-  { id:'wisp',    name:'Ember Wisp',      hp:120, speed:2.9, damage:17, score:12, gold:11, color:0xd07a48, scale:1.16, tier:1, family:'covalent', atk:'spit',  cd:1.15, tel:0.40 },
-  { id:'crab',    name:'Crystal Crab',    hp:260, speed:2.1, damage:27, score:18, gold:20, color:0x8b7fd0, scale:1.46, tier:2, family:'ionic',    atk:'slam',  cd:1.25, tel:0.48 },
-  { id:'golem',   name:'Slate Golem',     hp:430, speed:1.7, damage:38, score:24, gold:26, color:0x7d8794, scale:1.62, tier:2, family:'metallic', atk:'slam',  cd:1.45, tel:0.55 },
+  { id:'boar',    name:'Rift Boar',       hp:150, speed:3.4, damage:14, score:10, gold:12, color:0x9b6b4a, scale:1.26, tier:1, family:'covalent', atk:'lunge', cd:0.95, tel:0.34 },
+  { id:'slime',   name:'Gelatinoid',      hp:104, speed:2.6, damage:11, score:8,  gold:9,  color:0x6fd8c0, scale:1.04, tier:1, family:'ionic',    atk:'swipe', cd:1.05, tel:0.36 },
+  { id:'wisp',    name:'Ember Wisp',      hp:120, speed:2.9, damage:12, score:12, gold:11, color:0xd07a48, scale:1.16, tier:1, family:'covalent', atk:'spit',  cd:1.15, tel:0.40 },
+  { id:'crab',    name:'Crystal Crab',    hp:260, speed:2.1, damage:20, score:18, gold:20, color:0x8b7fd0, scale:1.46, tier:2, family:'ionic',    atk:'slam',  cd:1.25, tel:0.48 },
+  { id:'golem',   name:'Slate Golem',     hp:430, speed:1.7, damage:28, score:24, gold:26, color:0x7d8794, scale:1.62, tier:2, family:'metallic', atk:'slam',  cd:1.45, tel:0.55 },
   /* Three fiercer breeds so a field group never reads as one silhouette. */
-  { id:'stalker', name:'Bond Stalker',    hp:170, speed:4.6, damage:22, score:20, gold:18, color:0x6f5a86, scale:1.34, tier:2, family:'covalent', atk:'lunge', cd:0.62, tel:0.28 },
-  { id:'sentinel',name:'Lattice Sentinel',hp:520, speed:1.3, damage:34, score:30, gold:32, color:0x5f8791, scale:1.74, tier:3, family:'ionic',    atk:'spit',  cd:1.35, tel:0.50 },
-  { id:'husk',    name:'Split Husk',      hp:165, speed:2.7, damage:21, score:16, gold:15, color:0x9a5f4a, scale:1.18, tier:2, family:'metallic', atk:'swipe', cd:0.85, tel:0.30 }
+  { id:'stalker', name:'Bond Stalker',    hp:170, speed:4.6, damage:16, score:20, gold:18, color:0x6f5a86, scale:1.34, tier:2, family:'covalent', atk:'lunge', cd:0.62, tel:0.28 },
+  { id:'sentinel',name:'Lattice Sentinel',hp:520, speed:1.3, damage:25, score:30, gold:32, color:0x5f8791, scale:1.74, tier:3, family:'ionic',    atk:'spit',  cd:1.35, tel:0.50 },
+  { id:'husk',    name:'Split Husk',      hp:165, speed:2.7, damage:15, score:16, gold:15, color:0x9a5f4a, scale:1.18, tier:2, family:'metallic', atk:'swipe', cd:0.85, tel:0.30 }
 ];
 
 /* The Rift Tyrant — world boss at the Deep Altar (wp6, zone D).
    Spawns only after every main objective (n1–n9) is complete. */
 const BOSS = {
   id:'tyrant', name:'Rift Tyrant', en:'Rift Tyrant', zh:'裂隙暴君',
-  hp:420, speed:2.4, damage:22, score:400, gold:300,
+  hp:420, speed:2.4, damage:16, score:400, gold:300,
   scale:2.6, radius:3.2, x:84, z:70,
   desc:'The broken covenant given form. It waits where the realm\'s bonds frayed first.'
 };

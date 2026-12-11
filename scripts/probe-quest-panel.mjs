@@ -132,7 +132,32 @@
     }
     if (go.height < 34) bad('"Take me there" is ' + Math.round(go.height) + 'px tall');
     if (go.width < 120) bad('"Take me there" is only ' + Math.round(go.width) + 'px wide');
-    if (pr.width > 300) bad('the panel grew to ' + Math.round(pr.width) + 'px and now covers the play area');
+    /* "Covers the play area" has to be measured against the play area. This used
+       to compare the width to a flat 300 px, which went stale the moment the
+       panel was widened to 328 to stop the header's fold button being cut off
+       (the reason is recorded at the #questPanel rule). A number picked out of
+       the air cannot tell a wide panel that sits clear of the map from a narrow
+       one sitting on top of it, so this measures the overlap instead. */
+    const overlap = (a, b) => {
+      const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      return (ox > 1 && oy > 1) ? Math.round(ox) + 'x' + Math.round(oy) + 'px' : null;
+    };
+    const map = $('minimap');
+    const mapBox = map && getComputedStyle(map).display !== 'none' ? map.getBoundingClientRect() : null;
+    const onMap = mapBox ? overlap(pr, mapBox) : null;
+    out.checks.panelWidth = Math.round(pr.width);
+    out.checks.panelOverMap = onMap;
+    if (onMap) {
+      bad('the panel (' + Math.round(pr.width) + 'px wide) overlaps the minimap by ' + onMap);
+    }
+    /* And it must still leave the play field itself: half the viewport, minus
+       the panel, has to remain open in front of the player. */
+    const openShare = (innerWidth - pr.right) / innerWidth;
+    out.checks.playShare = +openShare.toFixed(3);
+    if (openShare < 0.5) {
+      bad('the panel leaves only ' + Math.round(openShare * 100) + '% of the width as play area');
+    }
 
     /* The card must not have become taller than it was: this change is about
        hierarchy, and buying it with panel height would cost the play area. The

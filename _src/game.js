@@ -955,7 +955,17 @@
            sub: bi('Close enough. E opens the chemistry question.', '已經夠近，按 E 就會開化學題。'),
            short: bi('E opens the chemistry question.', '按 E 開化學題。') },
       5: { step: bi('TRAINING · STEP 5 OF 5', '新手教學 · 第 5 / 5 步'),
-           keys: touch ? [bi('TAP', '點選')] : [bi('CLICK', '點擊'), '↑ ↓'],
+           /* Two controls, ONE choice. The old row was [CLICK] [↑ ↓] side by
+              side with nothing between them, which reads as a sequence:
+              click first, then press the arrows. It is an either/or (point and
+              click a card, or arrow-key onto it and press Enter), and a player
+              who read it as a sequence sat waiting for an arrow prompt that
+              never came. Saying the word "OR" is the whole fix; the styles
+              carry it visually with a separated chip, so it survives greyscale
+              and a screen reader. */
+           keys: touch ? [bi('TAP', '點選')] : [bi('CLICK', '點擊')],
+           orKeys: touch ? null : ['↑ ↓'],
+           orLabel: touch ? null : bi('OR', '或者'),
            text: bi('READ THE CLUE, THEN PICK', '睇線索，再揀答案'),
            chem: { tag: bi('ONE MORE CHECK · STRUCTURE', '最後一關 · 結構'),
                    line: bi('<b>NaCl</b> is a giant ionic lattice, not a molecule — the formula shows the 1:1 ratio of Na⁺ to Cl⁻.',
@@ -969,7 +979,26 @@
     bh.querySelector('.bhStep').textContent = S.step;
     bh.querySelector('.bhText').textContent = S.text;
     const keys = bh.querySelector('.bhKeys');
-    if (keys) keys.innerHTML = S.keys.map(function (k) { return '<kbd>' + k + '</kbd>'; }).join('');
+    if (keys) {
+      /* A step may offer two ALTERNATIVE controls. Those are painted as
+         [A] OR [B] - never [A][B] - because two keycaps with no word between
+         them read as "do A, then B". `orKeys` is the second alternative and
+         `orLabel` is the word that separates them. Only in that case do the
+         glyphs go aria-hidden and the container carry the spoken form, so a
+         screen reader hears the same either/or the sighted player sees. */
+      const twoWays = !!(S.orKeys && S.orKeys.length);
+      const kb = (k) => '<kbd' + (twoWays ? ' aria-hidden="true"' : '') + '>' + k + '</kbd>';
+      let keysHtml = S.keys.map(kb).join('');
+      if (twoWays) {
+        keysHtml += '<span class="bhOr" aria-hidden="true">' + (S.orLabel || 'OR') + '</span>'
+          + S.orKeys.map(kb).join('');
+        const OR = isZh() ? ' 或者 ' : ' or ';
+        keys.setAttribute('aria-label', S.keys.join(OR) + OR + S.orKeys.join(OR));
+      } else {
+        keys.removeAttribute('aria-label');
+      }
+      keys.innerHTML = keysHtml;
+    }
     /* The chemistry layer. `hidden` (not an empty string) so the hairline and
        the gap disappear entirely on any step that has nothing to say. */
     const chem = bh.querySelector('.bhChem');
@@ -1141,6 +1170,10 @@
      one click (or Escape) ends it and returns them to free play, and the
      decision is remembered so it is not offered again. */
   function tutSkip(silent) {
+    /* The trial owns combat and the top band; closing the tutorial must not
+       leave a half-run trial behind it. This is also the Esc path, so a player
+       who does not want either one is out in a single keypress. */
+    if (introTrial && !introTrial.done) abortIntroTrial();
     tutStep = 6; tutCelebrate = 0; tutHide();
     tutFlagFromSave = true;
     try { localStorage.setItem(TUT_KEY, '2'); } catch (e) { }
@@ -1235,6 +1268,22 @@
     });
     const trial = WORLD.startBondTrial({ x: 0, z: -1.5 }); introTrial.total = trial ? trial.total : 3; setCombatMode(true);
     introTrialTicker = setInterval(function () { if (!introTrial || introTrial.done) return; $('trialTimer').textContent = formatTrialTime((performance.now() - introTrial.started) / 1000); }, 250);
+  }
+  /* Leaving the trial without finishing it. The player asked for this (Esc, or
+     the tutorial's own skip) and it must be clean: no timer left ticking, no
+     hooks still wired into the world, no HUD band reserved for a dead panel.
+     The trial taught combat, so combat stays on; only its own chrome goes. */
+  function abortIntroTrial() {
+    if (!introTrial) return;
+    clearInterval(introTrialTicker); introTrialTicker = 0;
+    try { WORLD.stopBondTrial(); WORLD.setBondTrialHooks(null); } catch (e) { }
+    introTrial = null;
+    document.body.classList.remove('intro-trial');
+    const hud = $('trialHud'); if (hud) hud.classList.remove('show', 'complete', 'celebrating');
+    setQuestCollapsed(false);
+    layoutTrialStack();
+    logEvent({ type: 'bond_trial_aborted' });
+    setTimeout(flushTrialDeferrals, 420);
   }
   function completeIntroTrial(info) {
     if (!introTrial || introTrial.done) return;
@@ -2037,7 +2086,7 @@
         if (dq) {
           $('qpStep').textContent = dq.type === 'ionic'
             ? bi('You\'ve arrived — press E. Then: 1 fill every pair · 2 wrap each ion in [ ] · 3 give each ion its charge.', '到埗了 — 按 E。然後：1 填滿每一對 · 2 每個離子加 [ ] · 3 給每個離子寫電荷。')
-            : bi('You\'ve arrived — press E. Then fill every electron pair, then press Check.', '到埗了 — 按 E。然後填滿每一對電子，再按檢查。');
+            : bi('You\'ve arrived — press E. Fill every electron pair, then press Check.', '到埗了 — 按 E。然後填滿每一對電子，再按檢查。');
         } else {
           $('qpStep').textContent = bi('You\'ve arrived — press E to ' +
             (t.type === 'npc' ? 'answer questions' : t.type === 'chest' ? 'open the chest'
@@ -2047,9 +2096,12 @@
               : t.type === 'guild' ? '查看任務' : t.type === 'shop' ? '進入商店' : '收集碎片') + '。');
         }
       } else {
-        /* Distance and bearing are already the line above, so repeating them
-           here only cost a third line: 458 px of panel for one instruction. */
-        $('qpStep').textContent = bi('Too far to see it? Press M for the big map.', '睇唔到光柱？按 M 開大地圖。');
+        /* Was "Too far to see it? Press M for the big map." - but the panel
+           already ends in a `Map M` button two rows below this line, so the
+           sentence was teaching a key the button beside it names. Empty rather
+           than absent: qpStep still occupies its slot, so nothing below it
+           shifts as the player closes the distance. */
+        $('qpStep').textContent = '';
       }
       qpSetArt(t);
     }
@@ -2146,7 +2198,7 @@
   const WARD_SOAK = 0.5;         /* damage multiplier while warded */
   /* No single hit may remove more than this share of a full bar, so even the
      heaviest tier-3 attack leaves the player standing with time to react. */
-  const MAX_HIT_FRACTION = 0.18;
+  const MAX_HIT_FRACTION = 0.13;
   let quietT = 0;                /* seconds since the last damage taken */
 
   function syncHpMeter(flash) {
@@ -2186,11 +2238,11 @@
     let wardLeft = 0;
     try { wardLeft = Number(WORLD.wardTime) || 0; } catch (e) { wardLeft = 0; }
     const warded = wardLeft > 0;
-    /* One hit may never take half the bar. Tier-3 sentinels hit for 34 and the
-       contact slam multiplies by 1.3, which came to 44 of 100 on a full bar -
-       a single mistake removing half the health reads as unfair rather than
-       difficult, and the player has no way to learn from it. The cap keeps
-       every hit a warning and leaves the challenge in the number of hits. */
+    /* One hit may never take half the bar. A tier-3 sentinel hits for 25 and the
+       tyrant's charge multiplies by 1.3, which would come to 33 of 100 on a full
+       bar - a single mistake removing a third of the health reads as unfair
+       rather than difficult, and the player has no way to learn from it. The cap
+       keeps every hit a warning and leaves the challenge in the number of hits. */
     const cap = Math.max(1, Math.round(COMBAT.maxHp * MAX_HIT_FRACTION));
     const dmg = Math.max(1, Math.min(cap, Math.round(raw * (warded ? WARD_SOAK : 1))));
     COMBAT.hurtUntil = nowT + HURT_IFRAME;
@@ -2354,11 +2406,15 @@
     renderMoreMenu();
     const ch = $('controlsHint');
     if (ch) {
-      const squadView = isZh() ? squadLabel(COMBAT.squad) : squadLabel(COMBAT.squad);
-      ch.textContent = bi(
-        'WASD move · LMB/J attack · F heavy · K skill · R ultimate · Shift dash · E interact · 1–8 switch character · C cycle · Q squad · H help',
-        'WASD 移動 · 左鍵/J 攻擊 · F 重擊 · K 技能 · R 大招 · Shift 衝刺 · E 互動 · 1–8 角色 · C 循環 · Q 換隊 · H 說明'
-      ) + ' · ' + squadView;
+      /* The hint is a pointer to the guide, not a copy of it: the long control
+         list it used to carry is gone from the CSS at every width, because the
+         tutorial teaches those keys and the H guide lists all of them (plus the
+         combat toggle this static line could never offer). Only the short form
+         is left, so only the short form needs translating. */
+      const mini = ch.querySelector('.chMini');
+      if (mini) {
+        mini.innerHTML = isZh() ? '<b>H</b> · 全部操作' : '<b>H</b> · all controls';
+      }
     }
     syncBurstMeter();
     renderChromeText();
@@ -2551,6 +2607,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     const tk = document.querySelector('.trialKicker'); if (tk) tk.textContent = S.trialKicker;
     const tg = $('trialGoal'); if (tg && !introTrial) tg.textContent = S.trialGoal;
     const tc = $('trialContinueBtn'); if (tc) tc.textContent = S.trialEnter;
+    const ts = $('trialSkipBtn'); if (ts) ts.textContent = bi('Skip the trial', '跳過試煉');
     const sk = $('bhSkip'); if (sk) sk.textContent = S.skip;
     lockHintText();
     /* Everything above is static chrome, but the combat strip is written by
@@ -2977,10 +3034,16 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       if (openLab) openNextLab();
       else {
         WORLD.requestLock();
-        /* "Start - learn by playing" is the guided entry point, but guided does
-           not mean "always from step 1": a player who has already been taught
-           must not be walked through the five steps again on every reload.
-           tutStart(false) teaches a first-timer and stays quiet otherwise.
+        /* "Start - learn by playing" is the guided entry point. For a player who
+           has never been taught, the guide promises the 60-Second Bond Trial
+           first (Help > "How to play"), so that is what Start now runs: the
+           fight teaches dodge, combo and the element skill by doing, and
+           finishIntroTrial hands over to the chemistry loop. A player who has
+           already been taught is not re-run through it - tutSeen(), 3 correct
+           answers or any finished main stop all mean "already knows this". */
+        const isNewPlayer = introLevel && !tutSeen() && !mainDone();
+        if (isNewPlayer) { startIntroTrial(); return; }
+        /* tutStart(false) teaches a first-timer and stays quiet otherwise.
            Help > Replay the tutorial is the explicit way back in. */
         if (introLevel) tutStart(false);
       }
@@ -3134,7 +3197,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     if (step === 2) {
       if (c.ebeh === 1) {
         if (chosen === 2) return {
-          en: 'In ' + f + ' the metal loses its outer electron and the non-metal gains it. The electron moves completely from one atom to the other — that is transfer, not sharing.',
+          en: 'In ' + f + ' the metal loses its outer electrons and the non-metal gains them. Electrons move completely from one atom to another — that is transfer, not sharing.',
           zh: '在 ' + f + ' 中，金屬失去外層電子，非金屬得到電子。電子完全轉移 (transfer) 到另一粒原子，不是共用 (sharing)。'
         };
         return {
@@ -3144,8 +3207,8 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       }
       if (c.ebeh === 2) {
         if (chosen === 1) return {
-          en: 'Both atoms in ' + f + ' are non-metals; neither loses electrons easily, so no complete transfer happens.',
-          zh: f + ' 的原子都是 non-metal，兩者都不易失去電子，所以沒有完整 electron transfer。'
+          en: 'All the atoms in ' + f + ' are non-metals; none of them loses electrons easily, so no complete transfer happens.',
+          zh: f + ' 的原子都是 non-metal，都不易失去電子，所以沒有完整 electron transfer。'
         };
         /* Graphite really does have delocalised electrons inside its layers, so
            the generic "there is no sea of delocalised electrons" reply would be
@@ -3192,7 +3255,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       };
     }
     if (chosen === 1) return {
-      en: 'There are no positive and negative ions in ' + f + '; it is positive metal ions surrounded by delocalised electrons.',
+      en: 'There are no positive and negative ions in ' + f + '; it consists of positive metal ions surrounded by delocalised electrons.',
       zh: f + ' 裏面冇獨立嘅正、負離子對；而係正金屬離子被離域電子包圍住。'
     };
     return {
@@ -3220,7 +3283,7 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
        NOTE: computed BEFORE tutAdvance(), because pressing E at step 4 moves the
        tutorial to step 5 in the same call. */
     const trainingRun = (tutStep === 4 || tutStep === 5);
-    dlg = { node, c, step: 0, picks: [], hintUsed: false, wrongSteps: 0, lastAnswer: null, kinds,
+    dlg = { node, c, step: 0, picks: [], hintUsed: false, hintStep: -1, wrongSteps: 0, lastAnswer: null, kinds,
       bonus, bonusOpen: false, coreLen: kinds.length, practice: trainingRun };
     /* The duel opens with the dialog and dies with it. Nothing is persisted:
        a re-opening is a fresh guardian, which is what "the lattice re-forms"
@@ -3687,20 +3750,48 @@ function chemistryDiagram(c, kind) {
               '每個碳在同一個連續巨型網絡中形成 4 對共價鍵對；沒有獨立分子。');
         }
       } else if (ion) {
-        const cx = 176, cy = 101;
+        /* One bracketed ion, drawn as [Cl]⁻ with the charge OUTSIDE the closing
+           arm — that is the notation every textbook and the in-game dot-and-cross
+           board already use. The charge used to sit at cx+19, inside the bracket,
+           which reads as a charge on an unbracketed electron rather than on the
+           ion, and it crowded the "Cl" glyph.
+           The drawing also has to survive being scaled to 0.4x on a 768px-tall
+           laptop, so the layout is laid out on explicit bands rather than by
+           eye: header 8..31, bracket 44..180, legend column from x=300. Nothing
+           is closer than 12 units to a line it is not part of, and every string
+           is short enough to clear the 680-unit canvas with >40 units to spare
+           (the old NH₄Cl note ran 121 units past the right edge and was clipped
+           by the SVG viewport). */
+        const cx = 185, cy = 112;
+        const bTop = 44, bBot = 180;
+        const bLeft = 118, bRight = 252, arm = 14;
         const electronPairs = [
-          { x: cx, y: 48, dx: 5, dy: 0 },
+          { x: cx, y: cy - 52, dx: 5, dy: 0 },
           { x: cx + 52, y: cy, dx: 0, dy: 5 },
-          { x: cx, y: 154, dx: 5, dy: 0 },
+          { x: cx, y: cy + 52, dx: 5, dy: 0 },
           { x: cx - 52, y: cy, dx: 0, dy: 5 }
         ];
+        const noteLines = c.id === 'nh4cl'
+          ? [bi('No shared pair on Cl⁻ —', 'Cl⁻ 上沒有共用電子對 —'),
+          bi('the N–H bonds in NH₄⁺ are covalent', 'NH₄⁺ 內的 N–H 鍵是共價鍵')]
+          : [bi('No shared pair or covalent bond', '沒有共用電子對或共價鍵')];
+        /* One arm of the bracket, in viewBox units. `dir` is which way the arm
+           points: -1 draws left, +1 draws right. Keeping it a function means the
+           four arms are described once, not twice in a string literal. */
+        const bracketArm = (x, dir) =>
+          'M' + x + ' ' + bTop + ' h' + dir * arm + ' v' + (bBot - bTop) + ' h' + -dir * arm;
         art = '<svg class="moleculeSvg ionicPairsSvg" viewBox="0 0 680 200" role="img" aria-label="' +
           bi('One bracketed negative ion with lone pairs and no shared bond pairs', '一個帶方括號的負離子，周圍有孤對電子，沒有共用鍵對') +
           '"><rect width="680" height="200" rx="16" fill="#0c2026"/>' +
-          '<text x="34" y="35" fill="#8bded1" font-size="18">' + bi('IONIC · ONE ION SHOWN', '離子化合物 · 顯示一個離子') + '</text>' +
-          '<path d="M116 38 h-10 v126 h10 M236 38 h10 v126 h-10" fill="none" stroke="#8bded1" stroke-width="3"/>' +
-          '<text x="' + cx + '" y="' + (cy + 9) + '" text-anchor="middle" fill="#efffff" font-size="38" font-weight="700">' + p.sym + '</text>' +
-          '<text x="' + (cx + 19) + '" y="' + (cy - 22) + '" fill="#ffd86a" font-size="24">' + ionChargeSuffix(ion[1]) + '</text>';
+          '<text x="34" y="24" fill="#8bded1" font-size="17">' + bi('IONIC · ONE ION SHOWN', '離子化合物 · 顯示一個離子') + '</text>' +
+          /* Bracket: four arms, all inside the canvas with 20 units of margin.
+             Built from the layout constants rather than a frozen literal, so the
+             arms and the charge can never drift apart again. */
+          '<path d="' + bracketArm(bLeft + arm, -1) + ' ' + bracketArm(bRight - arm, 1) +
+          '" fill="none" stroke="#8bded1" stroke-width="3" stroke-linecap="square"/>' +
+          '<text x="' + cx + '" y="' + (cy + 13) + '" text-anchor="middle" fill="#efffff" font-size="38" font-weight="700">' + p.sym + '</text>' +
+          /* Charge OUTSIDE the closing arm, as a superscript on the bracket. */
+          '<text x="' + (bRight + 8) + '" y="' + (bTop + 32) + '" fill="#ffd86a" font-size="24" font-weight="700">' + ionChargeSuffix(ion[1]) + '</text>';
         const outer = OUTER_SHELL[p.sym] || 0;
         const transferred = Math.max(0, p.lone * 2 - outer);
         let electronIndex = 0;
@@ -3712,11 +3803,19 @@ function chemistryDiagram(c, kind) {
             art += '<circle cx="' + (pair.x + dx) + '" cy="' + (pair.y + dy) + '" r="4" fill="' + (isTransferred ? '#76cfff' : '#ffd86a') + '"/>';
           }
         });
-        art += '<text x="285" y="77" fill="#a5f5d5" font-size="23">' + p.lone + ' ' + bi('non-bonding outer electron pairs', '對非鍵結外層電子') + '</text>' +
-          '<text x="285" y="111" fill="#a5f5d5" font-size="23">0 ' + bi('bond pairs', '對鍵對電子') + '</text>' +
-          '<text x="285" y="146" fill="#a9c9bf" font-size="18">' + (c.id === 'nh4cl'
-            ? bi('No shared pair on Cl⁻ — the N–H bonds inside NH₄⁺ are covalent', 'Cl⁻ 上沒有共用電子對 — NH₄⁺ 內的 N–H 鍵是共價鍵')
-            : bi('No shared pair or covalent bond', '沒有共用電子對或共價鍵')) + '</text></svg>';
+        /* The counting step asks "count the non-bonding outer electron pairs on
+           Cl⁻ - are any bond pairs shared?", and this legend used to answer it:
+           it printed p.lone ("4 non-bonding outer electron pairs") and a literal
+           "0 bond pairs" beside the drawing the player was meant to count. The
+           dots are the question; the tally is the answer. So the legend now
+           names the two kinds of dot without giving either number, and the count
+           is stated only in the feedback after Check (game.js:4871 / 4926). */
+        art += '<text x="300" y="84" fill="#ffd86a" font-size="21">' + bi('● ● outer electron pair', '● ● 外層電子對') + '</text>' +
+          '<text x="300" y="118" fill="#a9c9bf" font-size="18">' + bi('not shared with another atom', '不與另一粒原子共用') + '</text>';
+        noteLines.forEach((line, i) => {
+          art += '<text x="300" y="' + (150 + i * 20) + '" fill="#a9c9bf" font-size="16">' + line + '</text>';
+        });
+        art += '</svg>';
         caption = bi('Ionic compounds form giant lattices, not molecules. These are non-bonding outer-electron pairs on an ion, not directional covalent lone pairs.',
           '離子化合物形成巨型晶格，並非分子。圖中是離子上的非鍵結外層電子對，並非有方向性的共價孤對電子。');
       } else {
@@ -3856,7 +3955,15 @@ function chemistryDiagram(c, kind) {
       const ammonium = c.id === 'nh4cl';
       const perCation = cation ? Math.abs(cation.ch) : 1;
       const moved = cation ? cation.n * perCation : 1;
-      art = '<svg class="bondSvg ionBondSvg" viewBox="0 0 420 150"><defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ffd86a"/></marker></defs><rect width="420" height="150" rx="16" fill="#0c2026"/>' +
+      /* The bottom line sits BELOW the ion circles, not across them. Measured
+         with getBBox on the painted diagram: the circles run cy=72 r=46, so
+         26..118, and the label was drawn at y=128 with font-size 18, giving
+         109..133 x 48..372 - a 9px band straight across the bottom arc of both
+         circles, and on the layered viewBox the words "opposite charges
+         attract in a giant lattice" printed over the "Na+" and "Cl-" discs.
+         The viewBox keeps 420 wide and grows to 168 tall so the line has its
+         own row: baseline 154, ink 135..159, clear of the circles by 17px. */
+      art = '<svg class="bondSvg ionBondSvg" viewBox="0 0 420 168"><defs><marker id="arrI" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ffd86a"/></marker></defs><rect width="420" height="168" rx="16" fill="#0c2026"/>' +
         '<circle cx="96" cy="72" r="46" fill="#285276" stroke="#82c8ff" stroke-width="3"/>' +
         '<circle cx="324" cy="72" r="46" fill="#285a47" stroke="#91e9c4" stroke-width="3"/>' +
         '<text x="96" y="80" text-anchor="middle" fill="white" font-size="' + ((ammonium ? 25 : 30)) + '">' + (cation ? ionWrite(cation.sym, cation.ch, cation.n) : 'M⁺') + '</text>' +
@@ -3866,7 +3973,7 @@ function chemistryDiagram(c, kind) {
             '<line x1="150" y1="78" x2="268" y2="78" stroke="#ffd86a" stroke-width="3" stroke-dasharray="7 6"/>'
           : '<line x1="150" y1="70" x2="268" y2="70" stroke="#ffd86a" stroke-width="4" marker-end="url(#arrI)"/>' +
             '<text x="210" y="50" text-anchor="middle" fill="#ffd86a" font-size="19">' + bi(moved + ' e⁻ transferred', moved + ' e⁻ 轉移') + '</text>') +
-        '<text x="210" y="128" text-anchor="middle" fill="#c0d5d0" font-size="18">' + bi('opposite charges attract in a giant lattice', '相反電荷在巨型晶格中互相吸引') + '</text></svg>';
+        '<text x="210" y="154" text-anchor="middle" fill="#c0d5d0" font-size="18">' + bi('opposite charges attract in a giant lattice', '相反電荷在巨型晶格中互相吸引') + '</text></svg>';
       caption = ammonium
         ? bi('NH₄⁺ and Cl⁻ attract electrostatically in a giant lattice. The four N–H bonds inside NH₄⁺ are covalent.', 'NH₄⁺ 同 Cl⁻ 在巨型晶格中靜電吸引；NH₄⁺ 內的四條 N–H 鍵是共價鍵。')
         : bi('Electrons transfer: each ' + (cation ? cation.sym : 'metal') + ' atom gives ' + perCation + ' electron' + (perCation === 1 ? '' : 's') +
@@ -4000,7 +4107,7 @@ function chemistryDiagram(c, kind) {
            carbon has three single bonds and one lone pair, so the two-disc
            "A-B single pair" picture was wrong on every count. */
         art = '<svg class="bondSvg moleculeBondSvg" viewBox="0 0 420 150" role="img" aria-label="' +
-          bi('C60 cage: each carbon has three single bonds', 'C60 籠狀分子：每個碳有三條單鍵') + '"><rect width="420" height="150" rx="16" fill="#0c2026"/>';
+          bi('C60 cage: each carbon bonds to three neighbours', 'C60 籠狀分子：每個碳連接三個鄰居') + '"><rect width="420" height="150" rx="16" fill="#0c2026"/>';
         /* A cube projection: 8 vertices, every one of them joined to exactly
            three others. The previous 7-point ringed shape gave its last vertex
            only two bonds, which contradicts the "each C: 3 bonds" legend right
@@ -4019,12 +4126,12 @@ function chemistryDiagram(c, kind) {
         });
         art += '</svg>';
         legend = legendRow([
-          bi('single bonds only', '只有單鍵'),
-          bi('each C: 3 bonds + 1 lone pair', '每個 C：3 條鍵 + 1 對孤對'),
+          bi('3 bonds per C atom', '每個 C 原子 3 個鍵'),
+          bi('4th electron delocalised (no lone pair)', '第 4 粒電子離域（無孤對）'),
           bi('60 C atoms in one cage', '60 個碳原子組成一個籠')
         ]);
-        caption = bi('Every carbon in the C60 cage forms three single covalent bonds, so each one also holds a lone pair. Separate cage molecules are held to each other only by weak forces, which is why C60 melts at a low temperature.',
-          'C60 籠中每個碳都形成三條單鍵共價鍵，因此每個碳另帶一對孤對。籠與籠之間只靠弱作用力，所以 C60 融點低。');
+        caption = bi('Each carbon in the C₆₀ cage bonds to three neighbouring carbons, with its fourth outer electron delocalised over the cage (no lone pairs). Separate cage molecules are held to each other only by weak forces, which is why C₆₀ melts at a low temperature.',
+          'C₆₀ 籠中每個碳原子與三個相鄰碳原子成鍵，第 4 粒外層電子在籠上離域（沒有孤對電子）。籠與籠之間只靠弱作用力，所以 C₆₀ 熔點低。');
       } else if (c.struct === 'giantcov') {
         /* A giant covalent solid has no molecule to draw: the honest picture is
            the repeating unit, each atom with the number of bonds it really has. */
@@ -4727,9 +4834,9 @@ function chemistryDiagram(c, kind) {
     dlg.tries = (dlg.tries || 0) + 1;
     attempts.push({
       type: 'classify', compound: c.f, step: dlg.step + 1, kind,
-      chosen: v, correct: ok, hintUsed: dlg.hintUsed, attempt: dlg.tries
+      chosen: v, correct: ok, hintUsed: hintForStep(dlg.step), attempt: dlg.tries
     });
-    logEvent({ type: 'classify', compound: c.f, step: dlg.step + 1, kind, chosen: v, correct: ok, hintUsed: dlg.hintUsed });
+    logEvent({ type: 'classify', compound: c.f, step: dlg.step + 1, kind, chosen: v, correct: ok, hintUsed: hintForStep(dlg.step) });
 
     dialogFoot(ok, dlg.kinds);
   }
@@ -4868,12 +4975,12 @@ function chemistryDiagram(c, kind) {
     else if (gotLone === p.lone) why = ionPairs
       ? { en: 'Your non-bonding outer-electron-pair count is right. A monatomic ion in this lattice shares no bond pairs, so the bond-pair count is 0, not ' + gotBond + '.',
           zh: '非鍵結外層電子對數目正確。這個單原子離子在晶格中沒有共用鍵對，所以鍵對數目是 0，不是 ' + gotBond + '。' }
-      : { en: 'Your ' + gotLone + ' ' + pairNoun(gotLone, lonePair) + ' (' + (gotLone * 2) + ' electrons) are right. The shared pairs are off by ' + Math.abs(gotBond - p.bond) + ': every bond in ' + p.sym + ' is ONE shared pair however many dots you see, and each shared pair counts once, so the answer is ' + p.bond + ', not ' + gotBond + '.',
+      : { en: 'Your ' + gotLone + ' ' + pairNoun(gotLone, lonePair) + ' (' + (gotLone * 2) + ' electrons)' + (gotLone === 1 ? ' is' : ' are') + ' right. The shared pairs are off by ' + Math.abs(gotBond - p.bond) + ': every bond in ' + p.sym + ' is ONE shared pair however many dots you see, and each shared pair counts once, so the answer is ' + p.bond + ', not ' + gotBond + '.',
           zh: '你數的 ' + gotLone + ' ' + lonePairZh + '（' + (gotLone * 2) + ' 粒電子）是對的。共用電子對相差 ' + Math.abs(gotBond - p.bond) + ' 對：' + p.sym + ' 每一條 bond 就是 one shared pair（不論你見到幾多粒點），而每對只計一次，所以應該是 ' + p.bond + ' 對，不是 ' + gotBond + ' 對。' };
     else if (gotBond === p.bond) why = ionPairs
       ? { en: 'Your bond-pair count is right: this ion shares no bond pairs. The non-bonding outer-electron-pair count is ' + p.lone + ', because all ' + (p.lone * 2) + ' outer electrons stay on ' + p.sym + ' after the transfer.',
           zh: '鍵對數目正確：這個離子沒有共用鍵對。電子轉移後，' + (p.lone * 2) + ' 粒外層電子全部留在 ' + p.sym + ' 上，因此有 ' + p.lone + ' 對非鍵結外層電子。' }
-      : { en: 'Your ' + gotBond + ' ' + pairNoun(gotBond, 'bond pair') + ' are right. The lone pairs are off by ' + Math.abs(gotLone - p.lone) + ': the ' + Math.abs(gotLone - p.lone) + ' ' + pairNoun(Math.abs(gotLone - p.lone), 'pair') + ' you counted as lone are actually shared with the other atom, so they belong to the bond-pair count, not to ' + p.sym + ' alone. Leave ' + p.lone + ' ' + pairNoun(p.lone, lonePair) + ' = ' + (p.lone * 2) + ' electrons on ' + p.sym + '.',
+      : { en: 'Your ' + gotBond + ' ' + pairNoun(gotBond, 'bond pair') + (gotBond === 1 ? ' is' : ' are') + ' right. The lone pairs are off by ' + Math.abs(gotLone - p.lone) + ': the ' + Math.abs(gotLone - p.lone) + ' ' + pairNoun(Math.abs(gotLone - p.lone), 'pair') + ' you counted as lone are actually shared with the other atom, so they belong to the bond-pair count, not to ' + p.sym + ' alone. Leave ' + p.lone + ' ' + pairNoun(p.lone, lonePair) + ' = ' + (p.lone * 2) + ' electrons on ' + p.sym + '.',
           zh: '你數的 ' + gotBond + ' 對 bond pair 是對的。孤對相差 ' + Math.abs(gotLone - p.lone) + ' 對：你當成孤對的電子對其實與另一粒原子共用，屬於 bond-pair 計算，不是只留在 ' + p.sym + ' 上。留在 ' + p.sym + ' 的應該只有 ' + p.lone + ' ' + lonePairZh + '，即 ' + (p.lone * 2) + ' 粒電子。' };
     else why = ionPairs
       ? { en: 'Count the electrons on ' + p.sym + ' after the transfer. They all stay on the ion as non-bonding outer-electron pairs; none are shared. The total is ' + (p.lone * 2) + ' electrons.',
@@ -4901,7 +5008,7 @@ function chemistryDiagram(c, kind) {
     }
     renderDialogFeedback();
     dlg.tries = (dlg.tries || 0) + 1;
-    attempts.push({ type: 'pairs', compound: c.f, step: dlg.step + 1, chosen: gotLone * 10 + gotBond, correct: ok, hintUsed: dlg.hintUsed, attempt: dlg.tries });
+    attempts.push({ type: 'pairs', compound: c.f, step: dlg.step + 1, chosen: gotLone * 10 + gotBond, correct: ok, hintUsed: hintForStep(dlg.step), attempt: dlg.tries });
     logEvent({ type: 'pairs', compound: c.f, lone: gotLone, bond: gotBond, correct: ok });
 
     dialogFoot(ok, kinds);
@@ -4929,6 +5036,32 @@ function chemistryDiagram(c, kind) {
     if (dlg.c.note && dlg.kinds[dlg.step] === 'bond') {
       fb.innerHTML += '<span class="fbZh" style="margin-top:8px">💡 ' + textOf(dlg.c.note) + '</span>';
     }
+    /* Bring the answer up. On a 390x844 phone .modalBody is 393px tall against
+       ~2000px of question, so the feedback is written below the fold: the player
+       taps Check and sees nothing change, while the reason - the whole point of
+       the step - sits off-screen. The dot-and-cross board already did this
+       (game.js:6279); the dialog never did.
+       Two obvious versions measured wrong, both for the same underlying reason:
+       the .fb element carries an entrance transform (.mo-rise starts it at
+       scale(.94) translateY(9.4px)) and a bounding rect read 30ms in reports
+       where it is PAINTED, not where it LAYS OUT. block:'start' on the nested
+       scroller left the strike banner 41px above the body's top edge (fb top
+       209 vs body top 250), and offsetting by a rect delta landed 33px off for
+       the same reason (measured mid-animation: rel +8, settling at -33). A third
+       try summing offsetTop up to .modalBody overshot by 200px, because the body
+       is not positioned - the chain walks past it to the modal card origin.
+       So: convert BOTH elements to document space by walking their own
+       offsetParent chains, which is transform-blind layout geometry, and take
+       the difference. Lands at +8 inside the scroller, first try. */
+    setTimeout(() => {
+      try {
+        const body = fb.closest('.modalBody');
+        const docTop = (el) => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+        if (body && body.scrollHeight > body.clientHeight) {
+          body.scrollTop = Math.max(0, docTop(fb) - docTop(body) - 8);
+        } else { fb.scrollIntoView({ block: 'start' }); }
+      } catch (e) { }
+    }, 30);
     /* The bar is not re-rendered wholesale: the question under it must not be
        touched, and re-running the shell would drop the answer feedback that was
        just written. Updating the two numbers and the fill keeps the bar honest
@@ -5048,7 +5181,9 @@ function chemistryDiagram(c, kind) {
      Four regions, four different parts of the same lesson. The fog tint alone
      told the player they had moved; it never told them what the new ground was
      teaching. This card states the course line once, on arrival, and then gets
-     out of the way - it is an announcement, not a panel to be dismissed. */
+     out of the way. It retires on its own timer, and a left press retires it
+     early: the player's hand is already on the mouse, and an announcement that
+     ignores the button under it stops being a cue and becomes an obstacle. */
   let zoneCardSeen = {};
   let zoneCardTimer = 0;
   let pendingZoneCard = null;
@@ -5132,16 +5267,31 @@ function chemistryDiagram(c, kind) {
        orientation cue, not content, and it sits over the middle of the screen
        while the player is already walking. 3000 ms covers the kicker, the name
        and the two-line hint for a normal reader and then gets out of the way.
-       The HUD makes room for it through a measured class on <body>, so nothing
-       has to be cleaned up if the card is closed from somewhere else - but the
-       class is cleared here anyway so the panel comes back the instant the card
-       leaves. */
+       The timer is only the fallback - a left press retires the card at once
+       through hideZoneCard(), so a fast reader never waits for the clock. */
     clearTimeout(zoneCardTimer);
-    zoneCardTimer = setTimeout(function () {
-      el.classList.remove('show');
-      document.body.classList.remove('zone-yield');
-    }, 3000);
+    zoneCardTimer = setTimeout(function () { hideZoneCard(); }, 3000);
   }
+
+  /* The card is an announcement, not a gate: the player's hand is already on
+     the mouse, so a left press has to be able to retire it instead of the
+     card sitting there through a click the player meant to spend on the world.
+     The card itself is pointer-events:none, so the press reaches the canvas
+     under it and this listener never has to intercept anything - the same
+     click still locks the pointer or swings the weapon. Dismissing the card
+     costs the player nothing. */
+  function hideZoneCard() {
+    clearTimeout(zoneCardTimer);
+    const el = $('zoneCard');
+    if (el) el.classList.remove('show');
+    document.body.classList.remove('zone-yield');
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    const el = $('zoneCard');
+    if (el && el.classList.contains('show')) hideZoneCard();
+  }, { passive: true });
 
   /* A tester finished one compound and got a wall: story, a four-paragraph
      "what you learned", the poster hand-off and the post reminder all on one
@@ -5172,7 +5322,9 @@ function chemistryDiagram(c, kind) {
     const c = dlg.c;
     const wasDone = done.has(dlg.node.id);
     const clean = dlg.wrongSteps === 0;
-    const perfect = clean && !dlg.hintUsed;
+    /* A perfect RUN means no hint anywhere in it, so this reads the run,
+       not the step. */
+    const perfect = clean && !hintForRun();
     if (clean && !nodeCorrect.get(dlg.node.id)) {
       correctCount++;
       nodeCorrect.set(dlg.node.id, true);
@@ -5336,7 +5488,13 @@ function chemistryDiagram(c, kind) {
   $('dialogCloseBtn').addEventListener('click', closeDialog);
   $('dialogHintBtn').addEventListener('click', () => {
     if (!dlg) return;
+    /* The hint is spent on THIS step, not on the whole compound. `hintUsed`
+       alone is dialog-scoped, and every attempt writes it into its record, so
+       one press on step 1 of five stamped all five rows "used" - the trial
+       record claimed 5 hints for 1 press. `hintStep` marks which step the hint
+       was for; the two accessors below are what the record reads. */
     dlg.hintUsed = true;
+    dlg.hintStep = dlg.step;
     $('dialogHintBtn').style.display = 'none';
     const c = dlg.c;
     const hk = dlg.kinds[dlg.step];
@@ -5347,6 +5505,11 @@ function chemistryDiagram(c, kind) {
     fb.className = 'fb show no';
     fb.innerHTML = bi('Hint: ', '提示：') + textOf(ex);
   });
+  /* Whether the question currently on screen had its hint taken. */
+  const hintForStep = n => !!dlg && dlg.hintUsed && dlg.hintStep === n;
+  /* Whether any step of this compound used one (what the perfect-run bonus
+     wants, and what the dialog footer's button-visibility needs). */
+  const hintForRun = () => !!dlg && dlg.hintUsed;
 
   /* ================= DOT-AND-CROSS ================= */
   let dcq = null;
@@ -6009,8 +6172,8 @@ function chemistryDiagram(c, kind) {
           spots: slots.map((s, si) => (s.kind === 'lone' && s.atom === i) ? si : -1).filter(si => si >= 0),
           you: { en: a.sym + ' currently has ' + loneCount[i] + ' ' + plural(loneCount[i], 'lone-pair electron') + ' drawn.',
                  zh: a.sym + ' 現時畫了 ' + loneCount[i] + ' 粒孤對電子。' },
-          why: { en: a.sym + ' needs ' + a.lonePairs + ' lone pair' + (a.lonePairs > 1 ? 's' : '') + ' = ' + need + ' electrons' +
-                   (a.bondPairs ? ', plus ' + a.bondPairs + ' shared pair' + (a.bondPairs > 1 ? 's' : '') + ' in the bond' + (a.bondPairs > 1 ? 's' : '') : '') +
+          why: { en: a.sym + ' needs ' + a.lonePairs + ' lone pair' + (a.lonePairs !== 1 ? 's' : '') + ' = ' + need + ' electrons' +
+                   (a.bondPairs ? ', plus ' + a.bondPairs + ' shared pair' + (a.bondPairs !== 1 ? 's' : '') + ' in the bond' + (a.bondPairs !== 1 ? 's' : '') : '') +
                    '. Its outer shell therefore holds ' + (need + a.bondPairs * 2) + ' electrons in total.',
                  zh: a.sym + ' 需要 ' + a.lonePairs + ' 對孤對，即 ' + need + ' 粒電子' +
                    (a.bondPairs ? '，另外鍵中有 ' + a.bondPairs + ' 對共用電子對' : '') +
@@ -7699,6 +7862,40 @@ function chemistryDiagram(c, kind) {
   $('tpCancel').addEventListener('click', hideTpPop);
   $('tpGo').addEventListener('click', () => { if (tpTarget) doTeleport(tpTarget); });
 
+  /* ================= HUD STACK FOLLOWS THE BAR =================
+     Every surface under the top bar used to be pinned by a hand-computed `top:`
+     (62 / 100 / 152 px), each one an estimate of how tall the bar would be at
+     that width. Those estimates are only correct while the bar is one row of
+     short strings: measured at 360x640 it ends at 151 px and 152 was right, but
+     at 620x700 it ends at 108 px and 152 left a 44 px hole, and once the
+     read-outs carry real numbers (4-digit XP, a 2-digit streak) the bar grows to
+     three and four rows at 720x640 and 430x932 - which put the quest panel 46 px
+     and the map 42 px UNDERNEATH it, i.e. really overlapping.
+
+     So the bar is measured instead of predicted. `--hudTop` is its bottom edge
+     plus a 2 px seam, and #questPanel / .qpTab / #comboBadge / #minimap read it.
+     A ResizeObserver catches a re-wrap that no window resize caused (a longer
+     XP total, a language switch renaming the zone, a badge appearing). */
+  function hudFit() {
+    const bar = $('topbar');
+    if (!bar) return;
+    const b = bar.getBoundingClientRect();
+    /* `display:none` during the short-screen tutorial makes this 0 - leave the
+       last good value alone rather than parking the panel at the top edge. */
+    if (b.height <= 0) return;
+    document.documentElement.style.setProperty('--hudTop', (b.bottom + 2).toFixed(1) + 'px');
+  }
+  window.addEventListener('resize', hudFit);
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(hudFit);
+    ro.observe($('topbar'));
+  }
+  hudFit();
+  /* The read-outs are written from a dozen places (XP, gold, streak, timer, the
+     objective counter); measuring on the frame after any of them is cheaper than
+     finding every writer. */
+  setInterval(hudFit, 900);
+
   $('mapBtn').addEventListener('click', openBigMap);
   $('qpMapBtn').addEventListener('click', openBigMap);
   $('mapCloseBtn').addEventListener('click', closeBigMap);
@@ -8679,10 +8876,30 @@ function chemistryDiagram(c, kind) {
         d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
     } catch (e) { return '—'; }
   }
+  /* How many QUESTIONS a hint was taken on - not how many attempt rows carry
+     the flag. Two different inflations were showing up as a bigger number than
+     the player's own actions:
+       - a dialog's `hintUsed` was dialog-scoped, so one press on step 1 of five
+         stamped all five rows (reported as "1 press now reads 5 hints");
+       - a dot-cross question keeps one flag for the whole panel, so retrying it
+         three times counted three.
+     Keyed on (type, compound, step), which is what "a question" means in the
+     record's own rows. A dot-cross question has no step, so its key is the
+     compound alone. */
+  function hintQuestionCount() {
+    const seen = {};
+    attempts.forEach(function (a) {
+      if (!a.hintUsed) return;
+      const k = a.type + '|' + a.compound + '|' + (a.step || '');
+      seen[k] = 1;
+    });
+    return Object.keys(seen).length;
+  }
+
   function renderRecord() {
     const total = attempts.length;
     const right = attempts.filter(function (a) { return a.correct; }).length;
-    const hints = attempts.filter(function (a) { return a.hintUsed; }).length;
+    const hints = hintQuestionCount();
     const pct = total ? Math.round(right / total * 100) : 0;
     const by = computeSummary();
     $('recordTitle').textContent = bi('Trial record', '試玩紀錄');
@@ -8746,7 +8963,7 @@ function chemistryDiagram(c, kind) {
   function recordPlainText() {
     const total = attempts.length;
     const right = attempts.filter(function (a) { return a.correct; }).length;
-    const hints = attempts.filter(function (a) { return a.hintUsed; }).length;
+    const hints = hintQuestionCount();
     const pct = total ? Math.round(right / total * 100) : 0;
     const by = computeSummary();
     const line = function (label, val) { return label + ': ' + val; };
@@ -8821,9 +9038,13 @@ function chemistryDiagram(c, kind) {
     $('misKicker').textContent = bi('MISCONCEPTION CLINIC · WHY THE WRONG IDEA FAILS',
       '錯誤觀念診所 · 為什麼錯的想法會失敗');
     $('misTitle').textContent = bi('Misconception clinic', '迷思診所');
+    /* One line, because the header is one row now: the note tells the reader how
+       to use the sheet, and the cards themselves carry the explanation. The old
+       sentence was three lines of instructions that pushed the first card 318 px
+       down an 810 px card. */
     $('misSub').textContent = bi(
-      'Every wrong idea this game uses as an answer option, named. The ones you picked are marked. Read the second line of each card: it says why the idea fails, not just what the right answer is.',
-      '遊戲每一個當答案選項用嘅錯誤想法，都喺度，而且有名有姓。你揀過嘅會標記出嚟。每張卡第二行要睇：佢講的是「為何呢個想法行不通」，唔係單單講正確答案。');
+      'Named wrong ideas, and why each fails.',
+      '每個錯誤想法具名，同埋為何行不通。');
 
     /* The denominator has to come from the data too: question steps run 1-4 (the
        fourth is the electron-pair count), so a hard-coded / 3 printed "4 / 3"
@@ -8925,7 +9146,7 @@ function chemistryDiagram(c, kind) {
       $('reviewProgress').innerHTML = '';
       $('reviewBody').innerHTML =
         '<div class="reviewEmpty"><b>' + bi('Nothing to practise', '暫時冇嘢要練') + '</b>' +
-        '<p>' + bi('Answer a challenge in the Chem Lab. Any step you miss lands here with its own reason, so you can re-ask just that question instead of replaying the whole compound.',
+        '<p>' + bi('Answer a challenge in the Chem Lab. Any step you miss lands here with its own reason, so you can practise just that question instead of replaying the whole compound.',
                    '去化學實驗室做一個挑戰。答錯邊一步，嗰一步連解釋會排到呢度，你可以只重問嗰一條，唔用成個化合物由頭做。') + '</p>' +
         '<span>' + bi('Tasks you already finished never come back — the list only holds misses.', '已經完成嘅任務唔會返轉頭 —— 清單只裝答錯嘅步驟。') + '</span></div>';
       return;
@@ -9518,13 +9739,26 @@ function chemistryDiagram(c, kind) {
       if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); tutSkip(false); });
     })();
     $('trialContinueBtn').addEventListener('click', finishIntroTrial);
+    /* Skipping leaves the player in the world with combat on, standing where
+       the trial put them; the Chem Lab is the next stop in the quest panel, so
+       the tutorial's promise is still kept without the fight. */
+    (function () {
+      const btn = $('trialSkipBtn');
+      if (btn) btn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (!introTrial || introTrial.done) return;
+        abortIntroTrial();
+        toast(bi('Trial skipped. Press <b>B</b> for the shop, or open the Chem Lab in the quest panel.',
+          '已跳過試煉。按 <b>B</b> 開商店，或到任務面板開「化學實驗室」。'), 4200);
+      });
+    })();
     if (WORLD.onLockState) WORLD.onLockState(function () { lockHintText(); });
     WORLD.setLocked(true);
 
     lastFrame = performance.now();
     window.__world = WORLD;
     window.__bq = { openDialog, openDotCross, openVocab, showSummary, interact, toast, openGuild, openCharModal, openGlossary, openWpList, openBeacon,
-    zoneCard: showZoneCard, renderNpcScript, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, layoutTrialStack, showBanner, showChapter, attack: playerAttack, dash: () => WORLD.dashPlayer(), dashState: () => WORLD.dashState(), maxHitFraction: () => MAX_HIT_FRACTION, combat: () => COMBAT, updateBossHUD,
+    zoneCard: showZoneCard, renderNpcScript, state: () => state, DC, COMP, TERM, NODES, attempts, dialogKinds, dialogCore, dialogChain, pairsFor, openBigMap, openGacha, drawGacha, openDaily, toggleLanguage, startIntroTrial, completeIntroTrial, finishIntroTrial, abortIntroTrial, layoutTrialStack, showBanner, showChapter, attack: playerAttack, dash: () => WORLD.dashPlayer(), dashState: () => WORLD.dashState(), maxHitFraction: () => MAX_HIT_FRACTION, combat: () => COMBAT, updateBossHUD,
       /* Party-render debugging: the gate in syncParty() must hold on every
          path that can rebuild the scene, so QA can drive those paths. */
       syncParty, applyProgress, snapshotProgress, switchToCharacter, partyFollow: () => PARTY_FOLLOW, skillKits: KIT, castSkill: castSmallSkill, castUltimate, ultRules: ULT_RULES,
@@ -9589,6 +9823,9 @@ function chemistryDiagram(c, kind) {
       /* Top-bar menu, for QA: it is DOM state, so a probe can assert that the
          labelled items exist and that Escape closes them. */
       more: { open: openMore, close: closeMore, isOpen: () => moreOpen },
+      /* Shop, for QA: opening it is a world key (B), so a probe needs both
+         halves of the pair to set up and tear down a state. */
+      shop: { open: openShop, close: closeShop, isOpen: () => shopOpen },
       /* Misconception clinic, for QA: the catalogue a probe can assert against,
          which ones were triggered, and a reset so a probe starts from zero. */
       mis: { open: openMis, close: closeMis, text: misPlainText,
