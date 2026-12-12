@@ -3209,6 +3209,59 @@ function judgeTypeScale(cssText) {
   }
 }
 
+/* A class the JS emits with no rule behind it renders as body text, and nothing
+   in the build notices: the markup is valid, the geometry probes pass, and the
+   words are legible - they are just the wrong size and colour. That is how
+   .chemTag and .chemNote shipped: 23px/400 in #eef4f2 instead of 19px/800 with
+   tracking. This gate reads the art builder's own string literals, so a class
+   added there without a rule fails here rather than in a screenshot review.
+
+   Only classes on HTML elements are judged. The SVG ones (moleculeSvg and the
+   per-shape variants) are query hooks and layout handles: `.chemArt svg` sizes
+   every drawing, and `:not(.ionicPairsSvg)` is what gives the ionic board its
+   own height, so demanding a bare `.moleculeSvg{}` rule would be inventing one
+   for the sake of the test. */
+test('圖裡由 JS 產生嘅文字類名都要有樣式，唔可以讓它變回內文', () => {
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const css = strip(readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8'));
+  const tpl = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const styledIn = (sheet, cls) => new RegExp('[.#]' + esc(cls) + '(?![\\w-])').test(sheet);
+
+  const at = gj.indexOf('class="chemTag"');
+  must(at > 0, 'game.js 再唔見 .chemTag，守衛要重寫');
+  const art = gj.slice(Math.max(0, at - 9000), at + 3000);
+
+  /* Anything emitted on an <svg> is a drawing hook, not text. */
+  const svgHooks = new Set();
+  for (const m of art.matchAll(/<svg class="([^"]+)"/g)) {
+    for (const c of m[1].split(/\s+/).filter(Boolean)) svgHooks.add(c);
+  }
+
+  const emitted = new Set();
+  for (const m of art.matchAll(/class="([a-zA-Z][^"{}<>$+]*?)"/g)) {
+    for (const c of m[1].split(/\s+/).filter(Boolean)) {
+      if (/^[a-zA-Z][\w-]*$/.test(c) && !svgHooks.has(c)) emitted.add(c);
+    }
+  }
+  must(emitted.size >= 2, '只取到 ' + emitted.size + ' 個文字類名，守衛取樣失敗');
+
+  const missing = [...emitted].filter((c) => !styledIn(css, c) && !styledIn(tpl, c));
+  must(missing.length === 0,
+    '這些類名沒有樣式，會變回內文：' + missing.join(', '));
+
+  /* The guard has to convict. Delete each rule from a copy and require the
+     same detection to report it, otherwise this test passes by never firing. */
+  const convicts = (label, broken) => {
+    const gone = [...emitted].filter((c) => !styledIn(strip(broken), c));
+    must(gone.length > 0, '守衛漏唔：' + label);
+  };
+  convicts('.chemTag 樣式被刪', css.replace(/\n\.chemTag\{[^}]*\}/, '\n'));
+  convicts('.chemNote 樣式被刪', css.replace(/\n\.chemNote\{[^}]*\}/, '\n'));
+});
+
 test('字階用 token 分級，密集面板唔可以退回寫死 px', () => {
   const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
   judgeTypeScale(css);
