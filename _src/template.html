@@ -16,20 +16,39 @@
 <div id="tpFade"></div>
 
 <div id="hud">
+  <!-- Two groups, not ten loose boxes. A wrapping context per group means the
+       row can break BETWEEN readings and actions but never strands one button
+       on a row of its own (measured before: helpBtn + moreBtn alone at y=64,
+       1152x720). Read-out order never changes; the action group always sits at
+       the right end of whatever row it lands on. -->
   <div id="topbar">
-    <div class="pill" id="zoneLabel">Ionic Plains</div>
-    <div class="pill" id="counterPill"><b id="counterNum">0</b> / <b id="counterTotal">9</b></div>
-    <div class="pill" id="timerPill">00:00</div>
-    <div class="pill" id="scorePill" title="Unlock XP from combat and chemistry"><span class="pico">⚡</span> XP <b id="scoreNum">0</b></div>
-    <div class="pill" id="goldPill"><span class="pico">◉</span> <b id="goldNum">0</b></div>
-    <div class="pill" id="streakPill" title="Consecutive correct chemistry answers"><span class="pico">🔥</span> <b id="streakNum">0</b> <span id="streakMul">×1.0</span></div>
-    <div class="pill hudSecondary" id="weaponPill"><span class="pico">⚔</span> <b id="weaponName">Bond Blade</b></div>
-    <div class="pill hudSecondary" id="charPill" title="Active character · role · squad"><span class="pico">☻</span> <b id="charName">Elara</b> <span id="charRole"></span></div>
-    <div class="spacer"></div>
-    <button class="iconBtn labBtn" id="labBtn" title="Open the next chemistry challenge">Chem Lab</button>
-    <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
-    <button class="iconBtn" id="helpBtn" title="How to play">?</button>
-    <button class="iconBtn moreBtn" id="moreBtn" title="More" aria-haspopup="true" aria-expanded="false">⋯</button>
+    <div class="tbGroup tbReads">
+      <div class="pill" id="zoneLabel">Ionic Plains</div>
+      <div class="pill" id="counterPill"><b id="counterNum">0</b> / <b id="counterTotal">9</b></div>
+      <div class="pill" id="timerPill">00:00</div>
+      <div class="pill" id="scorePill" title="Unlock XP from combat and chemistry"><span class="pico">⚡</span> XP <b id="scoreNum">0</b></div>
+      <div class="pill" id="goldPill"><span class="pico">◉</span> <b id="goldNum">0</b></div>
+      <div class="pill" id="streakPill" title="Consecutive correct chemistry answers"><span class="pico">🔥</span> <b id="streakNum">0</b> <span id="streakMul">×1.0</span></div>
+      <div class="pill hudSecondary" id="weaponPill"><span class="pico">⚔</span> <b id="weaponName">Bond Blade</b></div>
+      <div class="pill hudSecondary" id="charPill" title="Active character · role · squad"><span class="pico">☻</span> <b id="charName">Elara</b> <span id="charRole"></span></div>
+    </div>
+    <div class="tbGroup tbActs">
+      <button class="iconBtn labBtn" id="labBtn" title="Open the next chemistry challenge">Chem Lab</button>
+      <button class="iconBtn" id="mapBtn" title="World map (M)">⌖</button>
+      <!-- P0: the right-hand panel has to be collapsible, not merely moved out
+           of the bar's way. The minimap is a fixed 240 px overlay that takes
+           7.3% of a 1024x768 window and, before this, could not be dismissed at
+           all. The toggle goes in the action cluster rather than next to the
+           map for a structural reason: the cluster is a flex child, so it
+           reflows with the bar for free, while a button pinned to the map would
+           have to repeat the map's anchor at every place the map re-anchors
+           (top:14px, --hudTop, the tutorial's 120px/96px, the touch layout,
+           intro-trial). -->
+      <button class="iconBtn" id="mapFoldBtn" title="Show/hide the minimap"
+              aria-expanded="true" aria-controls="minimap">⊟</button>
+      <button class="iconBtn" id="helpBtn" title="How to play">?</button>
+      <button class="iconBtn moreBtn" id="moreBtn" title="More" aria-haspopup="true" aria-expanded="false">⋯</button>
+    </div>
     <!-- The five buttons below were five more glyphs in the same row, which is
          how a beginner ended up looking at thirteen unlabelled icons and two
          ellipsised readouts. They keep their ids and handlers; they now live in
@@ -73,6 +92,12 @@
       <span class="trialPip metallic" data-trial="metallic"><i></i><b>Metallic</b></span>
     </div>
     <div id="trialGoal">Run through all 3 electron motes</div>
+    <!-- The goal says WHAT to do; nothing said HOW. A beginner read "Defeat the
+         ionic, covalent and metallic bond enemies" and had no attack button, no
+         key hint and no reason to guess that the mouse button does it. This line
+         is the one instruction the trial actually needs, and it is shown only
+         while the trial runs. -->
+    <div id="trialHow" class="trialHow"><kbd>Left click</kbd> or <kbd>J</kbd> to attack · <kbd>Shift</kbd> to dodge</div>
     <!-- A trial the player cannot leave is a gate, not a tutorial. Escape is
          already bound to releasing the pointer lock, so it cannot also mean
          "abandon"; this is the visible way out. -->

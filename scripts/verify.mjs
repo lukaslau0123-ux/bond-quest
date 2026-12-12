@@ -909,8 +909,33 @@ test('四個區域各有課程身份、強調色同到場音色', () => {
   const zc = gj.match(/zoneCardTimer = setTimeout\(function \(\) \{[\s\S]{0,200}?\}, (\d+)\);/);
   must(zc !== null, '區域卡唔會自己收走');
   must(Number(zc[1]) <= 3500, '區域卡顯示 ' + zc[1] + 'ms，太耐，玩家會呆等（要 <= 3500ms）');
-  must(/zone-yield/.test(gj.slice(gj.indexOf('function showZoneCard'), gj.indexOf('function showZoneCard') + 4200)),
-    '區域卡收走時冇清 body 嘅 zone-yield')
+  /* Assert the CALL, not the class name: zone-yield is toggled inside zoneFit()
+     now, so a literal mention here would only prove a comment still exists. */
+  must(/function showZoneCard[\s\S]{0,6000}?zoneFit\(\)/.test(gj),
+    '區域卡冇量度同 HUD 有冇撞，玩家睇唔到卡後面嘅任務面板');
+  /* The yield decision must be MEASURED against the card's own frame, not
+     guessed from a viewport breakpoint: the guess left 1024x800 and 1152x800
+     yielding nothing while the 520 px card still cut 90 and 26 px into the
+     328 px panel. And it has to read offsetLeft/offsetWidth, not rects - the
+     panel slides sideways while yielding, so a rect would oscillate. */
+  const zfit = gj.slice(gj.indexOf('function cardCollides'), gj.indexOf('function zoneFit'));
+  must(/getBoundingClientRect/.test(zfit) && /offsetLeft/.test(zfit) && /offsetWidth/.test(zfit),
+    'zoneFit 冇用 offsetLeft/offsetWidth 靜態量度，收合或滑動中的面板會被誤判');
+  /* Guard the CODE, not the prose. A comment that quotes the banned breakpoint
+     - "the old version guessed `innerWidth < 900`" - is documentation of why the
+     guess was wrong, and treating it as the offence made this guard fail on a
+     file that is correct. Strip comments first; a real re-introduction still
+     trips it because the statement itself survives the strip. */
+  const codeOnly = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  must(!/innerWidth\s*<\s*900/.test(codeOnly(gj)),
+    'zoneFit 又用 viewport 斷點猜，1024 同 1152 闊度會漏');
+  /* The chapter card sits in the same band and had no yield path at all:
+     measured 90 px onto the quest panel at 1024x800. */
+  const chFn = gj.slice(gj.indexOf('function showChapter'), gj.indexOf('function showChapter') + 4200);
+  must(/zoneFit\(\)/.test(chFn), '章節卡冇量度同 HUD 有冇撞，會壓住任務面板');
+  must(/\$\([\'"]questPanel[\'"]\)/.test(zfit) && /\$\([\'"]minimap[\'"]\)/.test(zfit) && /\$\([\'"]meterStack[\'"]\)/.test(zfit),
+    'zoneFit 只睇任務面板，冇睇小地圖同計量條');
 });
 
 test('圖鑑只由答對解鎖，唔會因為行過就亮，亦唔會造假進度', () => {
@@ -2755,7 +2780,9 @@ test('區域卡 3 秒就走，唔會令玩家呆等', () => {
   const m = fn.match(/zoneCardTimer = setTimeout\(function \(\) \{[\s\S]{0,200}?\}, (\d+)\);/);
   must(m !== null, '區域卡冇自動收走');
   must(Number(m[1]) <= 3500, '區域卡顯示 ' + m[1] + 'ms 太耐（要 <= 3500ms）');
-  must(/classList\.remove\('zone-yield'\)/.test(fn), '收走時冇清 zone-yield，HUD 會卡住');
+  /* Re-measured on retire rather than blindly cleared: a chapter card can sit
+     under this one, and it may be the reason the HUD is still yielding. */
+  must(/zoneFit\(\)/.test(fn) && /function zoneFit\(\)/.test(g), '收走時冇重新量度，HUD 會卡住收埋或者無故縮走');
 });
 
 test('67 個化合物逐個作答探針', () => {
@@ -3051,6 +3078,94 @@ test('完成卡：一屏睇完，冇字被切走，亦冇失效指令', () => {
       (out.split('\n').filter((l) => /完成卡|推理卡/.test(l)).slice(0, 3).join(' ')
         || out.slice(-300)));
   }
+});
+
+/* Source-text guards must judge CODE, not prose.
+
+   `must(!/innerWidth < 900/.test(gj))` failed on a file that was correct: the
+   replacement code explains the bug it fixes in a comment that QUOTES the old
+   breakpoint. So the guard now strips comments first. That is only a real guard
+   if it still trips on actual code, so both directions are asserted here on
+   synthetic input, and the live file is asserted to be clean. */
+test('源碼守衛讀程式碼，唔會把註解當成違規', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const codeOnly = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const banned = (s) => /innerWidth\s*<\s*900/.test(codeOnly(s));
+  /* Direction 1: documentation of the fix must not convict. */
+  must(!banned('/* the old guess: innerWidth < 900 */\nconst a = 1;'), '區塊註解被當成違規程式碼');
+  must(!banned('// was: innerWidth < 900\nconst a = 1;'), '行註解被當成違規程式碼');
+  /* Direction 2: a real re-introduction must still convict, including one that
+     sits right after a comment, so the stripper cannot pass by swallowing the
+     statement it was meant to inspect. */
+  must(banned('const c = window.innerWidth < 900;'), '真正的斷點程式碼漏網');
+  must(banned('/* note */\nif (innerWidth<900) {}'), '註解後的斷點程式碼漏網');
+  /* Strings are not comments: a URL must not open a phantom comment. */
+  must(!banned('const u = "http://x"; /* innerWidth < 900 */'), '字串內的 // 被誤當註解起點');
+  /* And the live source: clean, even though the raw text still mentions it. */
+  must(banned !== undefined && !banned(gj), 'game.js 又出現 viewport 斷點猜法');
+  must(/innerWidth\s*<\s*900/.test(gj), '診斷註解唔見了：守衛應該靠拆註解避開，而唔係靠刪走註解');
+});
+
+/* P2：字階係一套 token，唔係一堆散落嘅 px。
+   之前每個面板自己寫死一個 px，結果標題同正文只差 0.15px，67 條詞彙掃 read
+   落去搵唔到字頭。修法係 :root 開六級 token，重點面板改用 var(--fs-*)。
+   呢個守衛鎖住兩件事，令改字階唔會靜靜雞退回原狀：
+     1  六個 token 齊全、而且真係一級大一級（唔可以相鄰兩級差 < 1px）；
+     2  三個資訊密集面板用 token，唔係寫死 px。
+   註解要先拆走：上面 P1 個守衛就係被自己嘅診斷註解誤判，同一個坑唔踩兩次。 */
+const TYPE_SCALE_ORDER = ['xs', 'sm', 'md', 'body', 'lg', 'xl'];
+
+/* Takes the CSS text and throws on a broken scale, so the same body can judge
+   the real sheet and the deliberately-broken copies below. */
+function judgeTypeScale(cssText) {
+  const css = cssText.replace(/\/\*[\s\S]*?\*\//g, ' ');
+
+  const scale = [...css.matchAll(/--fs-([a-z]+):\s*([0-9.]+)px/g)]
+    .map((m) => ({ name: m[1], px: Number(m[2]) }));
+  must(scale.length >= TYPE_SCALE_ORDER.length,
+    `字階 token 唔夠六級（搵到 ${scale.length} 級）`);
+
+  /* 相鄰兩級要有肉眼分得出嘅差距；0.15px 就係原本出事嘅數字。 */
+  for (let i = 1; i < TYPE_SCALE_ORDER.length; i++) {
+    const a = scale.find((s) => s.name === TYPE_SCALE_ORDER[i - 1]);
+    const b = scale.find((s) => s.name === TYPE_SCALE_ORDER[i]);
+    must(a && b, `字階 token 缺級：--fs-${TYPE_SCALE_ORDER[i - 1]} 或 --fs-${TYPE_SCALE_ORDER[i]}`);
+    must(b.px - a.px >= 1,
+      `--fs-${TYPE_SCALE_ORDER[i]} 同 --fs-${TYPE_SCALE_ORDER[i - 1]} 只差 ${(b.px - a.px).toFixed(2)}px，分唔出層級`);
+  }
+
+  /* 重點面板必須行 token。用「搵規則」而唔係「搵字串」，否則註解會再一次過關。 */
+  for (const [sel, why] of [['.labIntro', '引導正文'], ['.gachaHead', '抽卡標題'], ['.glossaryList', '詞彙列表']]) {
+    const esc = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rule = new RegExp('(?:^|[\\n}])' + esc + '\\{([^}]*)\\}').exec(css);
+    must(rule, `搵唔到 ${sel} 嘅規則`);
+    const size = /font-size:\s*([^;]+)/.exec(rule[1]);
+    must(size, `${sel}（${why}）冇 font-size`);
+    must(/var\(--fs-/.test(size[1]), `${sel}（${why}）退回去寫死 ${size[1].trim()}，冇用 token`);
+  }
+}
+
+test('字階用 token 分級，密集面板唔可以退回寫死 px', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  judgeTypeScale(css);
+
+  /* 真嘅守衛要證明識捉：對副本做四種破壞，每次都必須拋錯；原稿必須過。
+     只驗「原稿過」等於乜都冇驗——守衛可能永遠唔會響。 */
+  const convicts = (label, broken) => {
+    let threw = false;
+    try { judgeTypeScale(broken); } catch { threw = true; }
+    must(threw, `守衛漏咗：${label}`);
+  };
+
+  convicts('.labIntro 寫死 23px',
+    css.replace(/(\.labIntro\{[^}]*?)font-size:var\(--fs-md\)/, '$1font-size:23px'));
+  convicts('--fs-sm 塌到同 --fs-xs 一樣',
+    css.replace(/--fs-sm:\s*[0-9.]+px/, '--fs-sm:17px'));
+  convicts('--fs-lg 整級唔見',
+    css.replace(/--fs-lg:\s*[0-9.]+px;?/, ''));
+  convicts('.glossaryList 寫死 20px',
+    css.replace(/(\.glossaryList\{[^}]*?)font-size:var\(--fs-md\)/, '$1font-size:20px'));
 });
 
 const failed = results.filter((r) => !r.ok);for (const r of results) {

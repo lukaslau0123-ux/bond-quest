@@ -1,10 +1,32 @@
 *{box-sizing:border-box;margin:0;padding:0}
+/* ---------- type scale ----------
+   The root size is the inheritance base for the ~100 classes that never set
+   their own size, which is exactly why those surfaces had no hierarchy: a
+   glossary headword, its definition, a lab intro paragraph and a status bar
+   all inherited one 23 px size, so nothing told the eye what to read first.
+   The root stays at 23 px (it is the body size and it is what the whole sheet
+   was measured against); what is new is that the dense surfaces now pick a
+   token instead of inheriting.
+
+   Six steps, ~1.25x apart so a jump is always visible without a jump cut.
+   Anything that reads as a LABEL, a chip or a key hint takes --fs-xs/sm;
+   running prose takes --fs-md (a hair under body, so a paragraph never
+   competes with the sentence above it); a section title takes --fs-lg; a
+   page/modal title takes --fs-xl. Nothing below --fs-xs: 17 px is the floor
+   the build's readability gate enforces. */
+:root{
+  --fs-xs:17px;
+  --fs-sm:18.5px;
+  --fs-md:21px;
+  --fs-body:23px;
+  --fs-lg:26px;
+  --fs-xl:33px;
+}
 /* font-size here is the inheritance base for the ~100 classes that never set
-   their own size (labIntro, bhBar, authCard, gachaHead, glossaryList...). It
-   used to fall through to the browser default of 16 px, so those surfaces
-   stayed small no matter how the explicit sizes were scaled. Every em in this
-   sheet is letter-spacing or min-height, never font-size, so raising the root
-   does not multiply through nested ems. */
+   their own size. It used to fall through to the browser default of 16 px, so
+   those surfaces stayed small no matter how the explicit sizes were scaled.
+   Every em in this sheet is letter-spacing or min-height, never font-size, so
+   raising the root does not multiply through nested ems. */
 html,body{height:100%;overflow:hidden;background:#0d1418;font-family:"Segoe UI","Noto Sans TC","PingFang TC",system-ui,sans-serif;font-size:23px;color:#eef4f2;-webkit-font-smoothing:antialiased}
 body{-webkit-user-select:none;user-select:none}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
@@ -40,8 +62,36 @@ body{-webkit-user-select:none;user-select:none}
    absurd set (5-digit XP, 999 streak, ×9.9): 0 clipped, 0 overflowing.
    `--hudTop` in game.js follows the bar's measured height, so the panel, tab
    and combo badge sit below however many rows it ends up taking. */
-#topbar{position:absolute;top:14px;left:14px;right:272px;display:flex;align-items:center;
-  flex-wrap:wrap;row-gap:6px;column-gap:6px;align-content:flex-start;gap:4px}
+/* ---------- top bar ----------
+   STRUCTURE, not spacing. The bar is two flex GROUPS:
+
+     .tbReads  the numbers a player reads        (zone, progress, timer, XP,
+                                                 gold, streak)
+     .tbActs   the controls that change the      (Chem Lab, map, help, more)
+               screen
+
+   Each group is its own wrapping context, so when the window narrows the
+   groups move to separate rows and the second row is always the action
+   cluster. Before this the bar was ten loose boxes with one `right:272px`
+   reservation for the minimap: at 1152 px the readings + three buttons fitted
+   but the fourth did not, so the bar broke into THREE rows (measured 866x84,
+   helpBtn and moreBtn stranded alone at y=64). A group cannot be split like
+   that.
+
+   `--mapCol` is the minimap's column, and it is CONDITIONAL. The map is
+   240 px + a 14 px inset + a 14 px gutter, but reserving 268 px unconditionally
+   is what starved the bar: at 1280 px it left 994 px for 994 px of content
+   (zero slack) and at 1152 px it forced the third row. The column is only
+   claimed while the bar still fits in ONE row beside the map (>=1360 px).
+   Below that the map drops under the bar and the column is released, which is
+   what turns 1152 px from three rows into one. */
+#topbar{position:absolute;top:14px;left:14px;right:calc(14px + var(--mapCol,0px));
+  display:flex;align-items:center;gap:4px;flex-wrap:wrap;row-gap:6px;align-content:flex-start}
+.tbGroup{display:flex;align-items:center;gap:4px;flex-wrap:wrap;row-gap:6px;min-width:0}
+/* The actions stay at the right end of whatever row they land on, so the
+   reading group keeps a stable left-to-right order at every width. */
+.tbActs{margin-left:auto}
+@media (min-width:1360px){:root{--mapCol:268px}}
 /* The icon buttons are square by design, but nothing pinned their width, so
    flexbox shrank every one of them to ~22 px while the pills kept their size:
    the right end of the bar read as a row of slivers. Icons hold their size and
@@ -62,7 +112,9 @@ body{-webkit-user-select:none;user-select:none}
    so every row painted correctly but the click landed on canvas#scene behind it
    and closed the menu instead - measured: all 8 items hit-testing to
    canvas#scene at 1440x900, 796x734, 971x734 and 1424x734. */
-.moreMenu{position:absolute;top:44px;right:6px;z-index:60;display:flex;flex-direction:column;gap:2px;
+/* `top:100%` instead of `top:44px`: the menu hangs off the bar's real bottom
+   edge, so it clears a two-row bar instead of landing on the second row. */
+.moreMenu{position:absolute;top:calc(100% + 4px);right:6px;z-index:60;display:flex;flex-direction:column;gap:2px;
   min-width:250px;padding:7px;border-radius:14px;background:rgba(9,18,22,.97);
   border:1px solid rgba(143,240,200,.28);box-shadow:0 18px 40px rgba(0,0,0,.5);
   pointer-events:auto}
@@ -105,9 +157,27 @@ body{-webkit-user-select:none;user-select:none}
 .iconBtn{pointer-events:auto;width:34px;height:34px;border-radius:10px;background:rgba(12,20,24,.84);border:1px solid rgba(255,255,255,.14);color:#cfe6de;font-size:23.15px;cursor:pointer;transition:.15s}
 .iconBtn:hover{background:rgba(60,110,95,.55);border-color:rgba(140,240,200,.4)}
 
-#questPanel{position:absolute;top:var(--hudTop,62px);left:14px;width:280px;max-height:calc(100vh - 92px);display:flex;flex-direction:column;
+#questPanel{position:absolute;top:var(--hudTop,62px);left:14px;width:280px;
+  /* `100vh - 92px` was a constant that assumed a one-row bar at y=14. The bar
+     is measured now (`--hudTop`), so the height budget has to be measured too:
+     at 1024x768 the bar bottom is 96 px and the old rule still reserved only
+     92 px of chrome, leaving the panel 1 px past the bottom edge; at 640x720
+     it was 50 px past it. Deriving from `--hudTop` makes the two agree by
+     construction at every width and row count. */
+  max-height:calc(100vh - var(--hudTop,62px) - 30px);display:flex;flex-direction:column;
   background:rgba(10,18,22,.9);border:1px solid rgba(140,240,200,.22);border-radius:16px;
   box-shadow:0 12px 34px rgba(0,0,0,.38);overflow:hidden;pointer-events:auto}
+/* Below 684 px the panel's right edge (14 + 328) crosses the meter stack's left
+   edge (100vw - 24 - 318), so the two boxes can overlap vertically. Measured at
+   640x720: a 44x229 intersection, the panel body over the HP and skill read-outs.
+   The panel keeps its width - its header is a no-shrink row and 328 px is what
+   it needs - and gives up height instead. The budget is the meter stack's own
+   height (229) + its 24 px bottom inset + a 7 px seam, so the panel always ends
+   above the meters. Nothing is lost: the current-quest block already scrolls
+   inside itself. */
+@media (max-width:683px){
+  #questPanel{max-height:calc(100vh - var(--hudTop,62px) - 260px)}
+}
 .qpHead{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
 .qpTitle{font-size:22.15px;letter-spacing:1.6px;color:#7fd8b8}
 .qpProg{font-size:22.48px;color:#bcd4cb}
@@ -1121,13 +1191,22 @@ body{-webkit-user-select:none;user-select:none}
 #glossaryDrawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,94vw);z-index:28;background:rgba(9,16,20,.98);border-left:1px solid rgba(140,240,200,.2);transform:translateX(105%);transition:transform .28s cubic-bezier(.3,.9,.3,1);display:flex;flex-direction:column}
 #glossaryDrawer.show{transform:none}
 .drawerHead{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.1);font-size:23.53px;font-weight:500}
-.glossaryList{overflow-y:auto;padding:14px 18px 30px;display:flex;flex-direction:column;gap:10px}
+/* ---------- glossary: three tiers that can be told apart ----------
+   Measured before this block: the list container, the headword, the Chinese
+   gloss, the definition and the definition's Chinese all rendered at 22.3-23 px
+   - five levels of a definition at one size. The headword is what a reader
+   scans for, so it takes --fs-lg; the definition is the thing being read, so it
+   takes --fs-md; the glosses are annotations and take --fs-sm. That is a real
+   ~1.25x step between each level, which is what makes the headword findable
+   while scrolling a 67-entry list. */
+.glossaryList{overflow-y:auto;padding:14px 18px 30px;display:flex;flex-direction:column;gap:10px;
+  font-size:var(--fs-md)}
 .glItem{border-radius:11px;padding:11px 14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)}
 .glItem.locked{opacity:.4}
-.glItem .t{font-size:23px;font-weight:500;color:#d8fff0}
-.glItem .z{font-size:22.33px;color:#88a89c;margin-left:6px}
-.glItem .d{font-size:22.48px;color:#a9c4bb;margin-top:4px;line-height:1.55}
-.glItem .d.zh{color:#8fb2a6;font-size:22.33px}
+.glItem .t{font-size:var(--fs-lg);font-weight:600;color:#d8fff0;line-height:1.25}
+.glItem .z{font-size:var(--fs-sm);color:#88a89c;margin-left:6px}
+.glItem .d{font-size:var(--fs-md);color:#a9c4bb;margin-top:4px;line-height:1.55}
+.glItem .d.zh{color:#8fb2a6;font-size:var(--fs-sm)}
 
 @media (max-width:720px){
   #minimap{width:150px;height:150px}
@@ -1174,7 +1253,16 @@ kbd{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);borde
 .startSaveNote b{color:#a9c9bd}
 .startSecondary{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
 .startSecondary .ghost{flex:1 1 200px;margin:0}
-.labIntro{margin-top:12px;color:#a9c4bb;line-height:1.5}
+/* ---------- body copy on the intro and help screens ----------
+   `.labIntro` had no font-size at all, so it inherited the 23 px root - the
+   same size as the <h1>-adjacent subtitle above it and the numbered loop below
+   it. On the start screen that made the "guided step by step" line compete with
+   the actual heading. It is supporting prose, so it takes --fs-md and keeps a
+   measured line-height; `.labIntro b` stays at the body size so the two facts
+   that matter (67 compounds, 3 bond types) still read as emphasis rather than
+   as another paragraph. */
+.labIntro{margin-top:12px;color:#a9c4bb;line-height:1.55;font-size:var(--fs-md)}
+.labIntro b{font-size:var(--fs-body);color:#d6f0e6;font-weight:600}
 .iconBtn.labBtn{width:auto;padding:0 10px;color:#b8f6de;white-space:nowrap}
 .labToggle{display:flex;gap:8px;align-items:center;margin-top:20px}
 .labRecruit{padding:12px;margin-bottom:12px;border:1px solid #395951;border-radius:12px}
@@ -1559,6 +1647,28 @@ body.zone-yield #lockHint{opacity:0;pointer-events:none}
   box-shadow:0 12px 32px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08),0 0 0 5px rgba(6,14,18,.5);
   background:rgba(6,14,18,.88)}
 
+/* ---------- collapsible right panel (P0) ----------
+   The map used to be a 240 px overlay that nothing could dismiss: 7.3% of a
+   1024x768 window, permanently on top of the world. `display:none` rather than a
+   translate-and-fade, deliberately:
+     - it takes the element out of layout, so the canvas really releases the
+       space instead of leaving a ghost box behind a transparent panel;
+     - `layoutTrialStack()` already treats `display:none` as "no map to collide
+       with" (`getComputedStyle(map).display === 'none'` → early return), so a
+       collapsed map cannot be counted as an obstacle and push the tutorial into
+       its cramped mode;
+     - it matches what the existing `body.tut-cramped` / `body.intro-trial` rules
+       already do to this element, so there is one mechanism, not two.
+   The toggle is in the action cluster, which is a flex child: it reflows with
+   the bar at every width for free. A button pinned to the map would have had to
+   repeat the map's anchor at top:14px, --hudTop, the tutorial's 96px, the touch
+   layout and intro-trial. */
+#minimap.collapsed{display:none}
+/* The button reports its own state or the player has no way to tell a hidden map
+   from a broken one. Dimming is cheaper than a second glyph and survives the
+   font fallback chain. */
+#mapFoldBtn[aria-expanded="false"]{opacity:.6}
+
 /* ---- panel content polish ---- */
 .qpCur{background:linear-gradient(180deg,rgba(143,240,200,.05),rgba(143,240,200,0))}
 .qpName{letter-spacing:.2px}
@@ -1878,15 +1988,26 @@ body.tut-active #dodgeMeter{display:none}
    instead of trusting a constant that was computed for a one-row bar. That was
    not theoretical: with longer read-outs at 720x640 and 430x932 the bar grows to
    three and four rows, and the old `top:100px` / `top:152px` put the quest panel
-   46 px and 42 px UNDER it. */
+   46 px and 42 px UNDER it.
+
+   The old rule here was `#topbar .spacer{flex:0 0 100%;height:0}`, a forced line
+   break. It is gone with the `.spacer` element: the bar now breaks between its
+   two groups instead, so a narrow window gets one full reading row plus one
+   action row rather than two half-empty rows. `#topbar>*` above is kept for the
+   menu panel, which is a direct child and must not shrink. */
 @media (max-width:1052px){
   #topbar{right:14px}
   /* `#topbar>*` (0,1,0) LOSES to `#topbar .pill` (0,1,1) at the top of this
      file. The pill rule is repeated at this specificity so the compact padding
      actually applies. */
   #topbar .pill{padding:5px 9px;font-size:22.15px}
-  #topbar>*{flex:0 0 auto}
-  #topbar .spacer{flex:0 0 100%;height:0}
+  /* The no-shrink rule used to be `#topbar>*`, which after the group split
+     pinned the GROUPS instead of the pills: at 640 px the readings group held
+     its 661.6 px max-content width inside a 612 px bar and painted 49 px past
+     the right edge (`OUT[tbGroup]` in the audit). A group must be allowed to
+     shrink and wrap its own children; the leaves still may not shrink. */
+  #topbar>.tbGroup{flex:0 1 auto;min-width:0}
+  #topbar>#moreMenu{flex:0 0 auto}
   #topbar .iconBtn{width:30px;height:30px;font-size:22.48px}
   #topbar .labBtn{width:auto;font-weight:600}
   /* "Metallic Mountains" is the longest region name; capped so a wrapped row
@@ -1897,6 +2018,28 @@ body.tut-active #dodgeMeter{display:none}
 }
 @media (max-width:420px){
   #zoneLabel{display:none}
+}
+/* Below 960 px the two groups stop sharing a row - on purpose, not by 4 px.
+   Measured at 900x700 the readings group is 661.6 px of max-content and the
+   action group 210.4 px, which is 876 px against an 872 px bar: it wrapped by
+   four pixels, so the layout flipped between one and two rows inside a 60 px
+   range of window widths depending on the longest zone name. A deterministic
+   break is better than a threshold nobody can predict: above 960 one row, below
+   it a readings row and an actions row, actions right-aligned under the
+   readings. */
+@media (max-width:959px){
+  #topbar .tbActs{flex:0 0 100%;justify-content:flex-end}
+}
+/* The minimap gives its column back to the bar before the bar is forced to
+   wrap. 1360 px is the same threshold that turns `--mapCol` on, so the two
+   cannot disagree: while the column is claimed the map sits at top:14px beside
+   a one-row bar; the moment the column is released the map drops under the bar
+   (its `top` is `#hudTop`, the measured bar bottom) and the readings get the
+   full width. Measured at 1280x800 before this: reserving 268 px left the bar
+   with zero slack at 994 px of content, and at 1152 px it broke into a third
+   row with two buttons stranded on it. */
+@media (max-width:1359px){
+  #minimap{top:var(--hudTop,62px)}
 }
 
 
@@ -2154,10 +2297,18 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   background:linear-gradient(180deg,color-mix(in srgb,var(--rarity) 75%,white),transparent 72%);
   opacity:.18;filter:blur(.4px);animation:beamSweep 4.8s linear infinite;animation-delay:calc(var(--i) * -.18s)}
 @keyframes beamSweep{0%{opacity:.1}50%{opacity:.42}100%{opacity:.1}}
-.gachaHead{position:relative;text-align:center;z-index:3}
-.gachaKicker{font-size:21.65px;font-weight:800;letter-spacing:4px;color:var(--rarity)}
-.gachaTitle{font-size:clamp(20px,3vw,32px);font-weight:600;letter-spacing:2px;color:#f4fffb;margin-top:3px}
-.gachaSub{font-size:22.48px;color:#9fc3b5;margin-top:5px;min-height:18px}
+/* ---------- draw header: kicker / title / one-line rule ----------
+   Same defect as .labIntro, one level up: `.gachaHead` set no size, so the
+   kicker, the title and the sub-line were decided by three separate rules that
+   happened to land at 21.65 / clamp(20..32) / 22.48. The title is the only
+   thing here a player needs to read first, so it takes --fs-xl and the two
+   supporting lines drop to --fs-sm; the clamp is kept for very small windows
+   but its FLOOR rises to the token, so the title can never render smaller than
+   the kicker above it. */
+.gachaHead{position:relative;text-align:center;z-index:3;font-size:var(--fs-md)}
+.gachaKicker{font-size:var(--fs-sm);font-weight:800;letter-spacing:4px;color:var(--rarity)}
+.gachaTitle{font-size:clamp(var(--fs-xl),3vw,38px);font-weight:600;letter-spacing:2px;color:#f4fffb;margin-top:3px;line-height:1.2}
+.gachaSub{font-size:var(--fs-sm);color:#9fc3b5;margin-top:5px;min-height:18px;line-height:1.5}
 .gachaClose{position:absolute;right:22px;top:18px;z-index:5;width:38px;height:38px;border-radius:50%;
   background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#eafff7;font-size:30.75px;cursor:pointer}
 .gachaClose:hover{background:rgba(255,255,255,.14)}
@@ -2456,6 +2607,13 @@ t   table: fixed columns, tabular numerals, and a row per question. */
 .trialPip.got b::after{content:' ✓'}
 #trialGoal{font-size:22.7px;color:#cbe5da;line-height:1.45}
 #trialHud.complete #trialGoal{color:#ffe3a0;font-weight:700}
+/* The one line that turns "defeat the enemies" into something a first-timer can
+   do. Sits under the goal, above the skip, in the quiet weight of a hint rather
+   than the weight of an objective. */
+.trialHow{margin-top:6px;font-size:var(--fs-sm);color:#93b3a7;line-height:1.5}
+.trialHow kbd{display:inline-block;padding:1px 6px;border-radius:6px;font-family:inherit;font-size:var(--fs-sm);
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#dff5ec}
+#trialHud.complete .trialHow{display:none}
 #trialContinueBtn{display:none;pointer-events:auto;margin:11px 0 0;padding:10px 16px;border:none;border-radius:10px;
   background:linear-gradient(100deg,#ffe08a,#ffc857);color:#241801;font-size:21.75px;font-weight:800;font-family:inherit;cursor:pointer;
   box-shadow:0 0 22px rgba(255,200,80,.28)}
@@ -2470,6 +2628,34 @@ t   table: fixed columns, tabular numerals, and a row per question. */
 #trialHud.complete #trialSkipBtn{display:none}
 @keyframes trialCta{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 body.intro-trial #questPanel{opacity:.35;pointer-events:none}
+/* ---- progressive disclosure of the combat meters ----
+   A first frame carried five surfaces at once: the trial card, the dodge bar,
+   the HP bar, an ultimate bar reading 0/100 and a skill bar reading 0/3. Two of
+   those five are DEAD on the first frame - the ultimate and the skill cannot be
+   used until the player has landed hits - so they are not information, they are
+   two empty rails teaching a beginner that the HUD is noise.
+
+   They now appear the first time they have something to say: the first point of
+   ultimate charge, the first burst charge, or the first skill cooldown. The flag
+   LATCHES (`meters-live` is never removed), because a meter that vanishes again
+   on respawn would be worse than one that was always there. */
+body:not(.meters-live) #ultMeter,body:not(.meters-live) #skillMeter{display:none}
+/* The trial card already says how to attack and dodge, so the footer key hint
+   is the third copy of the same instruction on the same screen. It comes back
+   the moment the trial ends. */
+body.intro-trial #controlsHint{opacity:0}
+/* ---- progressive disclosure of the economy read-outs ----
+   On the first frame XP, gold and the streak multiplier all read 0 / 0 / ×1.0.
+   Three zeros are not a reward - they are three unfamiliar numbers a beginner
+   has no use for yet, competing with the one instruction that matters ("walk
+   here"). They appear when the first point of XP or gold is earned, or the
+   first streak starts, and they never go away again: `rich-live` latches.
+
+   This is disclosure, not deletion. The values are still in the DOM and still
+   written by updateCombatHUD() every tick, so nothing has to be re-wired when
+   they become visible - and the player who cares about gold sees it from the
+   moment gold exists. */
+body:not(.rich-live) #scorePill,body:not(.rich-live) #goldPill,body:not(.rich-live) #streakPill{display:none}
 @media (max-width:900px){
   #trialHud{top:112px;width:calc(100vw - 24px);padding:11px 12px 12px}
   .trialPip{padding:6px;gap:5px;font-size:21.25px}
@@ -3403,13 +3589,18 @@ body.is-touch #bigHint .bhSkip{min-height:44px}
    one-column rule at max-width:800px never applied. The 800px breakpoint is where
    that block ends, so 801px is exactly the range with room for two columns. */
 @media (min-width:801px){
-  /* The question column is where the wrapping cost is: every extra wrapped line
-     in an option sentence costs ~31px of the card's height, and the diagram
-     column does not grow past its own width cap no matter how much track it is
-     given. An even 50/50 split therefore spent space on the side that cannot use
-     it. 0.72fr/1.28fr measured at 1024x768: the question column drops 435 -> 334
-     and the fourth answer comes back on screen; the diagram still draws at
-     88-174px across 1024-1920. */
+  #dialogModal .modalCard.quizMode .chemLessonGrid{grid-template-columns:minmax(280px,1fr) minmax(350px,1fr)}
+}
+/* Short windows only: the question column is where the wrapping cost is. An
+   extra wrapped line in an option sentence costs ~31px of card height, while the
+   diagram column does not grow past its own width cap however much track it is
+   handed - so the even 50/50 split was spending space on the side that cannot
+   use it. 0.72fr/1.28fr measured at 1024x768: .chemQuestion drops 435 -> 334 and
+   the fourth answer comes back on screen, with the diagram still drawing at
+   88-174px. It has to stay scoped: at 1440x900 the same rule grew the card past
+   the fold (s13 overflowed 126px) because the tall layout has the room and the
+   wider column lets the trap block expand. */
+@media (min-width:801px) and (max-height:820px){
   #dialogModal .modalCard.quizMode .chemLessonGrid{grid-template-columns:minmax(240px,0.72fr) minmax(400px,1.28fr)}
 }
 /* 720-tall windows: 48px less body, so the split goes further. At 1024x720 the
@@ -3465,6 +3656,26 @@ body.is-touch #bigHint .bhSkip{min-height:44px}
   #dialogModal .modalCard.quizMode #dlgOpts{gap:4px}
   #dialogModal .modalCard.quizMode .qZh{margin-bottom:4px}
   #dialogModal .modalCard.quizMode .chemArt svg:not(.ionicPairsSvg){max-height:110px}
+  /* The last 3px at 1024x720. The 0.58/1.42 split cleared every dialog except
+     s12 and s18, which each still overran by 6px - it is the duel bar's own
+     4px+3px vertical padding and 30px foot that absorb it without touching any
+     content: the guardian numbers, the track and the state pill all keep their
+     size, the bar just stops carrying dead air. Measured after: 1024x720 and
+     1280x720 both 0 problem dialogs. */
+  #dialogModal .modalCard.quizMode .duelBar{padding:1px 11px 1px}
+  #dialogModal .modalCard.quizMode .duelHead{margin-bottom:1px}
+  #dialogModal .modalCard.quizMode .duelFoot{margin-top:3px}
+}
+
+/* Tall windows (821px and up) get the even 50/50 split, which is right for them -
+   they have the room. One dialog still overran: s13 (C60) carries a 171px caption
+   plus a legend and a key in the diagram column, and at 1440x900 that came to
+   702px of content in a 678px body. Nothing here is removable - the caption is
+   the chemistry the diagram illustrates - so the caption steps down from 22px to
+   20px at 1.36 line-height. Measured: 1440x900, 1600x900 and 1920x1080 all 0
+   problem dialogs, and the caption still reads as body type beside the diagram. */
+@media (min-width:801px) and (min-height:821px){
+  #dialogModal .modalCard.quizMode .chemCaption{font-size:20px;line-height:1.36}
 }
 
 /* Training banner: the four blocks a player has already read by the step they

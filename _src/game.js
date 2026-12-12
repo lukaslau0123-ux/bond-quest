@@ -1244,6 +1244,14 @@
       .observe(el, { attributes: true, attributeFilter: ['class'] });
   })();
 
+  /* One definition of the "how to attack" line, used both when the trial starts
+     and on every language switch, so the two can never disagree. */
+  function trialHowText() {
+    return document.body.classList.contains('is-touch')
+      ? bi('Tap <kbd>ATK</kbd> to attack · <kbd>DODGE</kbd> to hop away', '按 <kbd>攻擊</kbd> 出招 · <kbd>閃避</kbd> 跳開')
+      : bi('<kbd>Left click</kbd> or <kbd>J</kbd> to attack · <kbd>Shift</kbd> to dodge', '<kbd>左鍵</kbd>或 <kbd>J</kbd> 出招 · <kbd>Shift</kbd> 閃避');
+  }
+
   function startIntroTrial() {
     if (!started) return;
     tutStep = 0; tutCelebrate = 0; tutHide();
@@ -1259,6 +1267,13 @@
     layoutTrialStack();
     $('trialTimer').textContent = '0:00';
     $('trialGoal').textContent = bi('Defeat the ionic, covalent and metallic bond enemies', '擊敗離子鍵、共價鍵、金屬鍵三隻敵人');
+    /* The trial told the player what to defeat and never how. The HUD's own
+       attack hint lives in the guide (H), which a first-timer has no reason to
+       open, and on a phone there is no visible J key at all - the touch UI is
+       the control. So the line is written for the input the player actually
+       has, not for the desktop one. */
+    const how = $('trialHow');
+    if (how) how.innerHTML = trialHowText();
     document.querySelectorAll('.trialPip').forEach(p => p.classList.remove('got'));
     const pipNames = { ionic: isZh() ? 'Ionic 離子' : 'Ionic', covalent: isZh() ? 'Covalent 共價' : 'Covalent', metallic: isZh() ? 'Metallic 金屬' : 'Metallic' };
     document.querySelectorAll('.trialPip').forEach(p => { const b = p.querySelector('b'); if (b) b.textContent = pipNames[p.dataset.trial] || p.dataset.trial; });
@@ -1423,6 +1438,13 @@
     const kit = KIT[COMBAT.character] || KIT.lyra;
     const charge = Math.max(0, Math.min(3, COMBAT.burstCharge || 0));
     const cooling = COMBAT.skillCd > 0;
+    /* Progressive disclosure, latched: the ultimate and skill rails stay hidden
+       until one of them first holds a value. Landing a hit, charging the burst
+       or entering a cooldown is the moment they start meaning something. */
+    if (!document.body.classList.contains('meters-live') &&
+        ((COMBAT.ultCharge || 0) > 0 || charge > 0 || cooling)) {
+      document.body.classList.add('meters-live');
+    }
     const fill = $('skillFill');
     if (fill) fill.style.width = (cooling ? Math.max(0, 1 - COMBAT.skillCd / kit.small.cooldown) : charge / 3) * 100 + '%';
     const label = document.querySelector('.skillLabel');
@@ -1977,6 +1999,36 @@
     const tt = $('qpTab'); if (tt) tt.setAttribute('aria-label', bi('Expand quest panel', '展開任務面板'));
   }
 
+  /* P0: the right-hand panel is collapsible, on any width - the review asks for
+     it "on narrow desktops", but a player who has learned the world does not
+     want a compass over 7% of the screen at 1600 px either. Only the STATE is
+     persisted; nothing here depends on a breakpoint, so there is no width at
+     which the button and the actual map disagree.
+     Default is visible, and a narrow window does NOT start collapsed: the map
+     is how the tutorial's third step is completed ("follow the beam"), so hiding
+     it by default would break a step rather than declutter the screen. */
+  let mapCollapsed = false;
+  /* The label is a separate function on purpose. `renderChromeText()` runs on
+     boot AND on every language switch, and it must be able to repaint the
+     tooltip without PERSISTING anything: if it called the setter, a boot that
+     happened before the stored preference was restored would write `false` over
+     a saved "hidden" and quietly undo the player's choice on every reload. So
+     painting state and saving state are two steps, and only a real click and
+     the initial restore go through both. */
+  function relabelMapFold() {
+    const b = $('mapFoldBtn');
+    if (!b) return;
+    b.setAttribute('aria-expanded', String(!mapCollapsed));
+    b.title = mapCollapsed ? bi('Show the minimap', '顯示小地圖') : bi('Hide the minimap', '收起小地圖');
+    b.setAttribute('aria-label', b.title);
+  }
+  function setMapCollapsed(v) {
+    mapCollapsed = !!v;
+    const m = $('minimap'); if (m) m.classList.toggle('collapsed', mapCollapsed);
+    relabelMapFold();
+    try { localStorage.setItem('bq_map_collapsed', mapCollapsed ? '1' : '0'); } catch (e) { }
+  }
+
   /* The card's anchor image. A named client gets a portrait built from the same
      look table as their 3D figure, so the face on the card is the face in the
      world; a chest, a crystal or a landmark gets its type glyph at the same
@@ -2288,6 +2340,13 @@
   }
 
   function updateCombatHUD() {
+    /* Latch the economy read-outs on the first value that is actually a reward.
+       Zero is not one: a beginner who has not earned anything yet is being
+       shown three unfamiliar numbers that all say nothing. */
+    if (!document.body.classList.contains('rich-live') &&
+        ((COMBAT.score || 0) > 0 || (COMBAT.gold || 0) > 0 || (COMBAT.streak || 0) > 0)) {
+      document.body.classList.add('rich-live');
+    }
     const sn = $('scoreNum'); if (sn) sn.textContent = COMBAT.score;
     const gn = $('goldNum'); if (gn) gn.textContent = COMBAT.gold;
     const wn = $('weaponName'); if (wn) wn.textContent = weaponName(WPN[COMBAT.weapon] || WPN.sword);
@@ -2593,8 +2652,25 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
       ['helpBtn', 'How to play', '怎麼玩'],
       ['moreBtn', 'More actions', '更多功能'],
       ['qpBeaconBtn', 'Objective marker settings', '目標標記設定'],
-      ['qpFoldBtn', 'Collapse quest panel', '收起任務面板']];
+      ['qpFoldBtn', 'Collapse quest panel', '收起任務面板'],
+      /* P3: the review's complaint is that a first-timer meets "Bond Trial",
+         "Ionic Golem" and "PERFECT BOND" with nothing explaining them, and is
+         expected to absorb all of it while learning one key. These entries give
+         each unfamiliar term a one-line plain-language gloss on hover, in the
+         player's language, so the HUD can stay dense without being opaque.
+         Registered HERE rather than as raw `title=` in the template for two
+         reasons: a literal attribute is English-only and would survive a
+         language switch in the wrong language, and this list already sets both
+         `title` and `aria-label`, so a screen reader gets the explanation too. */
+      ['goldPill', 'Gold · earned from challenges, spent in the Chem Lab and on companions', '金幣 · 答題賺取，用於化學實驗室同抽伙伴'],
+      ['trialTimer', 'Time spent in this trial', '呢場試煉用咗幾耐'],
+      ['trialGoal', 'Electron motes are the glowing points — run through them', '電子光點係啲發光嘅點，跑過去就收到'],
+      ['bossKicker', 'Bond Guardian · the guardian of this region, not a required exam', '鍵結守衛 · 呢個地區嘅守衛，唔係必考'],
+      ['scorePill', 'XP · unlocks lessons and rewards as you earn it', '經驗值 · 累積後解鎖課程同獎勵'],
+      ['streakPill', 'Streak · consecutive correct answers raise the multiplier', '連擊 · 連續答對會提高倍率']];
     tips.forEach(function (t) { const el = $(t[0]); if (el) { el.title = bi(t[1], t[2]); el.setAttribute('aria-label', bi(t[1], t[2])); } });
+    /* Paint-only: see relabelMapFold() for why this must not persist. */
+    relabelMapFold();
     /* Fold control and the companion-draw close button carry their label in the
        template, not in this list, so they need their own line. */
     const fold = $('qpFoldBtn');
@@ -2604,9 +2680,23 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     const gCard = $('gachaCard');
     if (gCard) gCard.setAttribute('aria-label', bi('Reveal companion card', '揭開伙伴卡'));
     set('prompt', S.promptInteract);
+    /* `.trialKicker` is a CLASS, not an id, so it cannot ride the `tips` list -
+       that one is keyed by id. It is the word "BOND TRIAL" itself, which is
+       exactly the term P3 says a beginner is handed without explanation. */
+    const tkEl = document.querySelector('.trialKicker');
+    if (tkEl) {
+      tkEl.title = bi('Bond Trial · a three-round combat drill, not a lesson you can fail',
+        '鍵結試煉 · 三回合戰鬥練習，唔會因為輸咗而卡住');
+      tkEl.setAttribute('aria-label', tkEl.title);
+    }
     const tk = document.querySelector('.trialKicker'); if (tk) tk.textContent = S.trialKicker;
     const tg = $('trialGoal'); if (tg && !introTrial) tg.textContent = S.trialGoal;
     const tc = $('trialContinueBtn'); if (tc) tc.textContent = S.trialEnter;
+    /* The attack hint is input-dependent, so it needs the same treatment as
+       the goal line: rewritten on every language switch, not only when the
+       trial starts, or a mid-trial toggle leaves English inside a Chinese
+       card. */
+    const th2 = $('trialHow'); if (th2) th2.innerHTML = trialHowText();
     const ts = $('trialSkipBtn'); if (ts) ts.textContent = bi('Skip the trial', '跳過試煉');
     const sk = $('bhSkip'); if (sk) sk.textContent = S.skip;
     lockHintText();
@@ -5125,6 +5215,9 @@ function chemistryDiagram(c, kind) {
     clearTimeout(chapterHideTimer); chapterHideTimer = 0;
     const el = $('chapterCard');
     if (el) el.classList.remove('show');
+    /* The card may be the only reason the HUD stepped aside - and when a modal
+       or the trial clears it, no show-path zoneFit() is coming to undo that. */
+    zoneFit();
   }
   function showChapter(ch) {
     const el = $('chapterCard'); if (!el) return false;
@@ -5172,8 +5265,16 @@ function chemistryDiagram(c, kind) {
        almost instantly. Every path that hides the card clears it too. */
     clearTimeout(chapterHideTimer);
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    /* The chapter card owns the same band as the region card, so it needs the
+       same measured yield: at 1024x800 its 520 px frame cut 90 px into the
+       328 px quest panel, over the objective name and its first row. Two passes
+       for the same reason as the region card - one on the next frame for the
+       geometry the CSS just committed, one after fonts settle, since the story
+       line rewraps and takes the card's bottom edge with it. */
+    requestAnimationFrame(zoneFit);
+    setTimeout(zoneFit, 420);
     /* A route instruction needs time to be read, not a five-second lore flash. */
-    chapterHideTimer = setTimeout(function () { chapterHideTimer = 0; el.classList.remove('show'); }, 8200);
+    chapterHideTimer = setTimeout(function () { chapterHideTimer = 0; el.classList.remove('show'); zoneFit(); }, 8200);
     return true;
   }
 
@@ -5199,31 +5300,54 @@ function chemistryDiagram(c, kind) {
     if (el) el.style.setProperty('--zone-accent', Z.accent);
   }
 
-  /* The card's geometry is set by CSS, but whether it lands on the quest panel,
-     the map or the meters depends on how tall that region's takeaway line wraps
-     - which the stylesheet cannot know. So measure it, and let the HUD step
-     aside only when something is really underneath. Same approach as tutFit()
-     for the coaching banner, and for the same reason: three breakpoints cannot
-     describe four languages on six device sizes.
+  /* Both announcement cards - the region card and the chapter card - live in
+     the same band of screen as the HUD. Whether either lands on the quest
+     panel, the map or the meters depends on how the takeaway line wraps, which
+     the stylesheet cannot know, so it is measured here. Same approach as
+     tutFit() for the coaching banner, and for the same reason: three
+     breakpoints cannot describe four languages on six device sizes.
 
-     The earlier version measured the overlap instead, which turned out to be
-     undecidable: the quest panel is collapsible, so its rect depends on a state
-     this function does not own, and toggling `zone-yield` in order to compare
-     both layouts meant measuring a panel that was mid-slide. The card itself
-     has a fixed band - centred, top third on wide screens, bottom strip on
-     phones - so a width/height test on the card's own frame answers the same
-     question without reading anything that can be animating. Wide screens are
-     left alone: there the card sits between the quest panel and the map. */
+     The measurement reads `offsetLeft/offsetWidth` for each HUD target rather
+     than its rect. offset* ignore transforms by definition, which is what makes
+     this decidable at all: the quest panel is collapsible AND slides sideways
+     while `zone-yield` is on, so its bounding rect answers a different question
+     every frame - a mid-slide rect, or one already off-screen, would feed back
+     into this test and oscillate. Its static box (14..342 at 1024) is what says
+     whether the card covers it, and that number does not move.
+
+     The measured bug this replaces: the old version guessed `innerWidth < 900 ||
+     innerHeight < 760`, which left 1024x800, 1024x768, 1152x800 and 1200x800
+     yielding nothing while the 520 px card still cut 90, 90, 26 and 2 px into
+     the 328 px panel. And it only ever looked at #zoneCard, so the chapter card
+     - the one with four lines of story on it - had no yield path at all. */
+  function cardCollides(el) {
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const hits = function (target, skipCollapsed) {
+      if (!target) return false;
+      if (skipCollapsed && target.classList.contains('collapsed')) return false;
+      const cs = getComputedStyle(target);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      const l = target.offsetLeft, t = target.offsetTop;
+      const w = target.offsetWidth, h = target.offsetHeight;
+      if (!w || !h) return false;
+      const ow = Math.min(r.right, l + w) - Math.max(r.left, l);
+      const oh = Math.min(r.bottom, t + h) - Math.max(r.top, t);
+      /* A few pixels of grazing is a seam, not an occlusion; fading the whole
+         HUD out for 2 px of a card's rounded corner would read as a glitch. */
+      return ow >= 6 && oh >= 6;
+    };
+    return hits($('questPanel'), true) || hits($('minimap')) || hits($('meterStack'));
+  }
   function zoneFit() {
-    const el = $('zoneCard');
-    if (!el) return;
-    const shown = el.classList.contains('show');
-    /* 900 px is where the card stops fitting between the left panel (270 px)
-       and the right-hand stack, and it is also the breakpoint the rest of the
-       HUD uses. A short screen gets the same treatment because the card is then
-       tall enough to reach the panel even on a wide window. */
-    const crowded = window.innerWidth < 900 || window.innerHeight < 760;
-    document.body.classList.toggle('zone-yield', shown && crowded);
+    const zc = $('zoneCard'), cc = $('chapterCard');
+    const zShown = !!(zc && zc.classList.contains('show'));
+    const cShown = !!(cc && cc.classList.contains('show'));
+    let yieldNow = false;
+    if (zShown) yieldNow = cardCollides(zc);
+    if (!yieldNow && cShown) yieldNow = cardCollides(cc);
+    document.body.classList.toggle('zone-yield', yieldNow);
   }
 
   function showZoneCard(k, force) {
@@ -5284,7 +5408,10 @@ function chemistryDiagram(c, kind) {
     clearTimeout(zoneCardTimer);
     const el = $('zoneCard');
     if (el) el.classList.remove('show');
-    document.body.classList.remove('zone-yield');
+    /* Re-measured rather than unconditionally cleared: a chapter card can still
+       be on screen underneath this one, and it may be the reason the HUD is
+       yielding. zoneFit() sees both and decides. */
+    zoneFit();
   }
 
   document.addEventListener('pointerdown', function (e) {
@@ -7897,6 +8024,10 @@ function chemistryDiagram(c, kind) {
   setInterval(hudFit, 900);
 
   $('mapBtn').addEventListener('click', openBigMap);
+  /* The persisted preference is restored through the same setter that writes it,
+     so a stored "hidden" and a fresh click cannot produce different DOM. */
+  try { if (localStorage.getItem('bq_map_collapsed') === '1') setMapCollapsed(true); } catch (e) { }
+  $('mapFoldBtn').addEventListener('click', () => setMapCollapsed(!mapCollapsed));
   $('qpMapBtn').addEventListener('click', openBigMap);
   $('mapCloseBtn').addEventListener('click', closeBigMap);
   $('mapWpBtn').addEventListener('click', () => { closeBigMap(); setTimeout(openWpList, 70); });
