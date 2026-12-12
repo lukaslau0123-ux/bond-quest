@@ -795,6 +795,11 @@ body.announce-on #bigHint.bh{opacity:0;visibility:hidden}
 .bondLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:10px;font-size:20.25px;line-height:1.35;color:#a5f5d5}
 .bondLegend span{white-space:nowrap}
 .bondLegend span:first-child{color:#ffd86a}
+/* The ionic branch's own label and note. Both used to be SVG <text> and shrank
+   with the drawing; as HTML they keep the size they are given. */
+.chemTag{font-size:19px;font-weight:800;letter-spacing:.1em;color:#8bded1;
+  text-transform:uppercase;margin-bottom:4px}
+.chemNote{margin:5px 0 0;font-size:19px;line-height:1.32;color:#a9c9bf;text-align:center}
 .chemKey span{display:flex;align-items:center;gap:5px}
 .chemKey i{display:inline-block;width:7px;height:7px;border-radius:50%}
 .dotGold{background:#ffd86a}.dotBlue{background:#76cfff}
