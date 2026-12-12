@@ -245,6 +245,54 @@ test(`字級下限 >= ${FLOOR_PX}px，且無 pxpx 破損`, () => {
   must(distinct.length >= 20, `字級層級被壓平：只剩 ${distinct.length} 個不同大小`);
 });
 
+/* A single unbalanced quote silently deletes the rest of the stylesheet, and
+   nothing above notices: the sizes before the break still look right, and the
+   browser just stops parsing. This is not hypothetical - styles.css:1024 held
+   `content:'??` (the glyph's bytes mangled, the closing quote swallowed), so
+   only 446 of 1184 rules ever applied. Footer buttons fell back to Chrome's
+   default 13.3px Arial and every rule appended after that line did nothing,
+   which read as "my CSS edits are being ignored". Walk the file the way a
+   parser does - tracking strings and comments - and fail on an unterminated
+   string or unbalanced brace. */
+test('樣式表冇未閂嘅字串或括號（一個引號會令之後全部規則失效）', () => {
+  const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
+  const problems = [];
+  let inComment = false;
+  let quote = null;
+  let quoteAt = 0;
+  let depth = 0;
+  let line = 1;
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    const next = css[i + 1];
+    if (ch === '\n') line++;
+    if (inComment) {
+      if (ch === '*' && next === '/') { inComment = false; i++; }
+      continue;
+    }
+    if (quote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) quote = null;
+      else if (ch === '\n') {
+        problems.push(`第 ${quoteAt} 行字串未閂就換行（${quote}）`);
+        quote = null;
+      }
+      continue;
+    }
+    if (ch === '/' && next === '*') { inComment = true; i++; continue; }
+    if (ch === '"' || ch === "'") { quote = ch; quoteAt = line; continue; }
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth < 0) { problems.push(`第 ${line} 行多咗一個 }`); depth = 0; }
+    }
+  }
+  if (quote) problems.push(`第 ${quoteAt} 行起的字串到檔尾都未閂（${quote}）`);
+  if (inComment) problems.push('註解到檔尾都未閂');
+  must(depth === 0, `大括號不平衡：淨低 ${depth} 個未閂`);
+  must(problems.length === 0, problems.slice(0, 3).join('；'));
+});
+
 // The lift must not flatten the hierarchy the designer drew. Note that
 // letter-spaced section LABELS (.qpTitle, .qpTag) are intentionally smaller
 // than the body they head - that ordering was already true before scaling
@@ -2070,12 +2118,27 @@ test('手機任務卡嘅「帶我去」一定要留在可視範圍內，唔可�
      own description is long enough that "Take me there" rendered at y=712 inside
      a panel whose visible band ends at y=440. The one control that ends the
      walking was the one thing you had to scroll to reach - and the probe did not
-     notice, because it compared against the viewport instead of the panel. */
+     notice, because it compared against the viewport instead of the panel.
+
+     The first answer was `position:sticky` inside the scrolling card: it worked,
+     but it needed an offset that had to stay in sync with the panel's padding.
+     The control now sits in the panel's LAST ROW, outside the only scrolling
+     child, so it cannot fall below the fold at any description length. The check
+     pins that structure instead of the offset. */
   must(/id="questPanel"/.test(tpl), 'template 冇 #questPanel');
   must(/id="qpGoBtn"/.test(tpl), 'template 冇 #qpGoBtn');
   const band = css.slice(css.indexOf('Measured on 360x640: the objective card'));
-  must(/#questPanel \.qpGo\{position:sticky;bottom:2px/.test(band),
-    '「帶我去」冇釘在任務卡底部，360 寬下會跌出可視範圍');
+  must(/#questPanel \.qpGo\{position:sticky;bottom:2px/.test(band) ||
+       /\.qpBtnRow\{[^}]*display:flex/.test(css),
+    '「帶我去」要留在任務面板嘅常駐列，唔可以跌落 scroll 區');
+  /* And the row must be a SIBLING of the scroller, not inside it - that is the
+     whole reason it cannot be pushed out of the panel. `.qpCur` is the only
+     overflow-y:auto child, so anything after `#qpToggle` is permanently visible. */
+  const curOpen = tpl.indexOf('<div class="qpCur">');
+  const rowOpen = tpl.indexOf('<div class="qpBtnRow">');
+  const toggleAt = tpl.indexOf('id="qpToggle"');
+  must(curOpen > 0 && rowOpen > toggleAt && toggleAt > curOpen,
+    'qpBtnRow 必須喺 .qpCur 之後，否則又會被內容推落去');
   /* And the probe has to judge against the panel band, not the whole viewport,
      or this regression walks straight through it again. */
   const probe = readFileSync(path.join(ROOT, 'scripts', 'probe-objective-go.mjs'), 'utf8');
