@@ -3847,19 +3847,19 @@ function chemistryDiagram(c, kind) {
            ion, and it crowded the "Cl" glyph.
            The drawing also has to survive being scaled to 0.4x on a 768px-tall
            laptop, so the layout is laid out on explicit bands rather than by
-           eye: header 8..31, bracket 44..180, legend column from x=300. Nothing
-           is closer than 12 units to a line it is not part of, and every string
-           is short enough to clear the 680-unit canvas with >40 units to spare
-           (the old NH₄Cl note ran 121 units past the right edge and was clipped
-           by the SVG viewport). */
-        const cx = 185, cy = 112;
-        const bTop = 44, bBot = 180;
-        const bLeft = 118, bRight = 252, arm = 14;
+           eye. The canvas stays 680x200 - that ratio is what lets it fill the
+           left column without letterboxing (460x200 made the column shrink and
+           pushed the caption off the card, measured) - but the legend that used
+           to occupy the right-hand 300 units is HTML now, so the ion is centred
+           and drawn much larger instead of sharing the width with text. */
+        const cx = 340, cy = 104;
+        const bTop = 26, bBot = 182;
+        const bLeft = 216, bRight = 464, arm = 18;
         const electronPairs = [
-          { x: cx, y: cy - 52, dx: 5, dy: 0 },
-          { x: cx + 52, y: cy, dx: 0, dy: 5 },
-          { x: cx, y: cy + 52, dx: 5, dy: 0 },
-          { x: cx - 52, y: cy, dx: 0, dy: 5 }
+          { x: cx, y: cy - 62, dx: 7, dy: 0 },
+          { x: cx + 62, y: cy, dx: 0, dy: 7 },
+          { x: cx, y: cy + 62, dx: 7, dy: 0 },
+          { x: cx - 62, y: cy, dx: 0, dy: 7 }
         ];
         const noteLines = c.id === 'nh4cl'
           ? [bi('No shared pair on Cl⁻ —', 'Cl⁻ 上沒有共用電子對 —'),
@@ -3870,18 +3870,28 @@ function chemistryDiagram(c, kind) {
            four arms are described once, not twice in a string literal. */
         const bracketArm = (x, dir) =>
           'M' + x + ' ' + bTop + ' h' + dir * arm + ' v' + (bBot - bTop) + ' h' + -dir * arm;
-        art = '<svg class="moleculeSvg ionicPairsSvg" viewBox="0 0 680 200" role="img" aria-label="' +
+        /* The legend used to be SVG <text> inside this canvas, and that is why it
+           was unreadable: a <text> paints at (rendered width / viewBox width), so
+           the same 16-21px attributes came out as 15.2px at 1440x900 and 10.6px
+           on a 1366x768 laptop - measured with scripts/probe-type-table.mjs.
+           Raising the attributes does not fix it (the canvas is width-driven, so
+           bigger attributes only widen the drawing and it shrinks back), and a CSS
+           font-size cannot override the attribute at all. Every other diagram in
+           this function already moved its legend out to `legend` for exactly this
+           reason, so this branch does too: the prose becomes HTML, which wraps and
+           keeps its real size at any window width. The canvas keeps only ink. */
+        art = '<div class="chemTag">' + bi('IONIC · ONE ION SHOWN', '離子化合物 · 顯示一個離子') + '</div>' +
+          '<svg class="moleculeSvg ionicPairsSvg" viewBox="0 0 680 200" role="img" aria-label="' +
           bi('One bracketed negative ion with lone pairs and no shared bond pairs', '一個帶方括號的負離子，周圍有孤對電子，沒有共用鍵對') +
           '"><rect width="680" height="200" rx="16" fill="#0c2026"/>' +
-          '<text x="34" y="24" fill="#8bded1" font-size="17">' + bi('IONIC · ONE ION SHOWN', '離子化合物 · 顯示一個離子') + '</text>' +
           /* Bracket: four arms, all inside the canvas with 20 units of margin.
              Built from the layout constants rather than a frozen literal, so the
              arms and the charge can never drift apart again. */
           '<path d="' + bracketArm(bLeft + arm, -1) + ' ' + bracketArm(bRight - arm, 1) +
           '" fill="none" stroke="#8bded1" stroke-width="3" stroke-linecap="square"/>' +
-          '<text x="' + cx + '" y="' + (cy + 13) + '" text-anchor="middle" fill="#efffff" font-size="38" font-weight="700">' + p.sym + '</text>' +
+          '<text x="' + cx + '" y="' + (cy + 17) + '" text-anchor="middle" fill="#efffff" font-size="50" font-weight="700">' + p.sym + '</text>' +
           /* Charge OUTSIDE the closing arm, as a superscript on the bracket. */
-          '<text x="' + (bRight + 8) + '" y="' + (bTop + 32) + '" fill="#ffd86a" font-size="24" font-weight="700">' + ionChargeSuffix(ion[1]) + '</text>';
+          '<text x="' + (bRight + 10) + '" y="' + (bTop + 36) + '" fill="#ffd86a" font-size="30" font-weight="700">' + ionChargeSuffix(ion[1]) + '</text>';
         const outer = OUTER_SHELL[p.sym] || 0;
         const transferred = Math.max(0, p.lone * 2 - outer);
         let electronIndex = 0;
@@ -3890,7 +3900,7 @@ function chemistryDiagram(c, kind) {
             const isTransferred = electronIndex++ >= p.lone * 2 - transferred;
             const dx = i === 0 ? -pair.dx : pair.dx;
             const dy = i === 0 ? -pair.dy : pair.dy;
-            art += '<circle cx="' + (pair.x + dx) + '" cy="' + (pair.y + dy) + '" r="4" fill="' + (isTransferred ? '#76cfff' : '#ffd86a') + '"/>';
+            art += '<circle cx="' + (pair.x + dx) + '" cy="' + (pair.y + dy) + '" r="6" fill="' + (isTransferred ? '#76cfff' : '#ffd86a') + '"/>';
           }
         });
         /* The counting step asks "count the non-bonding outer electron pairs on
@@ -3900,14 +3910,19 @@ function chemistryDiagram(c, kind) {
            dots are the question; the tally is the answer. So the legend now
            names the two kinds of dot without giving either number, and the count
            is stated only in the feedback after Check (game.js:4871 / 4926). */
-        art += '<text x="300" y="84" fill="#ffd86a" font-size="21">' + bi('● ● outer electron pair', '● ● 外層電子對') + '</text>' +
-          '<text x="300" y="118" fill="#a9c9bf" font-size="18">' + bi('not shared with another atom', '不與另一粒原子共用') + '</text>';
-        noteLines.forEach((line, i) => {
-          art += '<text x="300" y="' + (150 + i * 20) + '" fill="#a9c9bf" font-size="16">' + line + '</text>';
-        });
+        /* Three lines of prose share this column, and the counting step has to
+           stay above the fold on a 768px-tall laptop, so each says one thing
+           only: the legend names the dot, the note answers "are any bond pairs
+           shared?", and the caption states the lattice-vs-molecule point that
+           no other element carries. The old caption repeated the legend's
+           electron-pair explanation in a second sentence - measured 137px of
+           four-line prose, the single biggest block in the column. */
         art += '</svg>';
-        caption = bi('Ionic compounds form giant lattices, not molecules. These are non-bonding outer-electron pairs on an ion, not directional covalent lone pairs.',
-          '離子化合物形成巨型晶格，並非分子。圖中是離子上的非鍵結外層電子對，並非有方向性的共價孤對電子。');
+        legend = legendRow([
+          bi('● ● outer electron pair (not shared)', '● ● 外層電子對（不共用）')
+        ]) + '<p class="chemNote">' + noteLines.join(' ') + '</p>';
+        caption = bi('Ionic compounds form giant lattices, not molecules: these are non-bonding outer-electron pairs on an ion, not directional covalent lone pairs.',
+          '離子化合物形成巨型晶格，並非分子：呢啲係離子上嘅非鍵結外層電子對，唔係有方向性嘅共價孤對電子。');
       } else {
       const spec = MOLECULES[c.id];
       if (spec && spec.graph) {
@@ -5348,6 +5363,19 @@ function chemistryDiagram(c, kind) {
     if (zShown) yieldNow = cardCollides(zc);
     if (!yieldNow && cShown) yieldNow = cardCollides(cc);
     document.body.classList.toggle('zone-yield', yieldNow);
+    syncScrim(zShown || cShown);
+  }
+  /* The scrim is driven from here because this is the one function every
+     show-path and every hide-path of both announcement cards already calls.
+     Driving it from the cards' own show/hide would have meant four call sites
+     and a class that goes stale the first time a fifth path is added - which
+     is exactly how the HUD ended up dimmed with nothing on screen. `on` is
+     passed in rather than read back off the DOM so the answer is the one the
+     caller just decided, not one frame behind it. */
+  function syncScrim(on) {
+    const el = $('scrim');
+    if (el) el.classList.toggle('show', !!on);
+    document.body.classList.toggle('announce-on', !!on);
   }
 
   function showZoneCard(k, force) {

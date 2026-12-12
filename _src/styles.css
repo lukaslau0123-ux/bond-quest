@@ -21,6 +21,37 @@
   --fs-body:23px;
   --fs-lg:26px;
   --fs-xl:33px;
+
+  /* ---------- layer ladder ----------
+     Every "it paints over the wrong thing" bug in this file had the same cause:
+     a z-index picked in isolation, next to whichever rule was being written
+     that day. `#bigHint` was 57 and `#chapterCard` was 24, so the training
+     banner painted straight through the chapter announcement; `.modal` was 25,
+     so the banner outranked every dialog too. Nobody could see the order by
+     reading the sheet, because there was no order to see.
+
+     There is one now, and it is the only place a layer number is decided:
+
+       scene   0   the WebGL world
+       hud     5   bars, panel, map, prompt — reference the player reads
+       raised 12   things that slide out of the HUD (quest tab)
+       banner 30   the training banner (coaching copy)
+       veil   33   the scrim that dims everything below `announce`
+       announce 35 the chapter card, 36 the region card — read once,
+                   over the world
+       screen 40   full-screen start and end screens
+       modal  50   every .modal (dialog, quiz, recap, shop, map …)
+       drawer 55   the glossary drawer (opens *from* a modal, so above it)
+       float  60   transient combat text (pointer-events:none)
+       cine   80   teleport fade; gacha 120 and the perfect banner 140 keep
+                   their own numbers because they are cinematic one-offs that
+                   nothing else in the sheet competes with.
+
+     A new surface picks a rung; it never invents a number. The numbers stay
+     literal rather than becoming custom properties: verify.mjs reads
+     `.modal{z-index:N}` and `#chapterCard{z-index:N}` out of the source to
+     prove the chapter card sits under the dialogs, and a var() indirection
+     would make that check unreadable to the gate it exists for. */
 }
 /* font-size here is the inheritance base for the ~100 classes that never set
    their own size. It used to fall through to the browser default of 16 px, so
@@ -45,10 +76,10 @@ body{-webkit-user-select:none;user-select:none}
    It used to be a single row pinned by `right:272px`, with `.pill` set to
    `flex:0 1 auto; text-overflow:ellipsis` and a wrap that only switched on
    below 1052 px. The 1052 came from the opening screen's strings ("Ionic
-   Plains", "0 / 9", "00:00", "⚡ XP 0", "◉ 0", "🔥 0 ×1.0") - 766 px of
+   Plains", "0 / 9", "00:00", the XP / gold / potion counters) - 766 px of
    content, the smallest values the read-outs ever hold. Measured as shipped,
    the same bar needs 857.5 px on the first frame and 947.1 px once the numbers
-   are real (4-digit XP and gold, a 2-digit streak at ×2.5), so between 1053 and
+   are real (4-digit XP and gold, a 2-digit streak at ?2.5), so between 1053 and
    1143 px the row was up to 90 px short and the pills answered by ellipsising
    in place: at 1053x720 scorePill was 70 px wide for 101 px of text, goldPill
    45.2 for 60, streakPill 80.9 for 119. Three read-outs privately clipped while
@@ -59,7 +90,7 @@ body{-webkit-user-select:none;user-select:none}
    `.pill` is `flex:0 0 auto` (a read-out is never the thing that gives way) and
    the bar wraps, which converts overflow into a second row instead of into
    "⚡ XP…". Verified at 19 widths with both the real strings and a deliberately
-   absurd set (5-digit XP, 999 streak, ×9.9): 0 clipped, 0 overflowing.
+   absurd set (5-digit XP, 999 streak, ?9.9): 0 clipped, 0 overflowing.
    `--hudTop` in game.js follows the bar's measured height, so the panel, tab
    and combo badge sit below however many rows it ends up taking. */
 /* ---------- top bar ----------
@@ -114,7 +145,7 @@ body{-webkit-user-select:none;user-select:none}
    canvas#scene at 1440x900, 796x734, 971x734 and 1424x734. */
 /* `top:100%` instead of `top:44px`: the menu hangs off the bar's real bottom
    edge, so it clears a two-row bar instead of landing on the second row. */
-.moreMenu{position:absolute;top:calc(100% + 4px);right:6px;z-index:60;display:flex;flex-direction:column;gap:2px;
+.moreMenu{position:absolute;top:calc(100% + 4px);right:6px;z-index:22;display:flex;flex-direction:column;gap:2px;
   min-width:250px;padding:7px;border-radius:14px;background:rgba(9,18,22,.97);
   border:1px solid rgba(143,240,200,.28);box-shadow:0 18px 40px rgba(0,0,0,.5);
   pointer-events:auto}
@@ -278,7 +309,7 @@ body{-webkit-user-select:none;user-select:none}
 /* ---------- kid-friendly big step banner ---------- */
 @keyframes bhPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}
 @keyframes bhFloat{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-6px)}}
-#bigHint.bh{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(24px);z-index:57;
+#bigHint.bh{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(24px);z-index:30;
   display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;opacity:0;
   transition:opacity .3s,transform .3s;padding:9px 26px;border-radius:18px;
   background:linear-gradient(180deg,rgba(10,26,24,.94),rgba(8,18,20,.94));
@@ -378,12 +409,12 @@ body{-webkit-user-select:none;user-select:none}
 }
 
 /* ---------- toast ---------- */
-#toastWrap{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+#toastWrap{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:58;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .toast{background:rgba(20,34,30,.92);border:1px solid rgba(140,240,200,.4);border-radius:10px;padding:9px 18px;font-size:22.85px;color:#d8fff0;animation:toastIn .25s ease;backdrop-filter:blur(8px)}
 @keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 
 /* ---------- screens / modals ---------- */
-.screen{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(24,52,48,.7),rgba(5,9,11,.94))}
+.screen{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,rgba(24,52,48,.7),rgba(5,9,11,.94))}
 .screen.show{display:flex}
 .startCard{width:min(880px,94vw);background:rgba(10,18,22,.9);border:1px solid rgba(140,240,200,.22);border-radius:22px;padding:34px 36px;backdrop-filter:blur(14px);box-shadow:0 24px 70px rgba(0,0,0,.55)}
 .kicker{font-size:22.15px;letter-spacing:2.5px;text-transform:uppercase;color:#6fc9a8;margin-bottom:10px}
@@ -413,7 +444,46 @@ body{-webkit-user-select:none;user-select:none}
 .primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
 .startHint{text-align:center;font-size:22.33px;color:#6f8d82;margin-top:14px}
 
-.modal{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:rgba(4,8,10,.66);backdrop-filter:blur(4px)}
+/* ---------- announcement scrim (P1) ----------
+   One veil, shared by every card that owns the screen: the chapter card and the
+   region card. Before this, a "The Bond Awakens" card landed on a fully lit
+   HUD - a quest panel, a minimap, four meters and a training banner all at full
+   contrast around it - so nothing told the eye where to start reading.
+
+   It sits between the banner rung and the announce rung of the ladder, which is
+   the whole point of having a ladder: the card is the only thing above the
+   darkening, so it is the only thing at full contrast by construction, not by
+   remembering to add a `filter` somewhere.
+
+   `pointer-events:none` is deliberate. These cards are announcements over a
+   world the player can keep walking through; a scrim that swallowed clicks
+   would turn a 3-second orientation cue into a modal wall. The body class is
+   the switch, so a third announcement reuses this element instead of growing a
+   second, slightly different black. */
+#scrim{position:fixed;inset:0;z-index:33;background:rgba(4,8,10,.62);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .32s ease,visibility 0s linear .32s}
+#scrim.show{opacity:1;visibility:visible;transition:opacity .32s ease,visibility 0s}
+/* The HUD steps back while an announcement is up. Dimmed rather than removed:
+   the player still needs to see that the panel and the meters are THERE, so the
+   screen reads as "one thing is talking", not "the game changed shape". 0.2 is
+   the value the report asked for and it is low enough that the card wins the
+   eye at a glance. */
+body.announce-on #questPanel,
+body.announce-on #qpTab,
+body.announce-on #minimap,
+body.announce-on #meterStack,
+body.announce-on #topbar,
+body.announce-on #controlsHint,
+body.announce-on #lockHint{opacity:.2;transition:opacity .32s ease}
+/* Training copy is coaching, not scenery: it must never share the screen with a
+   story announcement, because the two are the loudest text in the game and they
+   compete for the same band. showChapter() already defers the card while
+   `tut-active`; this is the belt to that braces, so a future path that forgets
+   the guard cannot reproduce the original screenshot. */
+body.announce-on #bigHint.bh{opacity:0;visibility:hidden}
+
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(4,8,10,.66);backdrop-filter:blur(4px)}
 .modal.show{display:flex}
 .modalCard{width:min(620px,94vw);max-height:90vh;overflow:hidden;display:flex;flex-direction:column;background:rgba(11,19,23,.97);border:1px solid rgba(140,240,200,.22);border-radius:20px;padding:26px 28px;box-shadow:0 30px 80px rgba(0,0,0,.6);animation:cardIn .22s cubic-bezier(.2,.9,.3,1)}
 .modal.wide .modalCard{width:min(880px,96vw)}
@@ -557,6 +627,14 @@ body{-webkit-user-select:none;user-select:none}
   #dialogModal .modalCard.quizMode .chemCaption{margin-top:6px;font-size:22px;line-height:1.4}
   #dialogModal .modalCard.quizMode .chemKey{display:none}
 }
+/* The key repeats what the legend above it already says, so it is the first
+   thing to go when the column is tight. At 1440x900 it was the last 33px that
+   made the body scroll: measured body 607.4 client against 646 scroll, and
+   every one of those 39px was this block. Hidden to 940px so the two-line
+   caption the counting step needs still fits without a scrollbar. */
+@media (min-width:801px) and (max-height:940px){
+  #dialogModal .modalCard.quizMode .chemKey{display:none}
+}
 /* 1366x768 and 1280x800 are the two commonest school laptops and they are the
    tightest desktop case: 737 px of card against 601 px of question. The quote
    is already on screen behind the dialog in the quest panel, so on these
@@ -593,7 +671,7 @@ body{-webkit-user-select:none;user-select:none}
      is the only place the bond counts are written. It comes down a step and the
      drawing gives back the room instead ??measured 24-29 px over the fold at
      1366x768 before this, with no answer actually removed. */
-  #dialogModal .modalCard.quizMode .bondLegend{font-size:17px;line-height:1.25;margin-top:4px;gap:2px 12px}
+  #dialogModal .modalCard.quizMode .bondLegend{font-size:18.5px;line-height:1.3;margin-top:5px;gap:3px 14px}
   #dialogModal .modalCard.quizMode .chemArt{min-height:58px}
   #dialogModal .modalCard.quizMode .chemFormula{font-size:37.5px;margin-bottom:4px}
   #dialogModal .modalCard.quizMode .chemCaption{display:none}
@@ -622,12 +700,12 @@ body{-webkit-user-select:none;user-select:none}
 .duelBar.covalent{border-color:rgba(122,222,164,.34);background:linear-gradient(150deg,rgba(17,46,38,.92),rgba(9,26,23,.92))}
 .duelBar.metallic{border-color:rgba(255,216,106,.34);background:linear-gradient(150deg,rgba(48,40,20,.92),rgba(27,22,12,.92))}
 .duelHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
-.duelKicker{font-size:21.25px;font-weight:850;letter-spacing:.12em;color:#8ff0c8}
+.duelKicker{font-size:23px;font-weight:850;letter-spacing:.12em;color:#8ff0c8}
 .duelBar.ionic .duelKicker{color:#9fd8ff}
 .duelBar.metallic .duelKicker{color:#ffd86a}
-.duelName{font-size:24.38px;font-weight:750;color:#f0fff9;letter-spacing:.02em}
-.duelState{margin-left:auto;font-size:21.25px;font-weight:700;letter-spacing:.08em;color:#b5d9ce;
-  padding:3px 9px;border-radius:6px;background:rgba(255,255,255,.06)}
+.duelName{font-size:26.5px;font-weight:750;color:#f0fff9;letter-spacing:.02em}
+.duelState{margin-left:auto;font-size:23px;font-weight:700;letter-spacing:.08em;color:#b5d9ce;
+  padding:3px 10px;border-radius:6px;background:rgba(255,255,255,.06)}
 .duelTrack{position:relative;height:12px;border-radius:7px;background:rgba(0,0,0,.42);overflow:hidden;
   border:1px solid rgba(255,255,255,.07)}
 .duelFill{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#3f8f76,#8ff0c8);
@@ -652,9 +730,9 @@ body{-webkit-user-select:none;user-select:none}
   100%{box-shadow:0 0 0 0 rgba(255,216,106,0)}
 }
 .duelFoot{display:flex;align-items:baseline;gap:12px;margin-top:8px}
-.duelHp{font-size:22.5px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
-.duelHpTag{font-size:21.25px;letter-spacing:1.1px;font-weight:900;color:#8ff0c8;opacity:.85;margin-right:7px;padding:2px 6px;border-radius:6px;background:rgba(143,240,200,.13);border:1px solid rgba(143,240,200,.3)}
-.duelLine{font-size:21.25px;line-height:1.35;color:#8fb3a9;flex:1}
+.duelHp{font-size:24.5px;font-weight:800;color:#e7fff6;font-variant-numeric:tabular-nums}
+.duelHpTag{font-size:23px;letter-spacing:1.1px;font-weight:900;color:#8ff0c8;opacity:.85;margin-right:7px;padding:2px 7px;border-radius:6px;background:rgba(143,240,200,.13);border:1px solid rgba(143,240,200,.3)}
+.duelLine{font-size:23px;line-height:1.35;color:#8fb3a9;flex:1}
 /* The strike report. It prints the arithmetic because the difference between
    "clean" and "needed a retry" is the whole mechanic, and a vague sparkle effect
    would hide exactly the number the player needs to learn from. */
@@ -742,8 +820,8 @@ body{-webkit-user-select:none;user-select:none}
 .elementCards.p3>i{font-size:24.38px}
 .elementCards.p1>div{width:124px;min-height:124px;background:linear-gradient(145deg,#2b4a45,#16292f);border-color:#7bbf9d}
 .elementCards.p1 b{font-size:51px}
-.chemQuestion .qBlock{font-size:27.19px;line-height:1.42;font-weight:680;margin:2px 0 7px;color:#f0faf6}
-.chemQuestion .qZh{font-size:22.85px;line-height:1.5;margin-bottom:14px;color:#94b5aa}
+.chemQuestion .qBlock{font-size:28.5px;line-height:1.42;font-weight:680;margin:2px 0 7px;color:#f0faf6}
+.chemQuestion .qZh{font-size:24.5px;line-height:1.5;margin-bottom:14px;color:#94b5aa}
 .chemQuestion .options{gap:10px}
 .chemQuestion .opt{display:grid;grid-template-columns:30px 1fr 20px;align-items:center;gap:10px;min-height:57px;padding:10px 12px;font-size:23.53px;border-color:rgba(163,205,194,.18);background:rgba(255,255,255,.037)}
 .optLetter{display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(255,255,255,.18);border-radius:8px;color:#9fbcb2;font-size:22.48px;font-weight:750}
@@ -766,15 +844,15 @@ body{-webkit-user-select:none;user-select:none}
 #dialogModal .modalFoot .primary{font-size:23.15px;padding:11px 20px}
 #dialogModal .kbdHint{margin-top:10px;color:#6e9186;font-size:22.15px;text-align:right}
 /* Pair counter is a scaffold, never a memory-only blank. */
-.pairsAsk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0}
+.pairsAsk{margin:9px 0}
 .pairsAsk label{gap:8px;padding:12px;border:1px solid rgba(255,255,255,.11);border-radius:12px;background:rgba(255,255,255,.025)}
-.pairsAsk label>span{font-size:22.15px;font-weight:750;letter-spacing:.04em;color:#d5eae3}
-.pairsAsk label small{display:block;margin-top:3px;font-size:21.65px;font-weight:400;letter-spacing:0;color:#789c90}
-.numberStepper{display:grid;grid-template-columns:38px 1fr 38px;gap:5px}
-.numberStepper button{height:43px;border:1px solid rgba(143,240,200,.25);border-radius:8px;background:rgba(95,208,168,.09);color:#caffeb;font-size:28.38px;cursor:pointer}
+.pairsAsk label>span{font-size:23.5px;font-weight:750;letter-spacing:.04em;color:#d5eae3}
+.pairsAsk label small{display:block;margin-top:3px;font-size:22px;font-weight:400;letter-spacing:0;color:#8aa89d}
+.numberStepper{display:grid;grid-template-columns:46px 1fr 46px;gap:6px}
+.numberStepper button{height:50px;border:1px solid rgba(143,240,200,.25);border-radius:8px;background:rgba(95,208,168,.09);color:#caffeb;font-size:32px;cursor:pointer}
 .numberStepper button:hover{background:rgba(95,208,168,.20);border-color:#8ff0c8}
-.pairsAsk .numberStepper input{width:100%;min-width:0;height:43px;font-size:27.19px;padding:0 4px}
-.electronTotal{padding:9px 12px;border-radius:8px;background:rgba(118,207,255,.07);color:#9fcbe0;font-size:22.48px;text-align:center;margin:7px 0 7px}
+.pairsAsk .numberStepper input{width:100%;min-width:0;height:50px;font-size:30px;padding:0 4px}
+.electronTotal{padding:10px 12px;border-radius:8px;background:rgba(118,207,255,.07);color:#a8d2e6;font-size:24px;text-align:center;margin:7px 0 7px}
 .pairCheck{margin-top:0!important;padding:11px 18px!important}
 .challengeComplete{padding:15px 18px;border:1px solid rgba(143,240,200,.35);border-radius:14px;background:linear-gradient(110deg,rgba(58,149,116,.16),rgba(61,116,155,.10));text-align:center}
 .challengeComplete>span{font-size:22.85px;font-weight:800;letter-spacing:.11em;color:#9ff0cb}
@@ -796,28 +874,40 @@ body{-webkit-user-select:none;user-select:none}
 
 /* Chapter transition card ??fired when a completed quest hands over to a
    quest in a different chapter. Genshin-style: kicker, title, one line. */
-/* 24 sits above the HUD (5) and the quest tab (12) but below .modal (25):
-   a chapter announcement is scenery, and it used to paint over an open
-   dialog because it outranked every modal at 62. */
-#chapterCard{position:fixed;left:50%;top:16%;transform:translate(-50%,-10px);z-index:24;width:min(520px,calc(100vw - 40px));padding:18px 24px 20px;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.9,.3,1);background:linear-gradient(180deg,rgba(9,20,24,.95),rgba(9,20,24,.82));border:1px solid rgba(127,217,180,.35);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+/* 35 sits above the scrim (33), so the announcement is the only thing at full
+   contrast while it is up, and below .modal (50): a chapter announcement is
+   scenery, and it used to paint over an open dialog because it outranked every
+   modal at 62. See the layer ladder in :root. */
+#chapterCard{position:fixed;left:50%;top:16%;transform:translate(-50%,-10px);z-index:35;width:min(460px,calc(100vw - 40px));padding:15px 20px 15px;text-align:center;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.9,.3,1);background:linear-gradient(180deg,rgba(9,20,24,.97),rgba(9,20,24,.9));border:1px solid rgba(127,217,180,.35);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
 #chapterCard::after{content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);width:64%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,216,106,.8),transparent)}
 #chapterCard.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
-#chapterCard>span{display:block;font-size:22.15px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#7fd9b4}
-#chapterCard>b{display:block;margin:7px 0 0;font-size:33.25px;letter-spacing:.06em;color:#f2fff9;line-height:1.12}
-#chapterCard>p{margin:8px 0 0;font-size:23px;line-height:1.55;color:#a9c9bd}
-#chapterNext{display:block;margin:12px 0 0;padding-top:11px;border-top:1px solid rgba(127,217,180,.22);font-size:22.7px;line-height:1.55;color:#ffd86a;text-align:left}
-@media (max-width:900px){#chapterCard{top:12%;padding:14px 18px 16px}#chapterCard>b{font-size:26px}#chapterCard>p{font-size:22.7px}}
+#chapterCard>span{display:block;font-size:21.5px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:#7fd9b4}
+#chapterCard>b{display:block;margin:5px 0 0;font-size:29.5px;letter-spacing:.05em;color:#f2fff9;line-height:1.14}
+#chapterCard>p{margin:6px 0 0;font-size:22.7px;line-height:1.45;color:#a9c9bd}
+/* The route instruction used to be a bare yellow sentence appended to the card
+   and pushed to the left edge, so it read as a stray caption rather than as
+   part of the announcement. It is the ONE line the player has to act on, so it
+   gets a label of its own, an accent rail and the card's own alignment - it is
+   the last thing read and the first thing remembered. */
+#chapterNext{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:baseline;
+  margin:11px 0 0;padding:9px 11px 9px 12px;border-radius:10px;
+  font-size:22.15px;line-height:1.45;color:#ffe6a4;text-align:left;
+  background:linear-gradient(90deg,rgba(255,216,106,.13),rgba(255,216,106,.04));
+  border-left:3px solid rgba(255,216,106,.75)}
+#chapterNext::before{content:"NEXT";font-size:20.5px;font-weight:800;letter-spacing:.14em;
+  color:#ffd86a;align-self:center}
+@media (max-width:900px){#chapterCard{top:12%;padding:13px 16px 14px}#chapterCard>b{font-size:25.35px}#chapterCard>p{font-size:22.15px}}
 /* On a phone the chapter card covers the quest panel and the training banner,
    and at .82 the body copy had both of them ghosting through it. An
    announcement that is read once must be opaque; the layered look only works
    on a desktop where it does not sit over other text. */
 @media (max-width:620px){
-  #chapterCard{top:9%;width:calc(100vw - 24px);padding:13px 15px 15px;
+  #chapterCard{top:9%;width:calc(100vw - 24px);padding:12px 14px 13px;
     background:linear-gradient(180deg,rgba(9,20,24,.985),rgba(9,20,24,.97));
     box-shadow:0 20px 48px rgba(0,0,0,.72),0 0 0 1px rgba(0,0,0,.35)}
   #chapterCard>b{font-size:25.35px;line-height:1.16}
   #chapterCard>p{font-size:22.15px;line-height:1.45}
-  #chapterNext{font-size:21.75px;line-height:1.45;margin-top:9px;padding-top:8px}
+  #chapterNext{font-size:21.75px;line-height:1.45;margin-top:9px;padding:8px 9px 8px 10px}
 }
 @media (prefers-reduced-motion:reduce){.challengeComplete.perfect{animation:none}}.challengeComplete h2{margin:5px 0;font-size:39.5px;color:#f0fff8}.challengeComplete p{margin:0;color:#a9cabe;font-size:23px}
 
@@ -1062,12 +1152,17 @@ body{-webkit-user-select:none;user-select:none}
   }
 }
 
-/* Electron counting: the two boxes the F4E brief asks for */
-.pairsAsk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:9px 0}
-/* Two boxes stacked as flex items because each label is `flex:0 0 auto` and
-   wider than half the column, so they wrapped onto separate rows and the pair
-   block measured 264 px - the single biggest consumer on the counting step. */
-.pairsAsk label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:22.7px;color:#a9c9bf}
+/* Electron counting: the two boxes the F4E brief asks for.
+   A wrapping flex row rather than `grid-template-columns:1fr 1fr`. Two equal
+   columns split the width in half no matter how narrow the column gets, so the
+   card's own minimum (a 38px stepper button, the digit box, another 38px) could
+   exceed its half and paint over its neighbour. With flex the card states the
+   width it actually needs and the second one drops to its own row instead. */
+.pairsAsk{display:flex;flex-wrap:wrap;gap:10px;margin:9px 0}
+.pairsAsk label{flex:1 1 220px}
+/* Each card stacks its own text over its stepper: the label is a block, the
+   caption sits under it, and the stepper is the last row. */
+.pairsAsk label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:23.5px;color:#a9c9bf}
 .pairsAsk label span{letter-spacing:.01em}
 .pairsAsk input{width:104px;height:46px;padding:0 12px;border-radius:10px;border:1px solid rgba(140,240,200,.32);
   background:rgba(6,14,16,.85);color:#eafff6;font-size:28.38px;font-weight:700;line-height:1;font-family:var(--uiFont,'inherit');text-align:center;
@@ -1188,7 +1283,7 @@ body{-webkit-user-select:none;user-select:none}
 .sumFootNote{font-size:22.33px;color:#6f8d82;margin-top:14px;line-height:1.6}
 
 /* ---------- glossary drawer ---------- */
-#glossaryDrawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,94vw);z-index:28;background:rgba(9,16,20,.98);border-left:1px solid rgba(140,240,200,.2);transform:translateX(105%);transition:transform .28s cubic-bezier(.3,.9,.3,1);display:flex;flex-direction:column}
+#glossaryDrawer{position:fixed;top:0;right:0;bottom:0;width:min(400px,94vw);z-index:55;background:rgba(9,16,20,.98);border-left:1px solid rgba(140,240,200,.2);transform:translateX(105%);transition:transform .28s cubic-bezier(.3,.9,.3,1);display:flex;flex-direction:column}
 #glossaryDrawer.show{transform:none}
 .drawerHead{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid rgba(255,255,255,.1);font-size:23.53px;font-weight:500}
 /* ---------- glossary: three tiers that can be told apart ----------
@@ -1373,9 +1468,9 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .hintBox b{color:#fff6dc;font-weight:600}
 
 /* ---------- coach marks ---------- */
-#coachHole{position:fixed;display:none;z-index:60;pointer-events:none;border-radius:14px;
+#coachHole{position:fixed;display:none;z-index:70;pointer-events:none;border-radius:14px;
   border:2px solid rgba(143,240,200,.95);box-shadow:0 0 0 9999px rgba(4,10,14,.72);transition:all .22s ease}
-#coachCard{position:fixed;display:none;z-index:61;width:330px;background:rgba(10,20,24,.98);
+#coachCard{position:fixed;display:none;z-index:71;width:330px;background:rgba(10,20,24,.98);
   border:1px solid rgba(143,240,200,.4);border-radius:16px;padding:16px 18px;box-shadow:0 20px 54px rgba(0,0,0,.6)}
 .coachStep{font-size:21.95px;letter-spacing:1.2px;color:#6f9e8d}
 .coachTitle{font-size:23.53px;font-weight:500;color:#eafaf4;margin-top:5px}
@@ -1448,8 +1543,28 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 
 .lg-wp{background:#7fe8e0}
 
-.qpBtnRow{display:flex;gap:8px;margin:8px 10px 10px}
-.qpBtnRow .qpMapBtn{margin:0;flex:1;padding:9px 6px}
+/* One row, three verbs (P3). The teleport takes the free space and the two
+   icon-sized buttons keep a fixed, square-ish footprint, so the row is the same
+   height at every panel width instead of reflowing into two lines when the
+   labels get long. `min-width:0` on the primary is what lets it shrink - a
+   flex item's default `min-width:auto` refuses to go under its text, which is
+   how a "one row" layout quietly becomes two. */
+.qpBtnRow{display:flex;gap:6px;margin:8px 10px 10px;align-items:stretch}
+/* `nowrap` is load-bearing: at the panel's 328 px the label plus its keycap is
+   ~10 px wider than the button, so without it the text wrapped to two lines and
+   the row grew from 48 px to 82 - taller than the card it sits under. The label
+   stays the full "Take me there" because it is the only filled button in the
+   panel and the verb is the whole point; the size gives back the 10 px. */
+.qpBtnRow .qpGo{flex:1 1 auto;min-width:0;margin:0;width:auto;display:flex;align-items:center;justify-content:center;gap:2px;
+  white-space:nowrap;font-size:21px}
+/* 52 px, not 44: at 44 the content box is 36 px and "Warp" at the card's 22.48 px
+   type truncated to "W…" (measured on the 328 px panel). The width grew and the
+   label dropped to 17 px so the word still fits whole - a button that reads "W…"
+   is worse than one that is 8 px wider. */
+.qpBtnRow .qpMapBtn{margin:0;flex:0 0 auto;width:52px;min-width:52px;padding:8px 3px;font-size:17px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  line-height:1.05;text-align:center;overflow:hidden}
+.qpBtnRow .qpMapBtn span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qpBtnRow .qpMapBtn kbd{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
 /* Take me there: the control that turns nine walks into nine questions. It has
    to read as the panel's one action, so it is the only filled button in the
@@ -1464,9 +1579,11 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .qpGo:disabled{background:rgba(255,255,255,.06);color:#6f8d84;border-color:rgba(255,255,255,.12);
   cursor:default;box-shadow:none}
 .qpGo:disabled kbd{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+/* The time budget stays inside the objective card: it answers "how long is this
+   walk", which is a fact about the objective, not about the button row. */
 .qpEta{margin-top:6px;font-size:21.5px;line-height:1.35;color:#7ea79a}
 
-.tpPop{position:absolute;display:none;z-index:6;width:208px;padding:11px 13px;border-radius:12px;
+.tpPop{position:absolute;display:none;z-index:14;width:208px;padding:11px 13px;border-radius:12px;
   background:rgba(8,18,22,.97);border:1px solid rgba(127,232,224,.45);
   box-shadow:0 14px 34px rgba(0,0,0,.6);transform:translate(-50%,-100%)}
 .tpPop.show{display:block}
@@ -1541,7 +1658,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .wxTap b{color:#8ff0c8;font-weight:500}
 #dotcrossModal .modalFoot .primary{padding:13px 30px;font-size:23.68px}
 #dotcrossModal .modalFoot .ghost{padding:11px 18px;font-size:23px}
-/* 錯誤卡片指出位置時，原子周圍的脈衝環 */
+/* Ring pulse behind the hit marker: bright, dim, bright. */
 @keyframes dcRing{0%{opacity:.35}50%{opacity:1}100%{opacity:.35}}
 .dcHi{animation:dcRing 1.1s infinite}
 @media (max-width:620px){
@@ -1555,7 +1672,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
    Collapsible quest panel + UI polish pass
    ============================================================ */
 
-#vignette{position:fixed;inset:0;z-index:0;pointer-events:none;
+#vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(125% 95% at 50% 42%,rgba(0,0,0,0) 40%,rgba(3,10,14,.22) 74%,rgba(2,7,11,.52) 100%)}
 
 /* ---- panel shell ---- */
@@ -1613,7 +1730,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
    Shown once per region on arrival, then it gets out of the way on its own.
    This is the one moment the game states what a region is FOR, so it carries
    the course line and the takeaway rather than just the name. */
-#zoneCard{position:fixed;left:50%;top:15%;transform:translate(-50%,-14px);z-index:23;
+#zoneCard{position:fixed;left:50%;top:15%;transform:translate(-50%,-14px);z-index:36;
   width:min(520px,calc(100vw - 40px));box-sizing:border-box;padding:18px 22px 16px;
   border-radius:18px;pointer-events:none;
   background:linear-gradient(160deg,rgba(10,26,25,.94),rgba(8,20,24,.96));
@@ -1654,7 +1771,7 @@ body.zone-yield #lockHint{opacity:0;pointer-events:none}
      - it takes the element out of layout, so the canvas really releases the
        space instead of leaving a ghost box behind a transparent panel;
      - `layoutTrialStack()` already treats `display:none` as "no map to collide
-       with" (`getComputedStyle(map).display === 'none'` → early return), so a
+       with" (`getComputedStyle(map).display === 'none'` →early return), so a
        collapsed map cannot be counted as an obstacle and push the tutorial into
        its cramped mode;
      - it matches what the existing `body.tut-cramped` / `body.intro-trial` rules
@@ -1812,7 +1929,7 @@ body.is-touch #touchTip{display:block}
   animation:floatUp .95s ease-out forwards;white-space:nowrap}
 .floatReward.big{font-size:28.38px;color:#8ff0c8}
 @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{transform:translateY(-48px);opacity:0}}
-#comboBadge{position:fixed;top:calc(var(--hudTop,62px) + 58px);left:50%;transform:translateX(-50%) scale(.9);z-index:58;pointer-events:none;
+#comboBadge{position:fixed;top:calc(var(--hudTop,62px) + 58px);left:50%;transform:translateX(-50%) scale(.9);z-index:24;pointer-events:none;
   background:linear-gradient(100deg,rgba(255,160,70,.95),rgba(143,240,200,.92));
   color:#0d1418;border:1px solid rgba(255,255,255,.6);border-radius:999px;padding:6px 20px;
   font-size:23.15px;font-weight:800;letter-spacing:1.4px;white-space:nowrap;
@@ -1820,9 +1937,9 @@ body.is-touch #touchTip{display:block}
   opacity:0;transition:opacity .2s,transform .2s}
 #comboBadge.show{opacity:1;transform:translateX(-50%) scale(1)}
 #hurtFlash{position:fixed;inset:0;background:radial-gradient(circle,transparent 40%,rgba(220,60,60,.55));
-  opacity:0;pointer-events:none;z-index:55;transition:opacity .15s}
+  opacity:0;pointer-events:none;z-index:44;transition:opacity .15s}
 /* hit feedback: a warm screen bloom that flashes for ~90ms when a blow lands */
-#hitFlash{position:fixed;inset:0;pointer-events:none;z-index:56;opacity:0;
+#hitFlash{position:fixed;inset:0;pointer-events:none;z-index:44;opacity:0;
   mix-blend-mode:screen;transition:opacity .09s;
   background:radial-gradient(circle at 50% 55%,rgba(255,255,255,.24),rgba(255,214,150,.16) 38%,transparent 72%)}
 
@@ -2066,7 +2183,7 @@ body.tut-active #dodgeMeter{display:none}
 /* correct-answer juice */
 .correctParticle{position:fixed;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;
   left:0;top:0;background:var(--pc,#8ff0c8);box-shadow:0 0 10px var(--pc,#8ff0c8);
-  animation:correctBurst .72s cubic-bezier(.15,.75,.28,1) forwards;pointer-events:none;z-index:70}
+  animation:correctBurst .72s cubic-bezier(.15,.75,.28,1) forwards;pointer-events:none;z-index:60}
 @keyframes correctBurst{
   0%{opacity:1;transform:translate(0,0) scale(.7)}
   70%{opacity:1}
@@ -2407,7 +2524,7 @@ t   table: fixed columns, tabular numerals, and a row per question. */
      bottom of the screen is what the banner then has to clear, so it parks
      clear of it with a gutter instead of colliding with it. */
   body.tut-active #hpMeter,body.tut-active #skillMeter,body.tut-active #ultMeter,body.tut-active #dodgeMeter{display:none}
-  body.tut-active #bigHint.bh{bottom:252px;z-index:70}
+  body.tut-active #bigHint.bh{bottom:252px;z-index:30}
   /* The minimap keeps its place (step 3 tells you to follow the beam, and the
      map is how you see where it goes) but gives up a third of its size for the
      length of the lesson: at 390x844 the banner's tallest step ended 3 px above
@@ -2645,7 +2762,7 @@ body:not(.meters-live) #ultMeter,body:not(.meters-live) #skillMeter{display:none
    the moment the trial ends. */
 body.intro-trial #controlsHint{opacity:0}
 /* ---- progressive disclosure of the economy read-outs ----
-   On the first frame XP, gold and the streak multiplier all read 0 / 0 / ×1.0.
+   On the first frame XP, gold and the streak multiplier all read 0 / 0 / ?1.0.
    Three zeros are not a reward - they are three unfamiliar numbers a beginner
    has no use for yet, competing with the one instruction that matters ("walk
    here"). They appear when the first point of XP or gold is earned, or the
@@ -3220,7 +3337,7 @@ body.is-touch .kbdHint{display:none}
 
   /* Five top-bar glyphs were 44 tall but 38-41.5 wide. One short axis is still
      a miss, so the floor goes on both. The bar is re-measured after this. */
-  /* The EN/中文 toggle was pinned at 38 px by an !important rule, making it the
+  /* The EN/ZH toggle was pinned at 38 px by an !important rule, making it the
      narrowest control on a phone - and the one a Chinese-speaking player needs
      first. Width has to win over that rule, so it is repeated per the media
      query it was declared in. */
@@ -3437,7 +3554,7 @@ body.is-touch #bigHint .bhSkip{min-height:44px}
   /* Real class names: the quest panel's icon and fold buttons. */
   .qpIcon{width:34px;height:34px;flex:0 0 34px}
   .qpFold{min-height:34px;min-width:34px;flex:0 0 auto;padding:6px 9px}
-  /* "Auto-fill shell · 1 ?? lost its price to an ellipsis on a phone, so the
+  /* "Auto-fill shell · 1 · lost its price to an ellipsis on a phone, so the
      button read as a free action. It wraps instead of hiding the cost. */
   #dcAutoBtn{white-space:normal!important;height:auto!important;min-height:40px;line-height:1.25;text-align:left;padding:6px 12px}
   .dcBracketBig{padding:9px 11px}
@@ -3466,11 +3583,15 @@ body.is-touch #bigHint .bhSkip{min-height:44px}
   /* A thumb target, and short enough that the time budget cannot push the next
      instruction out of the panel's scroll window. */
   .qpGo{min-height:42px;font-size:22.15px;padding:9px 10px}
+  .qpBtnRow .qpMapBtn{width:52px;min-width:52px;min-height:42px}
   /* Measured on 360x640: the objective card's own description is long enough
-     that "Take me there" sat at y=712 inside a panel whose visible band ends at
-     y=440 - the one control that ends the walking was the one thing you had to
-     scroll to find. It now pins to the bottom of the panel instead. */
-  #questPanel .qpGo{position:sticky;bottom:2px;z-index:2;box-shadow:0 -8px 14px rgba(6,16,20,.72)}
+      that "Take me there" sat at y=712 inside a panel whose visible band ends
+      at y=440 - the one control that ends the walking was the one thing you
+      had to scroll to find. It was pinned with `position:sticky` inside the
+      scrolling card. The button now lives in the panel's last row instead,
+      which is the structural version of the same fix: `.qpCur` is the only
+      scrolling child, so the row cannot be pushed below the fold at any
+      description length, and no sticky offset has to be kept in sync with it. */
   .qpEta{font-size:21.5px}
   /* Centered on the viewport, this pill landed on the ultimate meter: the meter
      column owns the right 160 px, so the hint stops short of the meter column
@@ -3634,7 +3755,11 @@ body.is-touch #bigHint .bhSkip{min-height:44px}
    never letterboxed by the height cap that used to shrink it to 0.61x. The other
    diagrams keep the shipping cap - raising it too stole an answer's room. */
 #dialogModal .modalCard.quizMode .chemArt{min-height:150px}
-#dialogModal .modalCard.quizMode .chemArt svg.ionicPairsSvg{max-height:none}
+/* The ionic canvas keeps its 680x200 ratio so it fills the column edge to edge;
+   it is capped in HEIGHT only, and `width:auto` was a mistake (it shrank the
+   column and pushed the caption off the card). The ion inside is drawn at
+   viewBox units large enough to survive the ~0.58x scale at 680 units wide. */
+#dialogModal .modalCard.quizMode .chemArt svg.ionicPairsSvg{max-height:150px}
 #dialogModal .modalCard.quizMode .chemArt svg:not(.ionicPairsSvg){max-height:150px}
 /* 720px-tall windows: the tightest tier. The story keeps two whole lines and
    scrolls; the duel bar's flavour sentence goes, exactly as the phone layout
@@ -3815,7 +3940,7 @@ body.tut-active #lockHint{opacity:0;pointer-events:none}
   #dialogModal .modalCard.quizMode .duelHp{font-size:19px}
   #dialogModal .modalCard.quizMode .duelHpTag{font-size:17px;letter-spacing:.2px;padding:1px 5px;margin-right:5px}
   /* .duelLine carries the one-line reason the bar is where it is ("A lattice of
-     + and − ions holds it together"). The phone block at line 848 already hides
+     + and −ions holds it together"). The phone block at line 848 already hides
      it; this is the same call for the quiz card, stated where the other quiz
      density lives. The same sentence is in the answer feedback the moment the
      player taps an option, so it is deferred, not deleted. */
