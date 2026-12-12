@@ -14,6 +14,12 @@
 <canvas id="scene"></canvas>
 <div id="vignette"></div>
 <div id="tpFade"></div>
+<!-- The one scrim every announcement shares. It is a sibling of #hud, not a
+     child, because the HUD is what it has to dim: a veil inside the HUD would
+     paint under the panels it is meant to push back. One element, one body
+     class (`scrim-on`), so a second announcement can never invent a second
+     scrim with a slightly different black. -->
+<div id="scrim" aria-hidden="true"></div>
 
 <div id="hud">
   <!-- Two groups, not ten loose boxes. A wrapping context per group means the
@@ -147,18 +153,23 @@
       </div>
       <div class="qpBar"><i id="qpBarFill" style="width:0%"></i></div>
       <div class="qpStep" id="qpStep"></div>
-      <!-- Walking to nine glowing stations was most of a beginner's first ten
-           minutes, so the objective card can now carry them there instead of
-           describing a heading and a distance. -->
-      <button class="qpGo" id="qpGoBtn" title="Teleport to the current objective">Take me there <kbd>G</kbd></button>
       <div class="qpEta" id="qpEta"></div>
     </div>
 
     <button class="qpToggle" id="qpToggle"><span id="qpToggleLabel">Quest list</span> <span id="qpCaret">▾</span></button>
     <div class="qpList" id="qpList"></div>
+    <!-- One row, three verbs. These used to be three separate full-width
+         blocks - a "Take me there" bar inside the objective card plus a
+         Map/Warp pair below the list - so the panel spent 96 px of a 280 px
+         column on controls and the text had to fight the buttons for the
+         remaining space. They are the same three actions a player takes on a
+         quest, so they share one row: the teleport keeps the width because it
+         is the primary verb, and Map/Warp shrink to their glyphs because
+         their keycaps already live in the tooltip and in the H hint. -->
     <div class="qpBtnRow">
-      <button class="qpMapBtn" id="qpMapBtn"><span id="qpMapLabel">Map</span> <kbd>M</kbd></button>
-      <button class="qpMapBtn" id="qpWpBtn"><span id="qpWpLabel">Warp</span> <kbd>T</kbd></button>
+      <button class="qpGo" id="qpGoBtn" title="Teleport to the current objective">Take me there <kbd>G</kbd></button>
+      <button class="qpMapBtn" id="qpMapBtn" title="World map (M)" aria-label="World map (M)"><span id="qpMapLabel">Map</span></button>
+      <button class="qpMapBtn" id="qpWpBtn" title="Waypoints (T)" aria-label="Waypoints (T)"><span id="qpWpLabel">Warp</span></button>
     </div>
   </div>
 
