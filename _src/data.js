@@ -28,8 +28,8 @@ const ZONES = {
        fog:0x8f9aa8, sky:0xaeb7c3, skyTop:0x49525f, skyBot:0xb2bac5, ground:[0.26,0.25,0.24],
        accent:'#ffd86a', accentSoft:'rgba(255,216,106,.16)', tone:[392, 587.3],
        course:{ en:'Metal only · delocalised electrons', zh:'只有金屬 · 離域電子' },
-       hint:{ en:'Positive ions sit in a sea. Nothing holds a single electron to one atom.',
-              zh:'正離子浸喺電子海。冇一粒電子屬於任何單一原子。' } },
+       hint:{ en:'A lattice of positive ions in a sea of delocalised electrons. The electrostatic attraction between them is the bond — so the metal conducts, and its layers slide.',
+              zh:'正離子晶格浸在離域電子海。它們之間的靜電吸引力就是金屬鍵 —— 所以金屬導電，離子層又可以滑動。' } },
   D: { key:'D', en:'Crystal Cavern',     zh:'晶體洞窟', cx: 60, cz: 60,
        fog:0x3b2f57, sky:0x322547, skyTop:0x1d1533, skyBot:0x5c4a86, ground:[0.10,0.08,0.19],
        accent:'#c9a6ff', accentSoft:'rgba(201,166,255,.16)', tone:[392, 659.3],
@@ -73,8 +73,10 @@ const COMPOUNDS = [
        different elements" has to be confronted. */
     trap:{ step:3, name:{ en:'A bond needs two different atoms', zh:'成鍵要兩粒不同原子' },
       en:'Iron cannot form a bond because a bond needs two different atoms.', zh:'鐵是單一元素，所以唔會成鍵 — 鍵要兩粒不同原子先成。',
-      why:{ en:'Fe is one element, and it still bonds. Every iron atom releases its outer electrons into a shared sea that all the positive ions attract — a metallic bond needs only ONE kind of atom. Requiring two different atoms is the ionic picture, not the metallic one.',
-            zh:'Fe 係單一元素，但一樣會成鍵。每粒鐵原子放出最外層電子形成共用電子海，所有正離子都被這片電子海吸引 — 金屬鍵只需要一種原子。要求兩種不同原子係離子鍵的想法，唔係金屬鍵。' } } },
+      why:{ en:'Fe is one element, and it still bonds. Every iron atom loses its outer electrons, which become delocalised electrons spread over the whole piece of metal; what is left is a lattice of Fe²⁺/Fe³⁺ positive ions. The metallic bond is the electrostatic attraction between those positive ions and the delocalised electrons — so it needs only ONE kind of atom. Requiring two different atoms is the ionic picture, not the metallic one.',
+            zh:'Fe 係單一元素，但一樣會成鍵。每粒鐵原子失去最外層電子，這些電子成為離域電子（delocalised electrons），分佈在整塊金屬之中；剩下的是 Fe²⁺/Fe³⁺ 正離子晶格。金屬鍵就是這些正離子與離域電子之間的靜電吸引力 —— 所以只需要一種原子。要求兩種不同原子係離子鍵的想法，唔係金屬鍵。' } },
+    note:{ en:'A metal is a lattice of positive ions in a sea of delocalised electrons. Nothing in it is a shared pair, and no electron belongs to one atom — which is why the same picture works for iron, copper and every other metal.',
+           zh:'金屬就是正離子晶格浸在離域電子海之中。裏面沒有共用電子對，也沒有電子屬於某一粒原子 —— 所以同一幅圖適用於鐵、銅及所有其他金屬。' } },
 
   { id:'o2', f:'O₂', zh:'氧氣', comp:2, ebeh:2, bond:2, pairs:{sym:'O', lone:2, bond:2}, tier:2,
     trap:{ step:3, name:{ en:'A double bond is two single bonds', zh:'雙鍵等於兩條單鍵' },
@@ -82,9 +84,21 @@ const COMPOUNDS = [
       why:{ en:'O=O is ONE double bond — a single region of shared electron density. A double bond is shorter and stronger than a single bond, not two weak bonds.',
             zh:'O=O 係一條雙鍵，即一處共用電子密度。雙鍵比單鍵更短更強，唔係兩條弱單鍵。' } } },
 
-  { id:'na', f:'Na', zh:'鈉', comp:3, ebeh:3, bond:3, tier:1 },
+  { id:'na', f:'Na', zh:'鈉', comp:3, ebeh:3, bond:3, tier:1,
+    note:{ en:'Sodium loses its single outer electron, so the lattice is Na⁺ ions in a sea of delocalised electrons. The electrostatic attraction between the Na⁺ ions and those delocalised electrons is the metallic bond.',
+           zh:'鈉失去它唯一一粒外層電子，所以晶格是 Na⁺ 離子浸在離域電子海中。Na⁺ 離子與那些離域電子之間的靜電吸引力就是金屬鍵。' } },
 
-  { id:'mgo', f:'MgO', zh:'氧化鎂', comp:1, ebeh:1, bond:1, struct:'lattice', tier:2, ions:[['Mg',2],['O',-2]] },
+  { id:'mgo', f:'MgO', zh:'氧化鎂', comp:1, ebeh:1, bond:1, struct:'lattice', tier:2, ions:[['Mg',2],['O',-2]],
+    /* Core misconception 1: "ionic bonding is just the transfer of electrons".
+       MgO is the cleanest place to confront it, because the transfer is obvious
+       (2 electrons, 2+ and 2- ions) and the thing the transfer does NOT explain -
+       why the ions stay together at all - is exactly what the player has to say. */
+    trap:{ step:3, name:{ en:'Electron transfer is the whole of ionic bonding', zh:'電子轉移就是離子鍵的全部' },
+      en:'Ionic bonding is only electron transfer, so once Mg²⁺ and O²⁻ have formed nothing else holds them together.', zh:'離子鍵只是電子轉移，所以 Mg²⁺ 同 O²⁻ 形成之後，就冇其他力量拉住佢哋。',
+      why:{ en:'Electron transfer only MAKES the ions. The ionic bond itself is the electrostatic attraction between those oppositely charged ions, and it acts in every direction through the giant lattice. If the attraction were not there, the lattice would fall apart even though the ions still exist.',
+            zh:'電子轉移只是「造出」離子。離子鍵本身係相反電荷離子之間嘅靜電吸引力，而且在巨型晶格中向四方八面作用。若冇這股吸引力，即使離子仍然存在，晶格都會散。' },
+      correct:{ en:'MgO is a giant ionic lattice. Each Mg²⁺ is attracted to every O²⁻ around it, and the other way round; that electrostatic attraction is the ionic bond, not the transfer step.',
+            zh:'MgO 是巨型離子晶格。每個 Mg²⁺ 都被周圍所有 O²⁻ 吸引（反之亦然）；這股靜電吸引力才是離子鍵，不是轉移那一步。' } } },
 
   { id:'mgcl2', f:'MgCl₂', zh:'氯化鎂', comp:1, ebeh:1, bond:1, struct:'lattice', tier:2,
     ions:[['Mg',2],['Cl',-1]]
@@ -130,12 +144,29 @@ const COMPOUNDS = [
   { id:'cu', f:'Cu', zh:'銅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2,
     trap:{ step:2, name:{ en:'Metal electrons are transferred to another atom', zh:'金屬電子轉移去另一粒原子' },
       en:'Copper conducts because electrons are transferred from Cu atoms to other atoms.', zh:'電子由 Cu 原子轉移去其他原子。',
-      why:{ en:'In metallic bonding the valence electrons are delocalised into a "sea of electrons" that attracts the positive metal ions. They are NOT transferred to another atom.',
-            zh:'金屬鍵入面，價電子會離域成「電子海」，吸引正金屬離子，而唔係轉移去另一粒原子。' } } },
+      why:{ en:'In metallic bonding the outer electrons are not transferred to another atom at all. They leave their own atom and become delocalised electrons: a sea of electrons spread over the whole lattice, which every positive metal ion is attracted to. Transfer would give fixed ions and no mobile charge — a metal would then not conduct, yet copper is one of the best conductors there is.',
+            zh:'金屬鍵入面，外層電子完全冇轉移去另一粒原子。它們離開自己那粒原子，成為離域電子：一片分佈在整個晶格上的電子海，每個正金屬離子都被它吸引。若真的轉移，就會形成固定離子而沒有可移動電荷 —— 金屬就不會導電，但銅是最好的導體之一。' } },
+    note:{ en:'Delocalised electrons are free to move through the whole lattice, and that is exactly why a metal conducts — in the solid as well as when molten. The positive ions themselves stay in place.',
+           zh:'離域電子可以在整個晶格中自由移動，這正是金屬導電的原因 —— 固態時也導電，不只熔化後。正離子本身則留在原位。' } },
 
-  { id:'al', f:'Al', zh:'鋁', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2 },
+  { id:'al', f:'Al', zh:'鋁', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2,
+    /* Core misconception 4: "metallic bonding is metal atoms sharing electron
+       pairs". Al is the right host because a player who has just met covalent
+       sharing will reach for the same word here, and the count is wrong in a way
+       they can check: three shared pairs per atom cannot explain a lattice that
+       conducts in every direction. */
+    trap:{ step:3, name:{ en:'Metal atoms share electron pairs with each other', zh:'金屬原子之間共用電子對' },
+      en:'Aluminium is held together by shared electron pairs, one pair between each pair of atoms, because that is how non-metals bond.', zh:'鋁原子之間靠共用電子對結合，每兩粒原子之間有一對，因為非金屬就是這樣成鍵。',
+      why:{ en:'Metals do not form fixed shared pairs. Every aluminium atom releases its three outer electrons, and those electrons become delocalised: they belong to the whole lattice, not to one pair of atoms. The bond is the electrostatic attraction between the positive metal ions and this sea of delocalised electrons. Fixed pairs could not move, so a metal made of them would not conduct.',
+            zh:'金屬不會形成固定的共用電子對。每粒鋁原子放出三粒外層電子，這些電子離域，屬於整個晶格而不是某一對原子。金屬鍵是正金屬離子與這片離域電子海之間的靜電吸引力。固定電子對不能移動，所以由固定電子對組成的金屬不會導電。' },
+      correct:{ en:'Aluminium is a lattice of Al³⁺ ions in a sea of delocalised electrons. The attraction between the positive ions and the delocalised electrons is the metallic bond, and it acts in every direction.',
+            zh:'鋁是 Al³⁺ 離子浸在離域電子海中的晶格。正離子與離域電子之間的吸引力就是金屬鍵，並且向四方八面作用。' } },
+    note:{ en:'Three outer electrons per Al atom become delocalised electrons, leaving Al³⁺ ions. Because the attraction acts in every direction, layers of ions can slide past each other without the metal cracking — that is malleability, and it is the same delocalised electrons that carry the current.',
+           zh:'每粒 Al 原子有 3 粒外層電子離域成離域電子，剩下 Al³⁺ 離子。由於吸引力向四方八面作用，離子層可以互相滑動而金屬不會碎裂 —— 這就是延展性；而導電靠的也是同一批離域電子。' } },
 
-  { id:'zn', f:'Zn', zh:'鋅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2 },
+  { id:'zn', f:'Zn', zh:'鋅', comp:3, ebeh:3, bond:3, struct:'metallic', tier:2,
+    note:{ en:'Each zinc atom loses 2 outer electrons, so the lattice is Zn²⁺ ions held by their attraction to the delocalised electrons around them. That is a metallic bond: no shared pairs, and no separate molecules.',
+           zh:'每粒鋅原子失去 2 粒外層電子，所以晶格是 Zn²⁺ 離子，靠與周圍離域電子之間的吸引力結合。這就是金屬鍵：沒有共用電子對，也沒有獨立分子。' } },
 
   { id:'nh3', f:'NH₃', zh:'氨', comp:2, ebeh:2, bond:2, struct:'simplemol', pairs:{sym:'N', lone:1, bond:3}, tier:3,
     trap:{ step:4, lone:0, bond:3, name:{ en:'A lone pair can be shared too', zh:'孤對都可以共用' },
@@ -189,7 +220,9 @@ const COMPOUNDS = [
     note:{ en:'Simple molecular: each C₆₀ is a separate cage molecule, held to its neighbours only by weak forces — so it melts at a low temperature and dissolves in organic solvents. Nothing like diamond or graphite, where the covalent bonds run right through the whole solid.',
            zh:'簡單分子：每個 C₆₀ 是一個獨立的籠狀分子，分子之間只靠微弱作用力 — 所以熔點低、可溶於有機溶劑。和金剛石、石墨完全不同：它們的共價鍵貫穿整塊固體。' } },
 
-  { id:'au', f:'Au', zh:'金', comp:3, ebeh:3, bond:3, struct:'metallic', tier:3 },
+  { id:'au', f:'Au', zh:'金', comp:3, ebeh:3, bond:3, struct:'metallic', tier:3,
+    note:{ en:'Gold is a lattice of positive gold ions in a sea of delocalised electrons. The attraction between the ions and that sea is the metallic bond; because the sea is mobile, gold conducts, and because the attraction is not directional, the layers can slide — gold is malleable enough to be beaten into leaf.',
+           zh:'金是正金離子浸在離域電子海中的晶格。離子與這片電子海之間的吸引力就是金屬鍵；電子海可移動，所以金導電；吸引力沒有方向性，離子層可以滑動 —— 所以金有延展性，可以打成金箔。' } },
 
   /* --- third field pass: every remaining formula the F4E brief lists.
      Ionic first: the halides and oxides of Na / K / Ca, then Mg itself. --- */
@@ -210,8 +243,10 @@ const COMPOUNDS = [
   { id:'mg', f:'Mg', zh:'鎂', comp:3, ebeh:3, bond:3, struct:'metallic', tier:1,
     trap:{ step:2, name:{ en:'Delocalised electrons are shared with one neighbour', zh:'離域電子係同一個鄰居共用' },
       en:'Magnesium is held together covalently because each atom shares its outer electrons with one neighbour.', zh:'每粒原子同一個鄰居共用最外層電子，好似共價鍵。',
-      why:{ en:'In a metal every atom releases its outer electrons into ONE shared sea. No pair belongs to two particular atoms, so nothing is "shared between two neighbours" — that picture describes a covalent bond.',
-            zh:'金屬入面每粒原子都把最外層電子放入同一個電子海，冇一對電子專屬兩粒原子，所以唔係「同一個鄰居共用」— 嗰個講法係共價鍵。' } } },
+      why:{ en:'In a metal every atom loses its outer electrons into ONE shared sea of delocalised electrons. No pair belongs to two particular atoms, so nothing is "shared between two neighbours" — that picture describes a covalent bond, and it would also leave no mobile charge to carry a current. In magnesium the lattice is Mg²⁺ ions in that sea, and the bond is the electrostatic attraction between them.',
+            zh:'金屬入面每粒原子都把最外層電子放進同一個離域電子海，冇一對電子專屬兩粒原子，所以唔係「同一個鄰居共用」— 嗰個講法係共價鍵，而且會令金屬冇可移動電荷去導電。鎂的晶格是 Mg²⁺ 離子浸在這片電子海之中，金屬鍵就是它們之間的靜電吸引力。' } },
+    note:{ en:'Magnesium loses 2 outer electrons per atom, so the lattice is Mg²⁺ ions in a sea of delocalised electrons. It conducts when solid, because those electrons are free to move.',
+           zh:'每粒鎂原子失去 2 粒外層電子，所以晶格是 Mg²⁺ 離子浸在離域電子海中。固態時已能導電，因為那些電子可以自由移動。' } },
   { id:'mgs', f:'MgS', zh:'硫化鎂', comp:1, ebeh:1, bond:1, tier:2, ions:[['Mg',2],['S',-2]],
     note:{ en:'MgS is a giant ionic lattice: each Mg²⁺ is surrounded by S²⁻ and each S²⁻ by Mg²⁺. The formula gives the 1:1 ratio, not a molecule.',
            zh:'MgS 係巨型離子晶格：每個 Mg²⁺ 周圍都係 S²⁻，反之亦然。化學式只表示 1:1 比例，唔係一個分子。' } },
@@ -254,16 +289,36 @@ const COMPOUNDS = [
            zh:'硼只有 3 粒最外層電子，所以 BH₃ 只有 3 對鍵對同一個空軌道 — 同 BF₃ 一樣不守八隅體規則。注意：BH₃ 常溫下只以二聚體 B₂H₆ 存在，這裡用單體示範缺電子分子。' } },
 
   /* --- metallic group: the rest of the brief's metal list. --- */
-  { id:'k',  f:'K',  zh:'鉀', comp:3, ebeh:3, bond:3, tier:1 },
-  { id:'ca', f:'Ca', zh:'鈣', comp:3, ebeh:3, bond:3, tier:1 },
-  { id:'li', f:'Li', zh:'鋰', comp:3, ebeh:3, bond:3, tier:1 },
-  { id:'be', f:'Be', zh:'鈹', comp:3, ebeh:3, bond:3, tier:2 },
-  { id:'sn', f:'Sn', zh:'錫', comp:3, ebeh:3, bond:3, tier:2 },
-  { id:'pb', f:'Pb', zh:'鉛', comp:3, ebeh:3, bond:3, tier:2 },
-  { id:'ag', f:'Ag', zh:'銀', comp:3, ebeh:3, bond:3, tier:2 },
-  { id:'hg', f:'Hg', zh:'汞', comp:3, ebeh:3, bond:3, tier:3 },
-  { id:'pt', f:'Pt', zh:'鉑', comp:3, ebeh:3, bond:3, tier:3 },
-  { id:'mn', f:'Mn', zh:'錳', comp:3, ebeh:3, bond:3, tier:3 }
+  { id:'k',  f:'K',  zh:'鉀', comp:3, ebeh:3, bond:3, tier:1,
+    note:{ en:'Potassium loses its single outer electron, so the lattice is K⁺ ions in a sea of delocalised electrons. The attraction between the K⁺ ions and that sea is the metallic bond — there are no shared pairs anywhere in a metal.',
+           zh:'鉀失去它唯一一粒外層電子，所以晶格是 K⁺ 離子浸在離域電子海中。K⁺ 離子與這片電子海之間的吸引力就是金屬鍵 —— 金屬裏完全沒有共用電子對。' } },
+  { id:'ca', f:'Ca', zh:'鈣', comp:3, ebeh:3, bond:3, tier:1,
+    note:{ en:'Calcium loses both outer electrons, so the lattice is Ca²⁺ ions in a sea of delocalised electrons. More electrons released per atom means a stronger attraction, which is why calcium melts at a higher temperature than potassium.',
+           zh:'鈣失去兩粒外層電子，所以晶格是 Ca²⁺ 離子浸在離域電子海中。每粒原子放出更多電子代表吸引力更強，所以鈣的熔點比鉀高。' } },
+  { id:'li', f:'Li', zh:'鋰', comp:3, ebeh:3, bond:3, tier:1,
+    note:{ en:'Lithium loses its single outer electron, so the lattice is Li⁺ ions in a sea of delocalised electrons. Those delocalised electrons are free to move, which is why lithium conducts in the solid state.',
+           zh:'鋰失去它唯一一粒外層電子，所以晶格是 Li⁺ 離子浸在離域電子海中。這些離域電子可以自由移動，所以鋰在固態時已能導電。' } },
+  { id:'be', f:'Be', zh:'鈹', comp:3, ebeh:3, bond:3, tier:2,
+    note:{ en:'Beryllium loses both outer electrons, so the lattice is Be²⁺ ions held by attraction to the delocalised electrons around them.',
+           zh:'鈹失去兩粒外層電子，所以晶格是 Be²⁺ 離子，靠與周圍離域電子之間的吸引力結合。' } },
+  { id:'sn', f:'Sn', zh:'錫', comp:3, ebeh:3, bond:3, tier:2,
+    note:{ en:'Tin is a metal: a lattice of positive tin ions in a sea of delocalised electrons. The attraction between them is the metallic bond.',
+           zh:'錫是金屬：正錫離子晶格浸在離域電子海中。它們之間的吸引力就是金屬鍵。' } },
+  { id:'pb', f:'Pb', zh:'鉛', comp:3, ebeh:3, bond:3, tier:2,
+    note:{ en:'Lead is a lattice of positive lead ions in a sea of delocalised electrons. Lead is soft and easily bent because layers of ions can slide without the attraction breaking.',
+           zh:'鉛是正鉛離子晶格浸在離域電子海中。鉛軟而容易彎曲，因為離子層可以滑動而吸引力不會斷。' } },
+  { id:'ag', f:'Ag', zh:'銀', comp:3, ebeh:3, bond:3, tier:2,
+    note:{ en:'Silver is a lattice of positive silver ions in a sea of delocalised electrons. Silver conducts best of all metals because those delocalised electrons move very freely.',
+           zh:'銀是正銀離子晶格浸在離域電子海中。銀是所有金屬中導電最好的，因為那些離域電子移動得非常自由。' } },
+  { id:'hg', f:'Hg', zh:'汞', comp:3, ebeh:3, bond:3, tier:3,
+    note:{ en:'Mercury is a metal even though it is liquid at room temperature: its atoms still release delocalised electrons, and the attraction between its positive ions and that sea is a metallic bond. It is simply a weak one, so the melting point is below room temperature.',
+           zh:'汞雖然在常溫是液體，但仍然是金屬：它的原子一樣放出離域電子，正離子與這片電子海之間的吸引力就是金屬鍵。只是這股吸引力較弱，所以熔點低於室溫。' } },
+  { id:'pt', f:'Pt', zh:'鉑', comp:3, ebeh:3, bond:3, tier:3,
+    note:{ en:'Platinum is a lattice of positive platinum ions in a sea of delocalised electrons, and the attraction between them is the metallic bond. Its very high melting point reflects how strong that attraction is.',
+           zh:'鉑是正鉑離子晶格浸在離域電子海中，它們之間的吸引力就是金屬鍵。它的熔點極高，反映這股吸引力很強。' } },
+  { id:'mn', f:'Mn', zh:'錳', comp:3, ebeh:3, bond:3, tier:3,
+    note:{ en:'Manganese is a metal: its atoms release outer electrons that become delocalised, leaving a lattice of positive ions held by electrostatic attraction to that sea of delocalised electrons.',
+           zh:'錳是金屬：它的原子放出外層電子成為離域電子，剩下正離子晶格，靠與這片離域電子海之間的靜電吸引力結合。' } }
 ];
 
 /* ---------- dot-and-cross questions ----------

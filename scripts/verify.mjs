@@ -2887,7 +2887,13 @@ test('電子對 slot 唔可以畫喺鄰居離子圓上面（重疊圈）', () =>
   const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
   const at = g.indexOf('function dcSlots');
   must(at >= 0, '找不到 dcSlots()');
-  const fn = g.slice(at, at + 2200);
+  /* Slice to the end of the function rather than a fixed 2200 chars: the
+     clearance-scoring loop lives near the tail, and the comment block that
+     explains the fix pushed it past a frozen window, so the guard reported a
+     missing bestScore while the code was correct. */
+  const endAt = g.indexOf('\n  }\n', at);
+  must(endAt > at, 'dcSlots() 的結尾找不到，守衛要重寫');
+  const fn = g.slice(at, endAt);
   must(/clear/.test(fn), 'dcSlots 冇計 slot 對其他離子的淨空');
   must(/atoms\.forEach\(\(o, oi\)/.test(fn), 'dcSlots 冇逐個其他離子檢查距離');
   must(/bestScore/.test(fn), 'dcSlots 冇用淨空評分揀位置');
@@ -2924,10 +2930,19 @@ test('dot-and-cross 圖：15 個板塊都畫得夠大、唔使捲', () => {
      ledger stays on screen. */
   const css = readFileSync(path.join(ROOT, '_src', 'styles.css'), 'utf8');
   const g = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
-  must(/\.dcStage:not\(\.ionBoard\) svg\{max-height:22vh\}/.test(css),
-    '共價板冇放寬高度，NH₃ 的電子對會細到數唔到');
-  must(/\.dcStage\.ionBoard svg\{max-height:14vh\}/.test(css),
-    '離子板高度上限被改回 10vh，電子對會細到數唔到');
+  /* Both stages were raised on request (the slots drew 13-18 px and the brief
+     was that the pattern must be MUCH bigger). The guard now asserts the
+     outcome - a covalent board gets at least a third of the viewport, an ionic
+     board at least a quarter - instead of pinning the exact vh value, so a
+     further increase stays legal while a regression to the old 10-22vh fails. */
+  const capOf = (sel) => {
+    const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{\\s*max-height:([0-9.]+)vh'));
+    return m ? parseFloat(m[1]) : NaN;
+  };
+  const covalentCap = Math.max(capOf('.dcStage:not(.ionBoard) svg'), capOf('.dcStage svg'));
+  const ionicCap = Math.max(capOf('.dcStage.ionBoard svg'), capOf('#dcIonicWrap+.dcStage svg'));
+  must(covalentCap >= 34, '共價板高度上限只有 ' + covalentCap + 'vh，NH₃ 的電子對會細到數唔到');
+  must(ionicCap >= 28, '離子板高度上限只有 ' + ionicCap + 'vh，電子對會細到數唔到');
   must(!/\.dcStage\.ionBoard svg\{max-height:10vh\}/.test(css), '仍然有 10vh 的離子板上限');
   must(/\.dcNote\{[^}]*max-height:2\.7em[^}]*overflow-y:auto/.test(css),
     '離子板提示文字會頂起圖表，令電子總表跌出畫面');
@@ -3232,7 +3247,14 @@ test('圖裡由 JS 產生嘅文字類名都要有樣式，唔可以讓它變回�
 
   const at = gj.indexOf('class="chemTag"');
   must(at > 0, 'game.js 再唔見 .chemTag，守衛要重寫');
-  const art = gj.slice(Math.max(0, at - 9000), at + 3000);
+  /* The window has to reach from the first tagged legend to .chemNote, and the
+     art builder grew (the ionic caption is a longer sentence now), so it is
+     sized from the actual distance instead of a frozen 9000/3000 - a fixed
+     window silently stops covering .chemNote and the guard then "fails" on
+     sampling rather than on a missing style. */
+  const noteAt = gj.indexOf('class="chemNote"', at);
+  must(noteAt > at, 'game.js 再唔見 .chemNote，守衛要重寫');
+  const art = gj.slice(Math.max(0, at - 9000), noteAt + 3000);
 
   /* Anything emitted on an <svg> is a drawing hook, not text. */
   const svgHooks = new Set();

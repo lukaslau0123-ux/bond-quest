@@ -109,6 +109,11 @@
          "abandon"; this is the visible way out. -->
     <button id="trialSkipBtn" type="button">Skip the trial</button>
     <button id="trialContinueBtn" type="button">Enter Chem Lab</button>
+    <!-- The gold button is the only way forward and it is a mouse target; the
+         same action also fires on Enter (game.js:9675). Players who finish the
+         trial keep reaching for the keyboard, so the key is printed beside the
+         button instead of being left to be discovered. -->
+    <span id="trialEnterHint" class="trialEnterHint"></span>
   </div>
 
   <!-- Boss health readout: only visible while a live boss is nearby. -->
@@ -453,6 +458,11 @@
       <div id="dcIonicWrap"></div>
       <div id="dcBracketBar" class="dcBracketBar"></div>
       <div id="dcStage" class="dcStage"></div>
+      <!-- The covalent boards ask the player to write the two counts the rubric
+           names ("___ lone pair(s), ___ bond pair(s)") and check them on the
+           spot. It sits outside the stage so the drawing keeps its height cap,
+           and above the feedback so a wrong count is explained in place. -->
+      <div id="dcCounts" class="dcCounts"></div>
       <div id="dcFeedback" class="dcFeedback"></div>
       <!-- The electron ledger sits directly under the diagram, inside the scroll
            area, so it is always read after the drawing it totals. A fixed strip
@@ -461,6 +471,11 @@
            exactly the boards that overflow. The heights in styles.css are what
            keep it on screen with the diagram. -->
       <div id="dcLedger" class="dcLedger"></div>
+      <!-- Requirement (g) asks a student to tell the four structures apart. The
+           per-compound step asks about one structure at a time; this card puts
+           all four side by side, with what holds each one together, so the
+           difference is a mechanism rather than four labels. -->
+      <div id="dcCompare" class="dcCompare"></div>
     </div>
     <div class="modalFoot">
       <div class="footHelpGroup">

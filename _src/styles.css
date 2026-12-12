@@ -1257,7 +1257,12 @@ body.announce-on #bigHint.bh{opacity:0;visibility:hidden}
 .dcChRow.ok .dcChLab::after{content:" \2713"}
 .dcStage{position:relative;background:rgba(6,12,15,.6);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px;overflow:hidden}
 .dcStage svg{display:block;width:100%;height:auto;max-height:46vh}
-#dcIonicWrap+.dcStage svg{max-height:20vh}
+/* The board was measured at 14-20vh and the result was a diagram nobody could
+   aim at: the electron slots came out 13-18 px across and the discs read as
+   thumbnails of the compound rather than the working area itself. The stage is
+   the exercise, so it takes the height; the modal body scrolls if the strip and
+   the ledger no longer fit beside it. */
+#dcIonicWrap+.dcStage svg{max-height:32vh}
 .dcFeedback{margin-top:12px;font-size:22.85px;line-height:1.7;display:none}
 .dcFeedback.show{display:block}
 .dcFeedback .ok{color:#8ff0c8}
@@ -1741,7 +1746,7 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
   background:linear-gradient(160deg,rgba(10,26,25,.94),rgba(8,20,24,.96));
   border:1px solid var(--zone-accent,rgba(140,240,200,.5));
   box-shadow:0 18px 48px rgba(0,0,0,.5),inset 0 0 34px var(--zone-soft,rgba(143,240,200,.08));
-  opacity:0;visibility:hidden;transition:opacity .38s ease,transform .38s cubic-bezier(.22,.9,.24,1),visibility .38s}
+  opacity:0;visibility:hidden;transition:opacity .16s ease,transform .16s cubic-bezier(.22,.9,.24,1),visibility .16s}
 #zoneCard.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 #zoneCard .zcKicker{font-size:21.65px;letter-spacing:2.2px;text-transform:uppercase;
   color:var(--zone-accent,#8ff0c8);margin-bottom:6px}
@@ -2740,6 +2745,15 @@ t   table: fixed columns, tabular numerals, and a row per question. */
   background:linear-gradient(100deg,#ffe08a,#ffc857);color:#241801;font-size:21.75px;font-weight:800;font-family:inherit;cursor:pointer;
   box-shadow:0 0 22px rgba(255,200,80,.28)}
 #trialHud.complete #trialContinueBtn{display:inline-block;animation:trialCta 1.25s ease-in-out infinite}
+/* The key that does the same thing as the button, printed beside it. Hidden with
+   the button (both only exist once the trial is complete) and styled as a quiet
+   hint, not a second call to action. */
+.trialEnterHint{display:none;margin-left:10px;font-size:21.25px;color:#9fbcb1;
+  vertical-align:middle;letter-spacing:.2px}
+#trialHud.complete .trialEnterHint{display:inline-block}
+.trialEnterHint kbd{display:inline-block;padding:1px 7px;border-radius:6px;font-family:inherit;
+  font-size:21.25px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.24);
+  color:#eafff6;font-weight:700}
 /* Visible while the trial is running, hidden once it is over - the way out is
    only needed before the way forward exists. A quiet outline rather than a
    second gold button: the skip must be findable, not attractive. */
@@ -3127,6 +3141,46 @@ body.is-touch .kbdHint{display:none}
 .dcLedWide{color:#c9b0f0;font-size:22.48px}
 .dcLedFoot{margin-top:7px;font-size:22.15px;line-height:1.5;color:#8fb2a6}
 .dcLedNote{margin-top:6px;font-size:22.15px;line-height:1.5;color:#c9b0f0}
+/* Covalent boards ask for the two counts the rubric names. The row is one line
+   of boxes plus the verdict, so it costs little height under the diagram, and
+   the verdict colour is the only thing that changes as the player types. */
+.dcCounts{display:none}
+.dcCounts.show{display:block;margin:8px 0 2px;padding:8px 11px;border:1px solid rgba(255,255,255,.12);
+  border-radius:12px;background:rgba(255,255,255,.04)}
+.dcCountsHead{font-size:22.15px;letter-spacing:.04em;color:#8fb2a6;margin-bottom:6px}
+.dcCountsRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dcCountField{display:flex;align-items:center;gap:7px;font-size:22.7px;color:#cfe8df}
+.dcCountField input{width:64px;padding:5px 8px;text-align:center;font-size:24.15px;font-weight:600;
+  color:#eafff7;background:rgba(0,0,0,.32);border:1px solid rgba(143,240,200,.42);border-radius:9px;
+  font-variant-numeric:tabular-nums}
+.dcCountField input:focus{outline:none;border-color:#8ff0c8;box-shadow:0 0 0 2px rgba(143,240,200,.22)}
+.dcCountVerdict{font-size:22.48px;color:#9fbcb1}
+.dcCountVerdict.ok{color:#8ef0c8;font-weight:600}
+.dcCountVerdict.bad{color:#ffcf9a;font-weight:600}
+.dcCountWhy{margin-top:6px;font-size:22.15px;line-height:1.5;color:#9fbcb1}
+.dcCountWhy:empty{display:none}
+/* Four-way structure reference: closed by default so the board keeps its
+   height, and its summary line is a 44 px target on a phone. */
+.dcCompare{margin:10px 0 2px}
+.dcCompare:empty{display:none}
+.dcCmpBox{border:1px solid rgba(255,255,255,.11);border-radius:12px;background:rgba(255,255,255,.035)}
+.dcCmpBox>summary{padding:9px 12px;font-size:22.7px;font-weight:600;color:#cfe8df;cursor:pointer;
+  list-style:none;display:flex;align-items:center;gap:8px;min-height:44px}
+.dcCmpBox>summary::-webkit-details-marker{display:none}
+.dcCmpBox>summary::before{content:'▸';color:#8ff0c8;font-size:20px;line-height:1}
+.dcCmpBox[open]>summary::before{content:'▾'}
+.dcCmpBox[open]>summary{border-bottom:1px solid rgba(255,255,255,.09)}
+.dcCmpHead{padding:7px 12px 0;font-size:22.15px;color:#8fb2a6}
+.dcCmpRow{display:flex;gap:11px;padding:9px 12px;border-top:1px solid rgba(255,255,255,.06)}
+.dcCmpRow:first-of-type{border-top:none}
+.dcCmpName{flex:0 0 132px;font-size:22.15px;line-height:1.35}
+.dcCmpName b{display:block;color:#eafaf4}
+.dcCmpName i{display:block;margin-top:3px;font-style:normal;font-size:21.25px;color:#8fb2a6}
+.dcCmpBody{flex:1 1 auto;min-width:0}
+.dcCmpBody p{margin:0 0 4px;font-size:22.15px;line-height:1.45;color:#bfd8ce}
+.dcCmpBody p:last-child{margin-bottom:0}
+.dcCmpBody p span{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:6px;
+  font-size:20.5px;letter-spacing:.04em;color:#0f2a24;background:#8ff0c8;font-weight:600}
 @media (max-width:620px){
   .dcLedRow{gap:5px;padding:4px 8px;font-size:21.75px}
   .dcLedCalc{font-size:21.75px}
@@ -3221,14 +3275,14 @@ body.is-touch .kbdHint{display:none}
   .dcHow{max-height:92px;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain}
   .dcHow::-webkit-scrollbar{width:5px}
   .dcHow::-webkit-scrollbar-thumb{background:rgba(143,240,200,.3);border-radius:3px}
-  .dcStage svg{max-height:20vh}
+  .dcStage svg{max-height:34vh}
   /* The ionic boards share the scroll area with a three-card strip, a bracket
      button and a charge row, so the drawing itself gets a smaller share of the
      height than a covalent board does. Without this the totals row landed 86 px
      below the fold on the one board where counting matters most. The stage is
      tagged in renderDC() because the bracket bar sits between the strip and the
      diagram, so the strip can never be an adjacent sibling of the stage. */
-  .dcStage.ionBoard svg{max-height:14vh}
+  .dcStage.ionBoard svg{max-height:28vh}
   .dcStage.ionBoard{min-height:0}
   /* The ionic strip stacks three numbered cards plus a charge button row - 281 px
      on a 900 px-tall screen, which on its own pushed the diagram and the ledger
@@ -3257,12 +3311,13 @@ body.is-touch .kbdHint{display:none}
      viewBox, and at 16vh that drew its electron slots 13 px across - below the
      size anyone can count. The covalent stage takes the spare height; the
      ionic stage keeps the smaller share it needs for its strip and ledger. */
-  .dcStage:not(.ionBoard) svg{max-height:22vh}
+  .dcStage:not(.ionBoard) svg{max-height:34vh}
   /* 10vh drew the ionic discs 53 px across and their electron slots 14 px -
-     the counting exercise at the size of a full stop. The totals row still
-     fits at 14vh because the stage's own note is what was pushing it down,
-     so the diagram gets the height back instead. */
-  .dcStage.ionBoard svg{max-height:14vh}
+     the counting exercise at the size of a full stop. The board is the exercise,
+     so it gets the height back: 28vh is roughly twice the old drawing, which is
+     what makes the slots aimable and countable. The card scrolls if the totals
+     row no longer fits under it. */
+  .dcStage.ionBoard svg{max-height:28vh}
   /* An 88 px cap on the strip does not shorten the instructions, it slices the
      top card mid-sentence and leaves the next card's border sitting on the
      half-drawn letters - which reads as overlapping text. Collapsing the two
@@ -3504,6 +3559,17 @@ body.is-touch #bigHint .bhSkip{min-height:44px}
   margin-right:5px;padding:0 5px;border-radius:5px}
 .misClaim>span{color:#ff9c8a;background:rgba(255,120,100,.13)}
 .misWhy>span{color:#8ef0c8;background:rgba(95,208,168,.16)}
+/* The card used to stop at "why it fails", which tells a reader what not to
+   believe and never what to believe instead. The third row is the sentence the
+   dialogue accepts as the right answer, so it is the plainest text on the card
+   and carries no coloured chip competing with the two above it. */
+.misFix{font-size:19px;line-height:1.42;color:#dff5ff;margin:0;padding:5px 8px;
+  border-radius:7px;background:rgba(120,200,255,.07);
+  border-left:2px solid rgba(120,200,255,.5)}
+.misFix>span{display:inline-block;font-size:17.5px;letter-spacing:.04em;margin-right:5px;
+  padding:0 5px;border-radius:5px;color:#9fdcff;background:rgba(120,200,255,.14)}
+/* Where the distractor appears. One muted line: it is a pointer, not content. */
+.misMeet{font-size:17px;line-height:1.3;color:#7c9a8f;font-style:italic}
 
 /* ---------- the totals, demoted to the footer ---------- */
 #misModal .modalFoot{justify-content:space-between;align-items:center;gap:8px 14px;

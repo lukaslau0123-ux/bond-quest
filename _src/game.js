@@ -503,6 +503,17 @@
   /* Every misconception the game defines, in the order the data declares them -
      not only the ones this player met. A clinic that hides the ones you have not
      triggered is useless as revision: the point is to read all of them. */
+  /* The correct explanation a clinic card prints. A trap may carry its own
+     (`trap.correct`) when the generic step explanation would be too thin, but the
+     default is the very sentence the game already teaches on that step, so the
+     sheet can never drift away from the dialogue. The step-4 case has to use the
+     pair-count explanation: explain() has no step 4 and would fall through to the
+     bond-type sentence, which is the wrong answer to a counting question. */
+  function misCorrect(c) {
+    if (c.trap.correct) return c.trap.correct;
+    if (c.trap.step === 4) return pairsExplanation(c);
+    return explain(c, c.trap.step || 1);
+  }
   function misCatalogue() {
     const out = [];
     COMPOUNDS.forEach(function (c) {
@@ -516,6 +527,7 @@
         name: c.trap.name || { en: '', zh: '' },
         claim: { en: c.trap.en, zh: c.trap.zh },
         why: c.trap.why || { en: '', zh: '' },
+        correct: misCorrect(c),
         hits: rec ? rec.hits : 0,
         last: rec ? rec.last : 0
       });
@@ -2692,6 +2704,12 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     const tk = document.querySelector('.trialKicker'); if (tk) tk.textContent = S.trialKicker;
     const tg = $('trialGoal'); if (tg && !introTrial) tg.textContent = S.trialGoal;
     const tc = $('trialContinueBtn'); if (tc) tc.textContent = S.trialEnter;
+    /* The key that does what the gold button does, printed beside it. It goes
+       through bi() like every other hint in this card, because the build is
+       English-only (verify.mjs rejects a raw Chinese literal written straight
+       into innerHTML) and the zh half still has to exist for the data. */
+    const teh = $('trialEnterHint');
+    if (teh) teh.innerHTML = bi('Press <kbd>Enter</kbd>', '按 <kbd>Enter</kbd> 鍵');
     /* The attack hint is input-dependent, so it needs the same treatment as
        the goal line: rewritten on every language switch, not only when the
        trial starts, or a mid-trial toggle leaves English inside a Chinese
@@ -3207,15 +3225,15 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
         zh: '電子由金屬轉移到非金屬，形成正、負離子。' };
       if (c.ebeh === 2) return { en: 'The atoms share pairs of electrons in covalent bonds. Each shared pair counts towards the outer shell of both bonded atoms.',
         zh: '原子在共價鍵中共用電子對；每對共用電子會計入相連兩個原子的最外層。' };
-      return { en: 'Valence electrons are delocalised into a "sea of electrons" shared by all the metal ions.',
-        zh: '最外層電子離域成電子海，由所有金屬離子共同吸引。' };
+      return { en: 'Every atom loses its outer electrons, which become delocalised — they belong to the whole lattice, not to one atom or one pair. What is left is a lattice of positive metal ions, and the electrostatic attraction between those ions and the delocalised electrons is the metallic bond.',
+        zh: '每粒原子都失去外層電子，這些電子成為離域電子 —— 屬於整個晶格，不屬於某一粒原子或某一對原子。剩下的是正金屬離子晶格，而這些離子與離域電子之間的靜電吸引力就是金屬鍵。' };
     }
     if (c.bond === 1) return { en: 'Oppositely charged ions attract each other electrostatically — that is the ionic bond.',
       zh: '相反電荷的離子互相靜電吸引，這就是離子鍵。' };
     if (c.bond === 2) return { en: 'The shared electron pairs are attracted to both nuclei — that is the covalent bond.',
       zh: '共用電子對同時受兩個原子核吸引，這就是共價鍵。' };
-    return { en: 'The positive metal ions are held by the delocalised electrons around them — that is the metallic bond.',
-      zh: '正金屬離子被周圍的離域電子吸引，這就是金屬鍵。' };
+    return { en: 'The delocalised electrons attract every positive metal ion around them, and the ions attract the electrons back — that electrostatic attraction is the metallic bond. Because the electrons are mobile, the metal conducts, and because the attraction has no fixed direction, its layers can slide.',
+      zh: '離域電子吸引周圍每一個正金屬離子，離子又反過來吸引電子 —— 這股靜電吸引力就是金屬鍵。電子可移動，所以金屬導電；吸引力沒有固定方向，所以離子層可以滑動。' };
   }
 
   /* ---------------- three-part error feedback ---------------- */
@@ -3855,11 +3873,17 @@ function chemistryDiagram(c, kind) {
         const cx = 340, cy = 104;
         const bTop = 26, bBot = 182;
         const bLeft = 216, bRight = 464, arm = 18;
+        /* One lone pair = two electrons drawn side by side. The two discs used to
+           sit 14 units apart at r=6, which reads as a smudge rather than a pair at
+           the size this canvas is scaled to, so each pair is now drawn wider
+           (centres 24 apart, r=8) inside a soft ring that groups the two electrons
+           as ONE lone pair. */
+        const PAIR_GAP = 12, DOT_R = 8;
         const electronPairs = [
-          { x: cx, y: cy - 62, dx: 7, dy: 0 },
-          { x: cx + 62, y: cy, dx: 0, dy: 7 },
-          { x: cx, y: cy + 62, dx: 7, dy: 0 },
-          { x: cx - 62, y: cy, dx: 0, dy: 7 }
+          { x: cx, y: cy - 62, dx: PAIR_GAP, dy: 0 },
+          { x: cx + 62, y: cy, dx: 0, dy: PAIR_GAP },
+          { x: cx, y: cy + 62, dx: PAIR_GAP, dy: 0 },
+          { x: cx - 62, y: cy, dx: 0, dy: PAIR_GAP }
         ];
         const noteLines = c.id === 'nh4cl'
           ? [bi('No shared pair on Cl⁻ —', 'Cl⁻ 上沒有共用電子對 —'),
@@ -3896,11 +3920,17 @@ function chemistryDiagram(c, kind) {
         const transferred = Math.max(0, p.lone * 2 - outer);
         let electronIndex = 0;
         electronPairs.forEach(pair => {
+          /* The ring is what makes the two electrons read as one LONE PAIR rather
+             than as two loose dots that happen to be near each other: it is the
+             same idea as the circled pair a textbook draws. */
+          art += '<ellipse cx="' + pair.x + '" cy="' + pair.y + '" rx="' +
+            (pair.dx ? 22 : 14) + '" ry="' + (pair.dx ? 14 : 22) +
+            '" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/>';
           for (let i = 0; i < 2; i++) {
             const isTransferred = electronIndex++ >= p.lone * 2 - transferred;
             const dx = i === 0 ? -pair.dx : pair.dx;
             const dy = i === 0 ? -pair.dy : pair.dy;
-            art += '<circle cx="' + (pair.x + dx) + '" cy="' + (pair.y + dy) + '" r="6" fill="' + (isTransferred ? '#76cfff' : '#ffd86a') + '"/>';
+            art += '<circle cx="' + (pair.x + dx) + '" cy="' + (pair.y + dy) + '" r="' + DOT_R + '" fill="' + (isTransferred ? '#76cfff' : '#ffd86a') + '"/>';
           }
         });
         /* The counting step asks "count the non-bonding outer electron pairs on
@@ -3919,10 +3949,10 @@ function chemistryDiagram(c, kind) {
            four-line prose, the single biggest block in the column. */
         art += '</svg>';
         legend = legendRow([
-          bi('● ● outer electron pair (not shared)', '● ● 外層電子對（不共用）')
+          bi('◯ ● ● one lone pair (2 electrons, not shared)', '◯ ● ● 一對孤對電子（2 粒，不共用）')
         ]) + '<p class="chemNote">' + noteLines.join(' ') + '</p>';
-        caption = bi('Ionic compounds form giant lattices, not molecules: these are non-bonding outer-electron pairs on an ion, not directional covalent lone pairs.',
-          '離子化合物形成巨型晶格，並非分子：呢啲係離子上嘅非鍵結外層電子對，唔係有方向性嘅共價孤對電子。');
+        caption = bi('Ionic compounds form giant lattices, not molecules: each ring above holds one lone pair on the ion. They are non-bonding outer electron pairs, not directional covalent lone pairs, and none of them is shared.',
+          '離子化合物形成巨型晶格，並非分子：上面每個圓圈都係離子上嘅一對孤對電子。呢啲係非鍵結外層電子對，唔係有方向性嘅共價孤對電子，而且冇一對係共用。');
       } else {
       const spec = MOLECULES[c.id];
       if (spec && spec.graph) {
@@ -4602,8 +4632,11 @@ function chemistryDiagram(c, kind) {
     if (pairsStep) {
       /* Electron counting: the player types the two numbers the brief asks for. */
       const ionPairs = !!(c.ions && c.ions.some(q => q[0] === sym && q[1] < 0));
-      const loneLabel = ionPairs ? 'NON-BONDING OUTER PAIRS' : 'LONE PAIRS';
-      const loneLabelZh = ionPairs ? '非鍵結外層電子對' : '孤對電子';
+      /* The label used to read "NON-BONDING OUTER PAIRS" on an ion, which is the
+         long description of a lone pair rather than its name; the diagram beside
+         it draws lone pairs, so the label now says so too. */
+      const loneLabel = 'LONE PAIRS';
+      const loneLabelZh = '孤對電子';
       const loneHint = ionPairs ? 'belong to the ion' : 'not shared';
       const pairContent = '<div class="qBlock">' + stepLabel + '</div>' +
         '<div class="qZh">' + bi('Use − / + or type. Then check both counts together.', '用 − / + 或直接輸入，再一次過檢查兩個數目。') + '</div>' +
@@ -5397,7 +5430,7 @@ function chemistryDiagram(c, kind) {
     if (!force && cc && cc.classList.contains('show')) {
       pendingZoneCard = k;
       clearTimeout(zoneCardTimer);
-      zoneCardTimer = setTimeout(function () { const p = pendingZoneCard; pendingZoneCard = null; if (p) showZoneCard(p, false); }, 1400);
+      zoneCardTimer = setTimeout(function () { const p = pendingZoneCard; pendingZoneCard = null; if (p) showZoneCard(p, false); }, 350);
       return;
     }
     pendingZoneCard = null;
@@ -5415,14 +5448,14 @@ function chemistryDiagram(c, kind) {
        card's height changes after the first read. */
     requestAnimationFrame(zoneFit);
     setTimeout(zoneFit, 420);
-    /* Four seconds was still too long in playtesting: the card is an
-       orientation cue, not content, and it sits over the middle of the screen
-       while the player is already walking. 3000 ms covers the kicker, the name
-       and the two-line hint for a normal reader and then gets out of the way.
-       The timer is only the fallback - a left press retires the card at once
-       through hideZoneCard(), so a fast reader never waits for the clock. */
+    /* The card is an orientation cue, not content, and it sits over the middle of
+       the screen while the player is already walking. The brief asks for it to
+       leave almost immediately, so the timer is 0.5 s from the moment the card
+       becomes visible (the class that starts the fade is added just above, so the
+       clock and the paint start together). A left press still retires it at once
+       through hideZoneCard(). */
     clearTimeout(zoneCardTimer);
-    zoneCardTimer = setTimeout(function () { hideZoneCard(); }, 3000);
+    zoneCardTimer = setTimeout(function () { hideZoneCard(); }, 500);
   }
 
   /* The card is an announcement, not a gate: the player's hand is already on
@@ -5630,10 +5663,12 @@ function chemistryDiagram(c, kind) {
     dlg = null;
     updateHUD();
     guided = false;
-    /* A region card that was held back by this dialog gets its turn now. */
+    /* A region card that was held back by this dialog gets its turn now. Short
+       delay only: the modal's own close animation is ~160 ms, and the brief asks
+       for the card to arrive promptly rather than after a visible pause. */
     if (pendingZoneCard) {
       const zk = pendingZoneCard;
-      setTimeout(function () { if (pendingZoneCard === zk) showZoneCard(zk, false); }, 460);
+      setTimeout(function () { if (pendingZoneCard === zk) showZoneCard(zk, false); }, 180);
     }
     if (next === true) return;
     checkAllMainDone();
@@ -5681,7 +5716,7 @@ function chemistryDiagram(c, kind) {
     dcq = {
       node, q: DC[node.dc], marks: {}, charges: {}, bracket: false,
       tool: 'pair', tries: 0, hintUsed: false, hintSlot: null, solved: false, hiAtom: -1, autoFilled: false,
-      spot: null
+      spot: null, counts: { lone: '', bond: '' }, countsKey: null
     };
     const q = dcq.q;
     $('dcTitle').textContent = q.compound + ' — ' + bi('Dot-and-cross diagram', '點叉圖');
@@ -5771,7 +5806,14 @@ function chemistryDiagram(c, kind) {
   function dcSlots(q) {
     const slots = [];
     const atoms = q.atoms;
-    const LONE_R = 20, BOND_R = 24, RING = 19;
+    /* The electron slots are the only thing on this board the player has to hit,
+       and at the old 20/24 they drew 13-18 px across once the board was scaled
+       into a 14vh stage - below what anyone can aim at or count. The radii grew
+       with the stage (styles.css .dcStage svg) so the drawing stays in
+       proportion: the ring pushed out to 26 keeps the bigger discs clear of the
+       atom edge, and the gap between neighbouring slots still has to hold two
+       electrons side by side, which is what the offset in renderDC() uses. */
+    const LONE_R = 26, BOND_R = 30, RING = 26;
     atoms.forEach((a, i) => {
       const bondAngles = [];
       q.bonds.forEach(b => {
@@ -5828,7 +5870,9 @@ function chemistryDiagram(c, kind) {
       const ux = dx / len, uy = dy / len;
       const midx = (A.x + B.x) / 2, midy = (A.y + B.y) / 2;
       for (let p = 0; p < b.pairs; p++) {
-        const off = (p - (b.pairs - 1) / 2) * 26;
+        /* The discs are 30 units across now, so a multiple bond's slots have to
+           stand further apart or they overlap into one blob. */
+        const off = (p - (b.pairs - 1) / 2) * 34;
         slots.push({ kind: 'bond', a: b.a, b: b.b, x: midx - uy * off, y: midy + ux * off, max: 2 });
       }
     });
@@ -5900,6 +5944,11 @@ function chemistryDiagram(c, kind) {
     if (st.ionic) {
       steps.push({ txt: bi('Put square brackets [ ] around each ion', '用 [ ] 方括號包住每個離子'), done: st.bracket });
       steps.push({ txt: bi('Set the charge of each ion', '設定每個離子的電荷'), done: st.chargesOk });
+    } else {
+      /* The covalent board's own answer includes the two counts, so they are a
+         step in the checklist rather than a box below it that nobody notices. */
+      const cst = dcCountsState();
+      if (cst) steps.push({ txt: bi('Write the lone-pair and bond-pair counts', '寫出孤對與鍵對的數目'), done: cst.done });
     }
     steps.push({ txt: bi('Press "Check" to see your result', '按 "Check" 查看結果'), done: false, act: true });
 
@@ -5923,9 +5972,12 @@ function chemistryDiagram(c, kind) {
       const left = st.total - st.filled;
       msg = bi('<b>Tap a dashed slot</b> to place a complete electron pair. <b>' + left + '</b> ' + plural(left, 'pair') + ' still to place.',
         '<b>點擊虛線 slot</b> 會直接填入完整 electron pair。還差 <b>' + left + '</b> 對。');
-    } else if (!st.bracket) {
-      msg = bi('Click the <b>[ ] Brackets</b> button to enclose every ion.', '按 <b>[ ] 方括號</b>包住每個離子。');
-    } else if (!st.chargesOk) {
+    } else if (!st.ionic && dcCountsState() && !dcCountsState().done) {
+      msg = bi('Now write the <b>lone-pair</b> and <b>bond-pair</b> counts under the diagram — Check will not pass until both are right.',
+        '現在在圖下方寫出 <b>孤對</b> 與 <b>鍵對</b> 的數目 —— 兩個數都對，檢查才會通過。');
+    } else if (st.ionic && !st.bracket) {
+      msg = bi('Click the <b>[ ] Brackets</b> button to enclose every ion.', '按 <b>[ ] 方括號</b> 包住每個離子。');
+    } else if (st.ionic && !st.chargesOk) {
       msg = bi('Choose the charges below: the metal ions are positive and the non-metal ions are negative, as on this diagram.', '在下方選擇電荷：如圖所示，金屬離子為正、非金屬離子為負。');
     } else {
       msg = bi('Press <b>"Check"</b> at the bottom right to see if you got it right.', '按右下角 <b>"Check"</b> 查看結果。');
@@ -6048,6 +6100,196 @@ function chemistryDiagram(c, kind) {
         '原子周圍 = 孤對電子 + 共用電子。每對共用電子在兩粒原子上各計一次。') + '</div>' + note;
   }
 
+  /* ---------------- covalent pair counts (rubric R2) ----------------
+     R2 asks every covalent diagram to make the player state the two counts:
+     "___ lone pair(s), ___ bond pair(s)". The counting step in the compound
+     dialogue already does this, but the dot-and-cross board - the place the
+     counts are actually drawn - never asked for them, so a player could fill
+     every slot by tapping without ever deciding what the numbers were. The box
+     sits under the diagram and checks itself as the player types. A wrong
+     answer names which of the two is off and shows the arithmetic that derives
+     it, rather than only saying "wrong". */
+
+  /* Which atom the counts are asked about. The most crowded atom is the one the
+     counts teach something about: H₂O's O (2 lone, 2 bond) rather than its H
+     (0 lone, 1 bond). Ties go to more bond pairs, then to the first atom, so
+     CO₂ asks about an O and C₂H₄ about a C - both unambiguous, because the tied
+     atoms are identical. */
+  function dcCountSubject(q) {
+    let best = -1, score = null;
+    q.atoms.forEach(function (a, i) {
+      const s = [a.lonePairs || 0, a.bondPairs || 0];
+      if (!score || s[0] > score[0] || (s[0] === score[0] && s[1] > score[1])) { score = s; best = i; }
+    });
+    if (best < 0) return null;
+    const a = q.atoms[best];
+    return { i: best, sym: a.sym, lone: a.lonePairs || 0, bond: a.bondPairs || 0 };
+  }
+
+  /* Lone pairs can be derived from the periodic table rather than looked up, and
+     the derivation is the thing worth showing: an atom has OUTER outer electrons,
+     and each bond pair spends one of its own, so what is left over is 2 per lone
+     pair. Checked against every board: O in H₂O 6−2=4→2, Cl in HCl 7−1=6→3,
+     N in NH₃ 5−3=2→1, C in CH₄ 4−4=0→0, H in H₂ 1−1=0→0. */
+  function dcCountDerivation(sym, lone, bond) {
+    const outer = OUTER_SHELL[sym];
+    if (outer === undefined) return '';
+    const left = outer - bond;
+    return bi(
+      sym + ' has ' + outer + ' outer electron' + (outer === 1 ? '' : 's') + '. Each of its ' + bond +
+        ' bond pair' + (bond === 1 ? '' : 's') + ' uses one of them, so ' + outer + ' − ' + bond + ' = ' + left +
+        ' ' + plural(left, 'electron') + ' left over — that is ' + (left / 2) + ' lone pair' + (left / 2 === 1 ? '' : 's') + '.',
+      sym + ' 有 ' + outer + ' 粒外層電子。它的 ' + bond + ' 對鍵對每對用掉自己一粒，所以 ' + outer + ' − ' + bond +
+        ' = ' + left + ' 粒剩下來 —— 即 ' + (left / 2) + ' 對孤對電子。');
+  }
+
+  function dcCountsState() {
+    if (!dcq || !dcq.q) return null;
+    const sub = dcCountSubject(dcq.q);
+    if (!sub) return null;
+    const c = dcq.counts || (dcq.counts = { lone: '', bond: '' });
+    const num = function (v) { return String(v).trim() === '' ? null : Number(v); };
+    const gotL = num(c.lone), gotB = num(c.bond);
+    return {
+      sub: sub, gotL: gotL, gotB: gotB,
+      loneOk: gotL === sub.lone, bondOk: gotB === sub.bond,
+      filled: gotL !== null && gotB !== null,
+      done: gotL === sub.lone && gotB === sub.bond
+    };
+  }
+
+  function renderDCCounts() {
+    const box = $('dcCounts');
+    if (!box) return;
+    if (!dcq || dcq.q.type === 'ionic') { box.innerHTML = ''; box.className = 'dcCounts'; return; }
+    const st = dcCountsState();
+    if (!st) { box.innerHTML = ''; return; }
+    const sub = st.sub;
+    /* Rebuilding the panel on every repaint would wipe what the player typed and
+       drop the caret, and renderDC() runs on every slot tap. The markup is built
+       once per board per language; later calls only refresh the verdict line. */
+    const key = dcq.q.id + '|' + LANG;
+    if (dcq.countsKey !== key) {
+      dcq.countsKey = key;
+      box.className = 'dcCounts show';
+      box.innerHTML =
+        '<div class="dcCountsHead">' + bi('Count the pairs around ' + sub.sym, '數一數 ' + sub.sym + ' 周圍的電子對') + '</div>' +
+        '<div class="dcCountsRow">' +
+          '<label class="dcCountField"><span>' + bi('lone pairs', '孤對電子對') + '</span>' +
+            '<input type="text" id="dcCountLone" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + (dcq.counts.lone || '') + '"></label>' +
+          '<label class="dcCountField"><span>' + bi('bond pairs', '鍵對電子對') + '</span>' +
+            '<input type="text" id="dcCountBond" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="' + (dcq.counts.bond || '') + '"></label>' +
+          '<span class="dcCountVerdict" id="dcCountVerdict"></span>' +
+        '</div>' +
+        '<div class="dcCountWhy" id="dcCountWhy"></div>';
+      [['dcCountLone', 'lone'], ['dcCountBond', 'bond']].forEach(function (pair) {
+        const el = $(pair[0]);
+        if (!el) return;
+        bindDigitInput(el);
+        el.addEventListener('input', function () {
+          dcq.counts[pair[1]] = el.value;
+          paintDCCounts();
+        });
+        el.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); paintDCCounts(); }
+        });
+      });
+    }
+    paintDCCounts();
+  }
+
+  /* The verdict is refreshed without touching the inputs, so typing never loses
+     focus. Both boxes are judged together, because the two counts are one piece
+     of chemistry - "3 lone and 1 bond" is a different mistake from "3 lone" on
+     its own. */
+  function paintDCCounts() {
+    const st = dcCountsState();
+    const verdict = $('dcCountVerdict'), why = $('dcCountWhy');
+    if (!st || !verdict || !why) return;
+    const sub = st.sub;
+    if (!st.filled) {
+      verdict.className = 'dcCountVerdict';
+      verdict.textContent = bi('Type both numbers', '兩格都要填');
+      why.textContent = '';
+      return;
+    }
+    if (st.done) {
+      verdict.className = 'dcCountVerdict ok';
+      verdict.textContent = '✓ ' + sub.lone + ' + ' + sub.bond;
+      why.textContent = dcCountDerivation(sub.sym, sub.lone, sub.bond);
+      return;
+    }
+    verdict.className = 'dcCountVerdict bad';
+    /* Name the box that is wrong, then give the arithmetic that settles it. */
+    const which = !st.loneOk && !st.bondOk
+      ? bi('both counts are off', '兩個數都唔對')
+      : !st.loneOk
+        ? bi('the lone-pair count is off', '孤對數目唔對')
+        : bi('the bond-pair count is off', '鍵對數目唔對');
+    verdict.textContent = '✗ ' + which;
+    why.textContent = dcCountDerivation(sub.sym, sub.lone, sub.bond);
+  }
+
+  /* ---------------- four-way structure comparison (rubric R2) ----------------
+     Requirement (g) is that a student can tell a giant ionic lattice, a simple
+     molecular substance, a giant covalent network and a metallic lattice apart.
+     The per-compound structure step asks about one of them at a time, which is
+     the right question at that moment but never puts them side by side, so the
+     four names can be recited without knowing what holds each one together.
+
+     This card is the side-by-side: for each structure, what the particles are,
+     what holds them together, and the two properties that follow from it. It is
+     collapsed by default - the board is the exercise and this is the reference -
+     so it costs one line of height until a player opens it. */
+  function renderDCCompare() {
+    const box = $('dcCompare');
+    if (!box) return;
+    const key = 'cmp|' + LANG;
+    if (dcq && dcq.compareKey === key) return;
+    if (dcq) dcq.compareKey = key;
+    const rows = [
+      {
+        name: bi('Giant ionic lattice', '巨型離子晶格'), ex: 'NaCl, MgO',
+        part: bi('Positive and negative ions, alternating in every direction.', '正負離子交替排列，向三個方向延伸。'),
+        hold: bi('Electrostatic attraction between oppositely charged ions — not shared electrons, and no separate molecules.', '帶相反電荷的離子之間的靜電引力 —— 不是共用電子，也沒有獨立分子。'),
+        prop: bi('High melting point (the whole lattice must be pulled apart); brittle; conducts only when molten or dissolved, because the ions must be free to move.', '熔點高（要拉散整個晶格）；脆；只有熔融或溶於水時才導電，因為要有自由移動的離子。')
+      },
+      {
+        name: bi('Simple molecular', '簡單分子'), ex: 'H₂O, CO₂, CH₄',
+        part: bi('Small separate molecules; each molecule holds only a few atoms.', '細小獨立的分子；每個分子只有幾粒原子。'),
+        hold: bi('Strong covalent bonds INSIDE each molecule, but only weak forces BETWEEN molecules.', '分子內部是強共價鍵，但分子與分子之間只有微弱作用力。'),
+        prop: bi('Low melting point (melting separates molecules, it does not break covalent bonds); does not conduct — no free ions or electrons.', '熔點低（熔化只是分開分子，不用打斷共價鍵）；不導電 —— 沒有自由離子或電子。')
+      },
+      {
+        name: bi('Giant covalent network', '巨型共價網絡'), ex: 'diamond, graphite, SiO₂',
+        part: bi('Billions of atoms joined in one continuous network — no separate molecules at all.', '億萬粒原子連成一個連續網絡 —— 完全沒有獨立分子。'),
+        hold: bi('Covalent bonds all the way through the network.', '整個網絡都由共價鍵連住。'),
+        prop: bi('Very high melting point (melting means breaking covalent bonds); usually does not conduct (graphite is the exception — its delocalised electrons carry charge).', '熔點極高（熔化等於打斷共價鍵）；一般不導電（石墨是例外 —— 它的離域電子可導電）。')
+      },
+      {
+        name: bi('Metallic lattice', '金屬晶格'), ex: 'Cu, Fe, Mg',
+        part: bi('A lattice of positive ions.', '正離子組成的晶格。'),
+        hold: bi('Electrostatic attraction between those positive ions and the delocalised electrons around them — a "sea" of electrons, not shared pairs.', '正離子與周圍離域電子（電子海）之間的靜電引力 —— 不是共用電子對。'),
+        prop: bi('Conducts even when solid, because the delocalised electrons are free to move; malleable and ductile, because layers of ions can slide without breaking the attraction.', '固態也導電，因為離域電子可以自由移動；有延展性，因為離子層可以滑動而不破壞引力。')
+      }
+    ];
+    box.innerHTML =
+      '<details class="dcCmpBox"><summary>' +
+        bi('Compare the four structures — ionic vs simple molecular vs giant covalent vs metallic', '比較四種結構 —— 離子 vs 簡單分子 vs 巨型共價 vs 金屬') +
+      '</summary>' +
+      '<div class="dcCmpHead">' + bi('What the particles are · what holds them together · what follows from it', '粒子是甚麼 · 靠甚麼結合 · 由此得出甚麼性質') + '</div>' +
+      rows.map(function (r) {
+        return '<div class="dcCmpRow">' +
+          '<div class="dcCmpName"><b>' + r.name + '</b><i>' + r.ex + '</i></div>' +
+          '<div class="dcCmpBody">' +
+            '<p><span>' + bi('Particles', '粒子') + '</span>' + r.part + '</p>' +
+            '<p><span>' + bi('Held by', '靠甚麼結合') + '</span>' + r.hold + '</p>' +
+            '<p><span>' + bi('So', '所以') + '</span>' + r.prop + '</p>' +
+          '</div></div>';
+      }).join('') +
+      '</details>';
+  }
+
   function renderDC() {
     const q = dcq.q;
     const slots = dcSlots(q);
@@ -6086,14 +6328,14 @@ function chemistryDiagram(c, kind) {
       const slotLabel = s.kind === 'bond' ? 'Bond pair' : atoms[s.atom].sym + ' lone pair';
       svg += '<circle class="slot ' + (dcq.hintSlot === si ? 'slotHint' : '') + '" role="button" tabindex="0" aria-label="' +
         slotLabel + ', slot ' + (si + 1) + ', ' + marks.length + ' of 2 electrons" data-si="' + si + '" cx="' + s.x + '" cy="' + s.y +
-        '" r="' + (s.kind === 'bond' ? 24 : 20) + '" stroke="' + (empty ? 'rgba(143,240,200,.5)' : 'rgba(255,255,255,.2)') +
-        '" stroke-width="' + (empty ? 1.4 : 1) + '"' + (empty ? ' stroke-dasharray="4 4"' : '') + '/>';
+        '" r="' + (s.kind === 'bond' ? 30 : 26) + '" stroke="' + (empty ? 'rgba(143,240,200,.5)' : 'rgba(255,255,255,.2)') +
+        '" stroke-width="' + (empty ? 2 : 1.4) + '"' + (empty ? ' stroke-dasharray="5 5"' : '') + '/>';
       if (empty) {
-        svg += '<circle cx="' + s.x + '" cy="' + s.y + '" r="2" fill="rgba(143,240,200,.45)" pointer-events="none"/>';
+        svg += '<circle cx="' + s.x + '" cy="' + s.y + '" r="2.6" fill="rgba(143,240,200,.45)" pointer-events="none"/>';
       }
       marks.forEach((m, mi) => {
-        const ox = marks.length === 1 ? 0 : (mi === 0 ? -8 : 8);
-        svg += '<text x="' + (s.x + ox) + '" y="' + (s.y + 8) + '" text-anchor="middle" font-family="sans-serif" font-size="29" font-weight="700" fill="' +
+        const ox = marks.length === 1 ? 0 : (mi === 0 ? -11 : 11);
+        svg += '<text x="' + (s.x + ox) + '" y="' + (s.y + 10) + '" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="700" fill="' +
           (m === 'dot' ? '#9ff5d0' : '#ffd27a') + '" pointer-events="none">' + (m === 'dot' ? '•' : '×') + '</text>';
       });
     });
@@ -6225,7 +6467,7 @@ function chemistryDiagram(c, kind) {
       /* 44 px is the size a finger reliably hits; getScreenCTM() is the only
          honest scale here because the SVG is letterboxed inside a max-height
          box, so width/viewBox overstates it. */
-      const minPx = 22;
+      const minPx = 32;
       const fit = () => {
         const m = svgEl.getScreenCTM();
         const scale = m ? Math.abs(m.a) : 0;
@@ -6291,6 +6533,8 @@ function chemistryDiagram(c, kind) {
 
     renderDCLedger();
     renderDCHelp();
+    renderDCCounts();
+    renderDCCompare();
   }
 
   function checkDC() {
@@ -6391,6 +6635,34 @@ function chemistryDiagram(c, kind) {
       rule: { en: 'Every bond pair must be drawn as 1 dot + 1 cross.',
               zh: '每一對鍵對都要畫成 1 點 + 1 叉。' }
     });
+
+    /* R2's "______ lone pair(s), ______ bond pair(s)" is part of the answer, not a
+       side note, so an unanswered or wrong count blocks the diagram from being
+       marked complete. The message names the box that is off and shows the
+       arithmetic, so it teaches rather than just refusing.
+
+       Covalent boards only: the counting box is not drawn on an ionic board (an
+       ion's pairs are read off its charge, not counted), so gating ionic boards
+       on it would make them impossible to finish - the check would demand an
+       answer from a box that is not on screen. */
+    const cnt = dcq.q.type === 'ionic' ? null : dcCountsState();
+    if (cnt && !cnt.done) {
+      const sub = cnt.sub;
+      errs.push({
+        atom: sub.i,
+        title: bi('Pair counts', '電子對數目'),
+        you: cnt.filled
+          ? { en: 'You wrote ' + cnt.gotL + ' ' + plural(cnt.gotL, 'lone pair', 'lone pairs') + ' and ' + cnt.gotB + ' bond pair' + (cnt.gotB === 1 ? '' : 's') + ' around ' + sub.sym + '.',
+              zh: '你寫 ' + sub.sym + ' 有 ' + cnt.gotL + ' 對孤對、' + cnt.gotB + ' 對鍵對。' }
+          : { en: 'The pair-count boxes under the diagram are still empty.',
+              zh: '圖下面嘅電子對數目格仍然空白。' },
+        why: { en: 'Around ' + sub.sym + ' there are ' + sub.lone + ' lone pair' + (sub.lone === 1 ? '' : 's') +
+                 ' and ' + sub.bond + ' bond pair' + (sub.bond === 1 ? '' : 's') + '. ' + dcCountDerivation(sub.sym, sub.lone, sub.bond),
+               zh: sub.sym + ' 周圍有 ' + sub.lone + ' 對孤對、' + sub.bond + ' 對鍵對。' + dcCountDerivation(sub.sym, sub.lone, sub.bond) },
+        rule: { en: 'Lone pairs = (outer-shell electrons − electrons used in bonds) ÷ 2. Bond pairs = the number of shared pairs the atom is in.',
+                zh: '孤對數目 =（外層電子數 − 用於成鍵的電子數）÷ 2。鍵對數目 = 該原子參與的共用電子對數目。' }
+      });
+    }
 
     if (q.type === 'ionic') {
       if (!dcq.bracket) errs.push({
@@ -6570,15 +6842,30 @@ function chemistryDiagram(c, kind) {
     slots.forEach((slot, si) => {
       if ((dcq.marks[si] || []).length < 2) dcq.marks[si] = autoPairForSlot(si);
     });
+    /* Auto-fill used to leave the brackets off and say "add brackets and charges
+       if needed", which is wrong twice over: an ionic dot-and-cross diagram is not
+       finished without brackets and charges, and "if needed" invites the player to
+       skip them. Brackets are a drawing convention, so they are filled in; the
+       charges are the chemistry, so they stay the player's job and Check still
+       refuses to pass without them. */
+    const ionic = dcq.q.type === 'ionic';
+    if (ionic) dcq.bracket = true;
     saveCombat();
     updateCombatHUD();
     renderDC();
     SFX.unlock();
-    toast(bi('Shell auto-filled — now add brackets and charges if needed.', '殼層已自動填滿 — 如需要，請加上方括號與電荷。'));
+    toast(ionic
+      ? bi('Shell and brackets filled — now set each ion’s charge. Check will not pass until they are right.', '殼層與括號已填好 —— 現在設定每個離子的電荷。電荷未正確，檢查不會通過。')
+      : bi('Shell filled — now write the lone-pair and bond-pair counts under the diagram.', '殼層已填滿 —— 現在在圖下方寫出孤對與鍵對的數目。'));
   });
   $('dcResetBtn').addEventListener('click', () => {
     if (!dcq) return;
     dcq.marks = {}; dcq.hintSlot = null; dcq.solved = false; dcq.spot = null;
+    /* Reset means the whole answer, so the typed pair counts go too - leaving
+       them behind would let a player clear the drawing and keep a verdict that
+       was worked out against the old one. */
+    dcq.counts = { lone: '', bond: '' };
+    dcq.countsKey = null;
     $('dcCheckBtn').textContent = bi('Check', '檢查');
     renderDC();
     $('dcFeedback').className = 'dcFeedback';
@@ -9227,6 +9514,7 @@ function chemistryDiagram(c, kind) {
         const nm = isZh() ? (m.name.zh || m.name.en) : (m.name.en || m.name.zh);
         const claim = isZh() ? m.claim.zh : m.claim.en;
         const why = isZh() ? m.why.zh : m.why.en;
+        const fix = isZh() ? (m.correct.zh || m.correct.en) : (m.correct.en || m.correct.zh);
         return '<div class="misCard2' + (m.hits ? ' caught' : '') + '">' +
           '<div class="misTop">' +
             '<b class="misName">' + nm + '</b>' +
@@ -9235,6 +9523,13 @@ function chemistryDiagram(c, kind) {
           '</div>' +
           '<div class="misClaim"><span>' + bi('The wrong idea', '錯誤想法') + '</span>' + claim + '</div>' +
           '<div class="misWhy"><span>' + bi('Why it fails', '為何行不通') + '</span>' + why + '</div>' +
+          /* The two rows above say what is wrong. Without this third row the card
+             leaves the reader knowing only what NOT to believe, which is the
+             state they arrived in. It prints the sentence the dialogue itself
+             accepts as the answer, so the sheet and the questions cannot disagree. */
+          '<div class="misFix"><span>' + bi('The correct picture', '正確說法') + '</span>' + fix + '</div>' +
+          '<div class="misMeet">' + bi('Meets you as a labelled distractor on ' + m.f + ' · ' + m.stepName + '.',
+            '會在 ' + m.f + ' · ' + m.stepName + ' 以標示干擾項出現。') + '</div>' +
           '</div>';
       }).join('');
     }
@@ -9249,9 +9544,11 @@ function chemistryDiagram(c, kind) {
       const nm = isZh() ? (m.name.zh || m.name.en) : (m.name.en || m.name.zh);
       const claim = isZh() ? m.claim.zh : m.claim.en;
       const why = isZh() ? m.why.zh : m.why.en;
+      const fix = isZh() ? (m.correct.zh || m.correct.en) : (m.correct.en || m.correct.zh);
       return (i + 1) + '. ' + nm + ' (' + m.f + ' · ' + m.stepName + ')\n' +
         '   ' + bi('Wrong idea: ', '錯誤想法：') + claim + '\n' +
-        '   ' + bi('Why it fails: ', '為何行不通：') + why;
+        '   ' + bi('Why it fails: ', '為何行不通：') + why + '\n' +
+        '   ' + bi('Correct picture: ', '正確說法：') + fix;
     }).join('\n');
     return head + '\n\n' + rows;
   }
@@ -9385,13 +9682,21 @@ function chemistryDiagram(c, kind) {
       /* Only promise it is off the list when it actually is. */
       const stillKept = a.ok && cl && !cl.cleared;
       const right = q.pairs ? ((pairsFor(it.c) || {}).lone + ' lone · ' + (pairsFor(it.c) || {}).bond + ' bond') : textOf(a.right);
+      /* A wrong answer that is the labelled distractor is not "a slip": it is the
+         named misconception, and the drill is the one place a player comes back to
+         on purpose. Printing only the working rule there left the misconception
+         itself unnamed on the repair screen. So the miss block leads with the
+         trap's own why-it-fails when the trap was what they picked. */
+      const missWhy = a.trapWhy ? textOf(a.trapWhy) : '';
       $('reviewBody').innerHTML = head +
+        (a.ok ? '' : '<div class="answerMiss' + (missWhy ? ' misconceptionRepair' : '') + '"><span>' +
+          (missWhy ? bi('MISCONCEPTION REPAIR', '錯誤觀念修正') : bi('× Your answer', '× 你的答案')) + '</span><strong>' + a.mine + '</strong>' +
+          (missWhy ? '<p>' + missWhy + '</p>' : '') + '</div>') +
         '<div class="fb show answerFeedback ' + (a.ok ? 'isCorrect' : 'isWrong') + '"><div class="answerKey"><span>' + key + '</span>' +
         '<strong>' + right + '</strong><p>' + exText + '</p>' +
         (stillKept ? '<p class="reviewKept">' + bi('Right once. One more in a row and it leaves the list — so is it reasoning, or the same guess twice?',
           '答對一次。再連續答對一次就會移出清單 —— 所以係推理，定係同一個猜測做兩次？') + '</p>' : '') +
         '</div>' +
-        (a.ok ? '' : '<div class="answerMiss"><span>' + bi('× Your answer', '× 你的答案') + '</span><strong>' + a.mine + '</strong></div>') +
         '</div>' +
         (a.reward ? '<div class="rewardChip">+' + a.reward.xp + ' XP · +' + a.reward.gold + ' gold</div>' : '');
       const nextBtn = document.createElement('button');
@@ -9450,7 +9755,13 @@ function chemistryDiagram(c, kind) {
     $('reviewBody').innerHTML = head +
       '<div class="qZh">' + bi('Choose the best answer. You will see the reason immediately.', '選最佳答案，之後會即時見到原因。') + '</div>' +
       '<div class="options" id="reviewOpts">' + q.opts.map(function (o, i) {
-        return '<button class="opt" data-v="' + o.v + '" data-i="' + i + '"><span class="optLetter">' +
+        /* Same treatment as the dialogue's options: the distractor is a claim to
+           judge, so it is dashed, italic and labelled. Rendered plain here it read
+           as a fourth definition and a player could pick it without ever noticing
+           they had chosen the named misconception. */
+        return '<button class="opt' + (o.trap ? ' optTrap' : '') + '" data-v="' + o.v + '" data-i="' + i + '">' +
+          (o.trap ? '<span class="optBadge">' + bi('A tempting guess', '似是而非嘅講法') + '</span>' : '') +
+          '<span class="optLetter">' +
           String.fromCharCode(65 + i) + '</span><span class="optText">' + textOf(o) + '</span><span class="optArrow" aria-hidden="true">→</span></button>';
       }).join('') + '</div>';
     $('reviewOpts').querySelectorAll('.opt').forEach(function (btn) {
@@ -9458,7 +9769,13 @@ function chemistryDiagram(c, kind) {
         const v = Number(btn.dataset.v);
         const chosen = q.opts.filter(function (o) { return o.v === v; })[0];
         const right = q.opts.filter(function (o) { return o.v === q.expected; })[0];
-        answerReview(it, v === q.expected, chosen ? textOf(chosen) : '—', right ? textOf(right) : '—');
+        /* Picking the labelled distractor here is the same event as picking it in
+           the dialogue, so it has to be answered the same way: the named
+           misconception's own "why it fails", not the generic rule. Without this
+           the one screen built for repairing a mistake said less about the mistake
+           than the screen it was reached from. */
+        const trapWhy = (v === -1 && it.c.trap) ? it.c.trap.why : null;
+        answerReview(it, v === q.expected, chosen ? textOf(chosen) : '—', right ? textOf(right) : '—', trapWhy);
       });
     });
     /* The lesson teaches "arrows choose, Enter confirms" and this is the screen
@@ -9482,7 +9799,7 @@ function chemistryDiagram(c, kind) {
     focusReviewChoice((reviewKeyIndex || 0) + delta);
     return true;
   }
-  function answerReview(it, ok, mine, right) {
+  function answerReview(it, ok, mine, right, trapWhy) {
     const run = reviewRun;
     if (!run || run.last) return;
     run.answered++;
@@ -9502,7 +9819,7 @@ function chemistryDiagram(c, kind) {
       reviewAdd(it.c, it.kind);
       SFX.bad();
     }
-    run.last = { ok: ok, mine: mine, right: right || null, reward: reward, clear: clear };
+    run.last = { ok: ok, mine: mine, right: right || null, reward: reward, clear: clear, trapWhy: trapWhy || null };
     logEvent({ type: 'review', compound: it.c.f, kind: it.kind, correct: ok, reward: reward });
     updateCombatHUD();
     renderReview();
