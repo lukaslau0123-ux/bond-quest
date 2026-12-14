@@ -3,9 +3,8 @@
 > 目標：改完 `_src/` 存檔 → 自動建置 → 自動驗證 → 自動上傳 → 線上網站 1–2 分鐘內更新。
 > 現況（2026-11-27）：**已全自動打通** — repo 已推上 GitHub（`lukaslau0123-ux/bond-quest`），Pages 已啟用，`git push` 即自動建置並發佈。
 > - GitHub Pages（永遠最新）：`https://lukaslau0123-ux.github.io/bond-quest/`
-> - WorkBuddy 固定連結（保留給已收到連結的人）：`https://bond-quest.app.workbuddy.host/?sharecode=UXRUYBRT6X`
 >
-> ⚠️ 兩條鏈接**內容一致但更新機制不同**：Pages 靠 CI 自動；WorkBuddy 連結要每次手動重新發佈 `site/` 才會更新（見 §6）。
+> 對外只有一條網址（GitHub Pages）。舊的 WorkBuddy 固定連結已停用，不要再發佈或轉貼。
 
 ---
 
@@ -15,11 +14,11 @@
 |---|---|---|---|---|
 | **GitHub Pages + Actions（本方案）** | `git push` 即觸發 | 否 | 免費 | 靜態單檔遊戲，最省事 |
 | Cloudflare Pages（Plan B） | `wrangler pages deploy`（本機直接上傳） | 否 | 免費 | 想更快、要預覽網址 |
-| WorkBuddy 站點（現有連結） | 要經 Agent 重新發佈 | 否 | 免費 | 現有分享連結，保留作備用 |
+| Cloudflare Pages（Plan B） | `wrangler pages deploy` | 否 | 免費 | 以 CLI 備援，不常用 |
 
-**關鍵取捨**：現時 `https://bond-quest.app.workbuddy.host/...` 這條連結是 Agent 手動發佈產生，外部 CI **無法**直接呼叫它，所以「全自動」必須落在一個有 CLI／API 的託管平台。GitHub Pages 免費、與 git 天然整合，最適合。
+**關鍵取捨**：發佈通道必須有 CLI／API 才能全自動。GitHub Pages 免費、與 git 天然整合，`git push` 即建置發佈，最適合。任何要靠 Agent 手動上傳的通道（例如舊的 WorkBuddy 站點）都不符合「存檔即上線」的要求，已停用。
 
-> 兩者可以並存：GitHub Pages 做「永遠最新」的自動站，WorkBuddy 連結繼續給已收到連結的人用（內容要手動再發佈才更新）。
+> 只保留 GitHub Pages 一條：它永遠是最新版本，分享出去的網址也永遠有效。
 
 ---
 
@@ -249,79 +248,49 @@ CI 的日誌在 GitHub → Actions → 對應 run → 展開 `建置` / `守門�
 
 ---
 
-## 9. 分享連結與更新機制（WorkBuddy 站點）
+## 7. 分享連結與更新機制（GitHub Pages）
 
-**現用連結（固定不變）**
-
-```
-https://bond-quest.app.workbuddy.host/?sharecode=UXRUYBRT6X
-```
-
-**兩條線上鏈接對照（2026-11-27 起內容逐位元組一致）**
-
-| 鏈接 | 更新機制 | 適用 |
-|---|---|---|
-| `https://bond-quest.app.workbuddy.host/?sharecode=UXRUYBRT6X` | 手動重新發佈 `site/`（appId `wbapp_TgQ6cTAiyoqwbKTyZMQz4R`） | 已分享出去的固定連結 |
-| `https://lukaslau0123-ux.github.io/bond-quest/` | `git push` → CI 自動建置發佈 | 永遠最新版本、公開分享 |
-
-> 兩者差異只有 build 戳記的時區字串，內容雜湊（去除戳記後）完全相同。
-
-### 9.1 為甚麼連結不會變
-
-發佈是綁在一個 **appId**（`wbapp_TgQ6cTAiyoqwbKTyZMQz4R`）上的。重新發佈時：
+**對外唯一網址（固定不變）**
 
 ```
-本地 site/  →  壓縮上傳  →  覆寫同一個 app 的沙箱  →  同一個 sharecode 指向新內容
+https://lukaslau0123-ux.github.io/bond-quest/
 ```
 
-所以 `sharecode=UXRUYBRT6X` 永遠有效，**你不需要重新取得連結**，已收到連結的人 `F5` 就看到最新版。
+發佈是綁在 repo + branch 上的：`git push` 到 `main` → Actions 建置驗證 → 發佈 Pages artifact。
+所以網址永遠有效，你不需要重新取得連結，已收到連結的人 `F5` 就看到最新版。
 
-### 9.2 已完成的實測
+### 7.1 為甚麼不會失效
 
-| 步驟 | 線上位元組 | 線上 SHA-256 | 建置戳記 |
-|---|---|---|---|
-| 第一次發佈 | 828,141 | `c9c5619f…` | — |
-| 修改 → `npm run upload` → 重新發佈 | 828,198 | `3db7bd05…` | 22:27:39 |
-| 加入手機虛擬搖桿後重新發佈 | 838,391 | `7955209e…` | 23:00:46 |
-| 用**同一條連結**重新抓取 | 828,198 | `3db7bd05…` | 22:27:39 |
-| 2026-11-27 · 隊伍／元素／Boss 全線更新 | 1,155,877 | `dd4b0fad…` | 09:41:32 |
+| 項目 | 值 |
+|---|---|
+| Repo | `lukaslau0123-ux/bond-quest`（public） |
+| 分支 | `main` |
+| Workflow | `.github/workflows/deploy.yml`（`build.py` + `verify.mjs` → upload-pages-artifact → deploy-pages） |
+| 網址 | `https://lukaslau0123-ux.github.io/bond-quest/` |
 
-連結完全相同，內容已被替換，且線上檔案的 SHA-256 與本地 `dist/index.html` **逐位元組一致**。
+repo 名與分支不變，網址就不變；每次 push 只是把新內容換上去。
 
-### 9.3 更新流程
+### 7.2 更新流程
 
 ```bash
-npm run upload     # 1. 建置 + 驗證 + 出包
-                   # 2. 重新發佈同一個應用（說一句「更新上線」即可）
+npm run ship "msg"   # 建置 + 驗證 + commit + push（CI 接手發佈）
+npm run status       # 對照 Pages / CI / 線上 build 戳記
 ```
 
-> **本專案規則**：每次改動後都要重新發佈一次，讓線上連結保持最新（用戶 2026-11-21 指示）。
-> 每次發佈後用 `curl` 比對線上 SHA-256 與 `dist/index.html` 是否一致，才算完成。
+> **本專案規則**：每次改動後都要 push，讓線上連結保持最新。
+> 驗收標準是線上 `index.html` 的 build 戳記 `src:` 雜湊與本地一致（`npm run status` 會直接比對）。
 
-或用 §4 的 GitHub Pages，達到 `git push` 全自動。
+### 7.3 限制（重要）
 
-### 9.4 如何確認線上是不是最新版
-
-在線上頁面 **右鍵 → 檢視網頁原始碼**，第 4 行：
-
-```html
-<!-- build: 2026-11-21 22:27:39 | src: c57e7c605faa -->
-```
-
-時間戳比你的建置時間新，就是最新版。
-
-### 9.5 限制（重要）
-
-1. **不是「存檔即上線」**：WorkBuddy 沙箱是快照，不會監看你的本地資料夾。`npm run watch` 只更新本機，要上線仍需重新發佈一次。真正全自動請走 §4。
-2. **sharecode 就是存取憑證**：任何拿到這條連結的人都能玩，請勿公開發佈在公開論壇。
+1. **不是「存檔即上線」**：要 `git push` 才會觸發。`npm run watch` 只更新本機。
+2. **Actions 失敗就不會發佈**：驗證不過時 `deploy` job 不會跑，線上是上一個成功版本（這是安全的預設）。
 3. **瀏覽器／學校網絡快取**：極少數情況仍見舊版，`Ctrl+F5` 強制重新整理。
-4. **`version.json` 只在一般靜態主機有效**：WorkBuddy 站點只服務入口頁，直接開 `/version.json` 會顯示「連結不完整」，屬正常。
-5. **手機未支援**：仍只有鍵盤 + 滑鼠操作（無虛擬搖桿），手機開啟會看到提示但無法遊玩。
-6. **單檔 808 KB**：首次載入需下載整個遊戲（含 Three.js），學校網慢時會等幾秒。
+4. **手機未支援**：仍只有鍵盤 + 滑鼠操作（無虛擬搖桿），手機開啟會看到提示但無法遊玩。
+5. **單檔約 2 MB**：首次載入需下載整個遊戲（含 Three.js），學校網慢時會等幾秒。
 
 ---
 
-## 10. 回滾（已上線但發現問題）
+## 8. 回滾（已上線但發現問題）
 
 **方法 1：反轉提交（推薦，保留歷史）**
 
@@ -338,21 +307,21 @@ GitHub → Actions → 找到上一個成功的 run → **Re-run all jobs**。
 
 **方法 3：本機產物回滾**
 
-`logs/last-good.html` 永遠是「上一個通過驗證」的成品，可直接複製回 `site/index.html` 手動應急。
+`logs/last-good.html` 永遠是「上一個通過驗證」的成品；最乾淨的回滾是 `git revert` 再 push，讓 CI 重新發佈舊內容。
 
 ---
 
-## 11. 其他需要知道的限制
+## 9. 其他需要知道的限制
 
 1. **更新不是「即時」而是「1–2 分鐘」**：Actions 排隊 + 建置 + Pages CDN 傳播。若要做到 10 秒級，用 Plan B（Cloudflare 直傳）。
 2. **Pages CDN 會快取**：更新後如果還看到舊版，`Ctrl+F5` 強制重新整理（或無痕視窗）。
-3. **單檔 809 KB**：首次載入需下載整個遊戲（含 Three.js）。學校網慢的話建議之後把 `_vendor/three.min.js` 改成外部 CDN 或 gzip（本方案未改動遊戲邏輯）。
+3. **單檔約 2 MB**：首次載入需下載整個遊戲（含 Three.js）。學校網慢的話建議之後把 `_vendor/three.min.js` 改成外部 CDN 或 gzip（本方案未改動遊戲邏輯）。
 4. **手機未支援**：遊戲仍只有鍵盤／滑鼠操作，自動部署不改變這點。
 5. **`_src` 是唯一真實來源**：直接改 `index.html` 會在下次建置被覆蓋，請改 `_src/`。
 
 ---
 
-## 12. Plan B：Cloudflare Pages（想更快）
+## 10. Plan B：Cloudflare Pages（想更快）
 
 ```bash
 npm i -D wrangler
@@ -366,17 +335,15 @@ npx wrangler pages deploy site --project-name bond-quest
 
 ---
 
-## 13. 驗收清單
+## 11. 驗收清單
 
 - [x] `git` repo 已建立，產物與日誌已排除
-- [x] `python build.py` 產出 1129 KB、`site/` 同步
-- [x] `node scripts/verify.mjs` 9/9 通過
+- [x] `python build.py` 產出約 2 MB 的 `index.html`
+- [x] `node scripts/verify.mjs` 120/120 通過
 - [x] `npm run watch` 存檔後 1.1 秒完成重建（已實測）
 - [x] 故意寫壞 `data.js` → 驗證失敗、阻止部署、自動回滾（已實測）
 - [x] `node scripts/ship.mjs` 建置→驗證→提交 全鏈路通過（已實測）
-- [x] `npm run upload` 產出 `dist/`（版本戳 + 快取標頭）
-- [x] WorkBuddy 站點已發佈，連結 `?sharecode=UXRUYBRT6X`
-- [x] 重新發佈後同一連結內容更新（線上 SHA-256 = 本地，已實測）
+- [x] `npm run upload` 產出 `dist/`（版本戳 + 快取標頭，本機備份用）
 - [x] 推到 GitHub：`origin` = `lukaslau0123-ux/bond-quest`（public，已推送）
 - [x] Settings → Pages → Source 選 GitHub Actions（Pages 已啟用，CI 綠燈）
-- [x] 兩條線上鏈接內容一致（去 build 戳記後 SHA-256 相同，2026-11-27 實測）
+- [x] 線上 build 戳記 `src:` 雜湊 = 本地（2026-12-12 實測，`npm run status` 可重複驗證）

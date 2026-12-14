@@ -410,6 +410,16 @@ body{-webkit-user-select:none;user-select:none}
 
 /* ---------- toast ---------- */
 #toastWrap{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:58;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+/* A toast is a world-space message, so it belongs under the top bar. Over a
+   modal that is wrong: the report had "Quest complete! +1 - HCl mastered"
+   sitting exactly on top of "HCl - Dot-and-cross diagram", and the player
+   read the overlap as the game firing twice and dropping something. When a
+   panel is open the stack moves to the foot of the screen instead - below the
+   card, in the lane the card leaves free - so a title is never covered. The
+   stack keeps pointer-events:none, so it can never swallow a click. */
+body.modal-open #toastWrap{top:auto;bottom:10px}
+body.modal-open .toast{animation:toastInUp .25s ease}
+@keyframes toastInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .toast{background:rgba(20,34,30,.92);border:1px solid rgba(140,240,200,.4);border-radius:10px;padding:9px 18px;font-size:22.85px;color:#d8fff0;animation:toastIn .25s ease;backdrop-filter:blur(8px)}
 @keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 
@@ -793,7 +803,12 @@ body.announce-on #bigHint.bh{opacity:0;visibility:hidden}
    enlarged type meant widening every viewBox, which only shrank the drawing
    (10.7px on a 1024 screen). As HTML the text wraps and keeps its real size. */
 .bondLegend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:10px;font-size:20.25px;line-height:1.35;color:#a5f5d5}
-.bondLegend span{white-space:nowrap}
+/* An item now wraps inside itself when it cannot fit on one line. The
+   ionic board's legend - "one lone pair (2 electrons, not shared)" - used to
+   be nowrap, so it ran past the edge of its card and was cut mid-word: the
+   playtest read "one lone pair (2 electrons, not share" and could not tell
+   what the legend meant. */
+.bondLegend span{white-space:normal;overflow-wrap:anywhere}
 .bondLegend span:first-child{color:#ffd86a}
 /* The ionic branch's own label and note. Both used to be SVG <text> and shrank
    with the drawing; as HTML they keep the size they are given. */
@@ -1255,6 +1270,27 @@ body.announce-on #bigHint.bh{opacity:0;visibility:hidden}
 .dcIonCount{flex:0 0 auto;font-size:22.7px;color:#8ff0c8;font-variant-numeric:tabular-nums}
 .dcChRow.ok .dcChLab{color:#8ff0c8}
 .dcChRow.ok .dcChLab::after{content:" \2713"}
+/* ---------- the dot-and-cross board puts the drawing first ----------
+   The board IS the exercise, but the stage sat below a long instruction
+   panel. Measured at 1280x720 the stage started at y=632 while the card ended
+   at y=684: fifty pixels of diagram, then the player had to scroll to reach
+   the electron-pair slots. The rubric this game is graded against asks for
+   every diagram to be legible, and a diagram you have to scroll to is not.
+
+   The body is a flex column now and the stage is ordered second, so the
+   drawing and all of its slots are on screen before any instruction text.
+   The DOM order is untouched - the bracket button has to stay glued to the
+   stage, and the gate checks that - only the visual order moves. */
+#dotcrossModal .modalBody{display:flex;flex-direction:column}
+#dotcrossModal #dcToolbar{order:1}
+#dotcrossModal #dcStage{order:2}
+#dotcrossModal #dcHow{order:3}
+#dotcrossModal #dcIonicWrap{order:4}
+#dotcrossModal #dcBracketBar{order:5}
+#dotcrossModal #dcCounts{order:6}
+#dotcrossModal #dcFeedback{order:7}
+#dotcrossModal #dcLedger{order:8}
+#dotcrossModal #dcCompare{order:9}
 .dcStage{position:relative;background:rgba(6,12,15,.6);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px;overflow:hidden}
 .dcStage svg{display:block;width:100%;height:auto;max-height:46vh}
 /* The board was measured at 14-20vh and the result was a diagram nobody could
@@ -1666,6 +1702,13 @@ body:not(.combat-on) :is(#scorePill,#goldPill,#weaponPill,#skillMeter,#atkBtn,#s
 .wxRest b{color:#ffd2c4;font-weight:600}
 .wxTap{font-size:22.33px;color:#7f9c92;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.1)}
 .wxTap b{color:#8ff0c8;font-weight:500}
+/* The footer grows buttons as the board is solved - "Next compound ->" and
+   the companion draw join it - and the row had no wrap. Measured at 1280x720
+   the footer was already 773 px of an 827 px card with five buttons in it, so
+   the last one was cut in half and the player could not tell it was there.
+   The row wraps now, and the two groups keep their own line when they cannot
+   both fit. */
+#dotcrossModal .modalFoot{flex-wrap:wrap;row-gap:8px}
 #dotcrossModal .modalFoot .primary{padding:13px 30px;font-size:23.68px}
 #dotcrossModal .modalFoot .ghost{padding:11px 18px;font-size:23px}
 /* Ring pulse behind the hit marker: bright, dim, bright. */

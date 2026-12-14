@@ -1447,7 +1447,7 @@ test('新手教學第一分鐘：行短路、講清楚要先按一下、開場�
   const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
   const th = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
   must(/const TUT_MOVE_GOAL = 4;/.test(gj), '第一步仍然要走 8 米（等於按住 W 十幾秒）');
-  must(/Walk 4 m and the bar fills/.test(gj), '第一步文案仍然寫 8 米');
+  must(/Walk 4 m and the progress bar fills/.test(gj), '第一步文案仍然寫 8 米');
   must(/CLICK ONCE, THEN MOVE THE MOUSE/.test(gj), '第二步冇講要先按一下擷取滑鼠');
   must(/Click the world once to capture the mouse/.test(gj), '第二步冇解釋唔按嘅話滑鼠冇反應');
   must(/aria-hidden="true">→/.test(gj), '選項箭頭仍然被讀屏當成答案內容');
@@ -1583,7 +1583,13 @@ test('離子電子對圖必須顯示獨立帶電離子，不能畫成共價鍵',
 test('電子對題幹區分離子化學式單位、巨型共價結構和分子', () => {
   const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
   must(/function ionChargeSuffix\(charge\)/.test(gj), '缺少按電荷大小產生上標的共用函式');
-  must(/count the non-bonding outer electron pairs on ' \+ charge \+ '\. Are any bond pairs shared\?/.test(gj),
+  /* The stem has to keep the distinction between the ion's non-bonding outer
+     electron pairs and a shared bond pair. The pinned wording used to ask
+     "Are any bond pairs shared?", which answers itself - a bond pair IS a
+     shared pair - so the question now asks whether any of the pairs counted
+     are shared. The assertion follows the wording and still pins the
+     distinction the check exists for. */
+  must(/count the non-bonding outer electron pairs on ' \+ charge \+ '\. Are any of these pairs shared\?/.test(gj),
     '離子題幹仍未區分非鍵結外層電子與共用鍵對');
   must(/In the giant covalent structure of ' \+ c\.f/.test(gj),
     '巨型共價題幹仍然使用 molecule 字眼');
@@ -1708,11 +1714,16 @@ test('第三個化合物做完要即刻有總結，唔可以等到九站全清',
   must(/sort\(\(a, b\) => a\.p - b\.p\)\[0\]/.test(g), '「弱點」冇挑最低分嗰項');
   must(/const nx = nextMainNode\(\);/.test(g), '「下一站」冇由任務卡嘅下一個節點取名');
 
-  // A 60 s clock that actually ticks, and stops when it is done or closed.
-  must(/lwTimer = setInterval\(lwTick, 1000\)/.test(g), '60 秒時計冇真正行，只係一句靜態文字');
-  must(/lwLeft = Math\.max\(0, lwLeft - 1\)/.test(g), '時計冇倒數');
+  /* No countdown any more. A first-timer read "59 s left in your wrap-up" as a
+     test timer and rushed the one panel meant to be read slowly, so the clock
+     was removed outright and the line now says there is no timer. What is still
+     locked: no interval may be re-introduced, and closing the panel keeps the
+     cheap safety call that would stop one if it ever came back. */
+  must(!/setInterval\(lwTick/.test(g) && !/lwLeft/.test(g),
+    '課程總結又加返倒數時計，新手會當成考試計時');
   must(/function lwStopClock\(\)/.test(g) && /lwStopClock\(\);\s*\n\s*closeModal\('lessonWrapModal'\)/.test(g),
     '關閉總結時冇停時計，會喺背景一直跑');
+  must(/there is no timer/.test(g), '冇一句講明總結唔計時');
 
   // Once per session: reopening on every refresh is the failure mode that would hide it.
   must(/SESSION\.lessonWrap = Date\.now\(\);/.test(g), '關閉後冇記錄，下次刷新會再彈一次');
@@ -1815,6 +1826,18 @@ test('對話面板主掣嘅文字喺手機唔可以被切走', () => {
   must(helpGroups >= 2, 'template.html 只有 ' + helpGroups + ' 個 footHelpGroup，有一個 footer 冇分組');
   must(goGroups >= 2, 'template.html 只有 ' + goGroups + ' 個 footGo，有一個 footer 主掣唔會獨佔一行');
   must(/dialogFoot\(/.test(game), 'game.js 冇 dialogFoot()，footer 又變返兩處各自砌');
+  /* A wrong answer used to strip the Hint button: dialogFoot() hid it
+     unconditionally for every footer it built, so the step the player just got
+     wrong was the one step they could not ask for help on. The retry branch
+     must now hand the button back unless the hint is already spent on this
+     step. Assert the CALL on dialogHintBtn inside the !ok branch - a comment
+     mentioning the button would satisfy a naive literal search. */
+  const df = game.slice(game.indexOf('function dialogFoot'), game.indexOf('function dialogFoot') + 2200);
+  const notOk = df.slice(df.indexOf('if (!ok) {'));
+  must(/dialogHintBtn'\)\.style\.display = ''/.test(notOk),
+    '答錯之後 Hint 掣又消失，玩家最需要提示嘅時候反而冇得撳');
+  must(/if \(!hintForStep\(dlg\.step\)\)/.test(notOk),
+    '答錯分支冇檢查提示係咪已經用過，會俾人重複拎提示');
 });
 
 test('手機版 HUD 各有各嘅位置，唔會互相蓋住', () => {
@@ -3304,6 +3327,304 @@ test('字階用 token 分級，密集面板唔可以退回寫死 px', () => {
     css.replace(/--fs-lg:\s*[0-9.]+px;?/, ''));
   convicts('.glossaryList 寫死 20px',
     css.replace(/(\.glossaryList\{[^}]*?)font-size:var\(--fs-md\)/, '$1font-size:20px'));
+});
+
+/* ===========================================================================
+   Six desktop reports.
+
+   Each test below is written against the RUNNING code, not against a sentence
+   copied back out of it: the helper functions are sliced out of game.js and
+   evaluated with stubs, so the assertion fails when the behaviour changes, not
+   when the wording is reflowed. The two slicing helpers are shared.
+
+   The delimiter scan is quote-aware, because these bodies are full of strings
+   containing brackets ("(lone pairs, 4 bond pairs)" is the very defect being
+   tested for) and a naive depth count would close early on one of them.
+   =========================================================================== */
+function grabDelim(s, open) {
+  const openCh = s[open];
+  const closeCh = { '(': ')', '{': '}', '[': ']' }[openCh];
+  must(closeCh, '未知嘅括號：' + openCh);
+  let depth = 0, quote = null;
+  for (let i = open; i < s.length; i++) {
+    const ch = s[i];
+    if (quote) {
+      if (ch === '\\') { i++; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+    if (ch === openCh) depth++;
+    else if (ch === closeCh) { depth--; if (!depth) return i; }
+  }
+  throw new Error('括號唔配對：' + openCh);
+}
+function grabFn(src, name) {
+  const at = src.indexOf('function ' + name + '(');
+  must(at >= 0, '搵唔到 function ' + name + '()');
+  const brace = src.indexOf('{', src.indexOf('(', at));
+  must(brace > 0, 'function ' + name + '() 冇函式體');
+  return src.slice(at, grabDelim(src, brace) + 1);
+}
+
+test('教學第 3 步嘅指示俾得出方位同距離，唔係一句「跟住光柱」', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+
+  /* Step 3 is the walking lesson, and it used to share dlgGoalSub() with step 4:
+     "Follow the green light beam!" tells a player who is facing away from the
+     beam nothing, and the world already had a compass (bearingText) and the
+     tracker's own distance. The wiring is the fix, so it is asserted first -
+     the helpers being right is worthless if the banner still calls the old one. */
+  const from = gj.indexOf("'TRAINING · STEP 3 OF 5'");
+  const to = gj.indexOf("'TRAINING · STEP 4 OF 5'");
+  must(from > 0 && to > from, '搵唔到教學第 3 步嘅 banner 設定');
+  const s3 = gj.slice(from, to);
+  must(/sub:\s*tutWalkSub\(\)/.test(s3), '第 3 步嘅 sub 冇用 tutWalkSub()，方向提示會變返一句死嘅「跟住光柱」');
+  must(/short:\s*tutWalkShort\(\)/.test(s3), '第 3 步嘅短版 banner 冇用 tutWalkShort()');
+  must(!/dlgGoalSub\(\)/.test(s3), '第 3 步仲用緊張 dlgGoalSub()，佢唔會講方位亦唔會講距離');
+
+  const code = [
+    grabFn(gj, 'bi'),
+    grabFn(gj, 'tutWalkSub'),
+    grabFn(gj, 'tutWalkShort'),
+    /const BEAR = [^;]+;/.exec(gj)[0],
+    /const BEAR_ZH = [^;]+;/.exec(gj)[0],
+    grabFn(gj, 'bearingText'),
+    'return { sub: tutWalkSub, short: tutWalkShort, bearing: bearingText };'
+  ].join('\n');
+  const at = (zh, target) => new Function('isZh', 'trackedNode', 'WORLD', code)(
+    () => zh, () => target, { player: { position: { x: 0, z: 0 } } });
+
+  /* Player at the origin. -z is north: bearing 0 -> 'N'. +x is east -> 'E'.
+     Distance subtracts the 4 m the beam itself is wide, so 10 m away reads 6 m. */
+  const north = at(false, { x: 0, z: -10 }), east = at(false, { x: 10, z: 0 });
+  must(/Walk N toward the green beam/.test(north.sub()), '北面目標冇講「N」，實際：' + north.sub());
+  must(/6 m to go/.test(north.sub()), '距離冇計入 banner，實際：' + north.sub());
+  must(/Walk E toward the green beam/.test(east.sub()), '東面目標應該講「E」，實際：' + east.sub());
+  must(/E toward the beam/.test(east.short()), '短版 banner 冇方位，實際：' + east.short());
+  must(!/Follow the green light beam!/.test(north.sub()), '有目標時仲退回死嘅「跟住光柱」');
+
+  const zhNorth = at(true, { x: 0, z: -10 });
+  must(/北/.test(zhNorth.sub()) && /6 米/.test(zhNorth.sub()), '中文版冇方位或距離，實際：' + zhNorth.sub());
+
+  /* No tracker at all (between quests): the old line is still the honest fallback. */
+  must(at(false, null).sub() === 'Follow the green light beam!', '冇目標時應該安全退回舊句');
+});
+
+test('試煉操作提示先叫玩家撳一下鎖滑鼠，並跟住鎖定狀態重畫', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const th = readFileSync(path.join(ROOT, '_src', 'template.html'), 'utf8');
+
+  /* The first paint is the one a new player reads before any click, and the
+     template used to say "Left click or J to attack" - the click that follows
+     only captures the pointer (world.js ignores a primary press while the mouse
+     is free), so the banner promised an attack and delivered nothing. */
+  const tag = /<div id="trialHow"[^>]*>([\s\S]*?)<\/div>/.exec(th);
+  must(tag, '搵唔到 template.html 嘅 #trialHow');
+  must(/Click once/.test(tag[1]) && /lock the mouse/.test(tag[1]), '試煉首屏冇講「撳一下鎖滑鼠」，實際：' + tag[1].trim());
+
+  const code = [grabFn(gj, 'bi'), grabFn(gj, 'trialHowText'), 'return trialHowText;'].join('\n');
+  const say = (lock, touch) => new Function('isZh', 'document', 'WORLD', code)(
+    () => false,
+    { body: { classList: { contains: (c) => touch && c === 'is-touch' } } },
+    { getLockState: () => lock })();
+
+  const unknown = say('unknown', false), dragging = say('dragging', false),
+    locked = say('locked', false), touch = say('unknown', true);
+  must(/Click once/.test(unknown) && /lock the mouse/.test(unknown),
+    '未鎖定時應該先叫玩家撳一下鎖滑鼠，實際：' + unknown);
+  must(/Hold left click/i.test(dragging) && !/Click once/.test(dragging),
+    '鎖定失敗（drag）時應該講按住左鍵環視，實際：' + dragging);
+  must(/J/.test(locked) && /left click/i.test(locked) && !/Click once/.test(locked),
+    '已鎖定時仲叫玩家撳一下鎖滑鼠，實際：' + locked);
+  must(/ATK/.test(touch), '觸控版應該講 ATK，實際：' + touch);
+
+  /* And it has to be repainted when the state changes: otherwise the first
+     click locks the mouse and the banner still reads "click once to lock". */
+  must(/WORLD\.onLockState\(function \(\) \{[\s\S]{0,240}?how\.innerHTML = trialHowText\(\)/.test(gj),
+    '鎖定狀態一變 banner 冇重畫，第一次點擊之後仲會掛住「click once」');
+});
+
+test('決鬥覆盤唔會講「0 次答錯」：全對一定擊破，re-form 只留喺失手分支', () => {
+  const dj = readFileSync(path.join(ROOT, '_src', 'data.js'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const num = (k) => Number((new RegExp(k + ':\\s*([0-9.]+)').exec(dj.slice(dj.indexOf('const DUEL_RULES'))) || [])[1]);
+  const maxHp = num('maxHp'), cleanMul = num('cleanMul');
+
+  /* The report named Fe. Fe carries no pair data, so dialogCore() gives it one
+     question; the bar is sized to a minimum of two steps, so base = 50 and one
+     clean strike deals 60, leaving it on 40 hp - the quest completes with the
+     guardian untouched and the recap says "0 wrong picks ... re-form faster".
+     This asserts the premise still holds (so the clamp is still needed) and
+     then that the clamp is there and lands before the reward is decided. */
+  const base = Math.ceil(maxHp / 2);
+  const dmg = Math.round(base * cleanMul);
+  must(maxHp - dmg > 0, '前提變咗：兩步決鬥一擊全對已經足以擊破（剩 ' + (maxHp - dmg) + '），可以重審個 clamp');
+
+  const clamp = 'if (duel && duel.slips === 0 && !duel.defeated) { duel.hp = 0; duel.defeated = true; }';
+  const iClamp = gj.indexOf(clamp);
+  must(iClamp > 0, '冇咗「全對即擊破」嘅 clamp，全對但打唔穿嘅任務會再印「0 次答錯」');
+  const iWon = gj.indexOf('const duelWon = ', iClamp);
+  const iPay = gj.indexOf('awardDuelDefeat()', iClamp);
+  must(iWon > iClamp, 'clamp 唔喺 duelWon 之前，勝負同血條會唔一致');
+  must(iPay > iWon, '獎勵唔喺勝負判定之後讀，全對會贏咗但冇獎');
+
+  /* The losing branch must not print a reason that blames a pick the player
+     never made. slips === 0 gets its own sentence, and the "N wrong picks"
+     sentence can only be reached when N is at least 1. */
+  const whyAt = gj.indexOf('const why = duelWon && duel.slips === 0');
+  const pctAt = gj.indexOf('const pct = ', whyAt);
+  must(whyAt > 0 && pctAt > whyAt, '搵唔到覆盤嘅 why 分支');
+  const why = gj.slice(whyAt, pctAt);
+  must(/Every link in the chain held/.test(why), '全對應該讚一句推理鏈每一環都成立');
+  const zero = why.indexOf('duel.slips === 0\n');
+  const zeroAlt = zero < 0 ? why.search(/:\s*duel\.slips === 0\s/) : zero;
+  must(zeroAlt > 0, '失手分支冇單獨處理 slips === 0，會印出「0 次答錯…re-form」');
+  must(/left the guardian standing/.test(why), 'slips === 0 嘅失手分支應該講守衛仍然屹立');
+  must(why.indexOf('re-form faster') > zeroAlt, 're-form faster 冇被 slips === 0 分支擋住');
+  /* Comments are not strings: the two that explain this very branch both quote
+     the phrase being outlawed, so strip them before looking for it, or the test
+     reports the documentation as the bug. */
+  const whyCode = why.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  must(!/0 wrong|\*\s*0\s*\}?\s*\+?\s*' wrong/.test(whyCode),
+    '覆盤原始碼（撇除註解）仍然會印出「0 wrong」');
+});
+
+test('章節編號連續：IX 同 X 都有人認頭，冇一章被跳過', () => {
+  const sj = readFileSync(path.join(ROOT, '_src', 'story.js'), 'utf8');
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+  const win = {};
+  new Function('window', sj)(win);
+  const S = win.Story;
+  must(S && S.chapters && S.story, 'story.js 冇 exports { chapters, story, chapterFor }');
+  must(S.chapters.length === 10, '章數變咗：' + S.chapters.length + '（應該係 10）');
+
+  /* Every chapter card is normally chosen by the tracker reading the NEXT undone
+     node. Two steps break that: closing the Mire chest is the IX moment but the
+     tracker already points at the Deep Altar (X), and the Deep Altar is the last
+     main node so there is no next node at all. Both now name their card with
+     `reveals`. This walks every node and every named reveal and proves that all
+     ten chapters are actually reachable - the prologue card is played on a fresh
+     save by its own path (announcedChapter < 0), so index 0 counts as covered. */
+  const seen = new Set([0]);
+  for (const id of Object.keys(S.story)) {
+    const ch = S.chapterFor(id);
+    must(ch, id + ' 對唔到任何一章');
+    const idx = S.chapters.indexOf(ch);
+    must(idx >= 0, id + ' 嘅章唔喺 chapters 入面');
+    seen.add(idx);
+    const n = S.forNode(id);
+    if (n && n.reveals != null) seen.add(n.reveals);
+  }
+  const missing = [];
+  for (let i = 0; i < S.chapters.length; i++) if (!seen.has(i)) missing.push(i + 1);
+  must(missing.length === 0, '冇任何路徑會播到第 ' + missing.join('、') + ' 章，玩家會由 VIII 直接跳去 X');
+
+  must(S.forNode('n8').reveals === 8, 'n8（甲烷寶箱）冇指名揭開第 IX 章');
+  must(S.forNode('n9').reveals === 9, 'n9（深壇）冇指名揭開第 X 章，最後一張卡永遠唔會出');
+  must(S.chapters[8].id === 'unraveller' && S.chapters[9].id === 'crystal',
+    '第 9／10 章嘅 id 唔係預期嗰兩個');
+
+  must(/function chapterReveal\(/.test(gj), 'game.js 冇 chapterReveal()');
+  const reveal = gj.slice(gj.indexOf('function chapterReveal('), gj.indexOf('function chapterReveal(') + 700);
+  must(/chapterTransition\(\)/.test(reveal), 'chapterReveal 冇 fallback 返追蹤器，其他七章會冇卡');
+  must(/step\.reveals\s*==\s*null/.test(reveal), 'chapterReveal 冇處理「呢步冇指名章節」嘅情況');
+  must(/idx <= announcedChapter\) return/.test(reveal), 'chapterReveal 冇擋倒播，重玩舊任務會再彈一次舊章');
+  must(/if \(epilogue\) chapterReveal\(epilogue\)/.test(gj), '完成任務時冇行 chapterReveal，指名嘅卡永遠唔會出');
+});
+
+test('深壇結語講清楚鑽石係巨型網狀、BF₃ 唔係，中英文同義', () => {
+  const sj = readFileSync(path.join(ROOT, '_src', 'story.js'), 'utf8');
+  const win = {};
+  new Function('window', sj)(win);
+  const S = win.Story;
+  const n9 = S.forNode('n9'), zh = S.zhFor('n9');
+  must(n9 && n9.done, 'n9 冇英文結語');
+  const en = String(n9.done);
+
+  /* The old line was '"A giant covalent lattice." The prism becomes a bridge of
+     light.' - a bare noun phrase with no subject, standing right after an
+     objective that asked the player to distinguish BF₃ from diamond. A student
+     who read only the epilogue could take it as "BF₃ is a giant covalent
+     lattice", which is the opposite of the answer they just gave. */
+  must(/giant covalent lattice/.test(en), '英文結語冇講「giant covalent lattice」');
+  must(/no separate molecules/.test(en), '英文結語冇點明鑽石係一個連續網絡、冇獨立分子');
+  must(/BF₃/.test(en) && /three bonding pairs/.test(en) && /no lone pairs/.test(en),
+    '英文結語冇用 BF₃ 嘅三對鍵對／零對孤對做對照，學生照樣可以讀成 BF₃ 都係巨型結構');
+  must(!/^"A giant covalent lattice\."/.test(en.trim()), '舊嗰句冇主語嘅「A giant covalent lattice.」仲喺度');
+
+  /* There was no zh `done`, so a Chinese run printed an English paragraph inside
+     an otherwise Chinese recap. The two must say the same two things. */
+  must(zh && zh.done, '中文版冇 done，中文覆盤會跌返英文結語');
+  must(/巨型共價網狀結構/.test(zh.done), '中文結語冇講巨型共價網狀結構');
+  must(/冇獨立分子/.test(zh.done), '中文結語冇點明冇獨立分子');
+  must(/BF₃/.test(zh.done) && /三對鍵對/.test(zh.done) && /零對孤對/.test(zh.done),
+    '中文結語冇 BF₃ 嘅三對鍵對、零對孤對');
+  must(zh.handoff && /終章/.test(zh.handoff), '中文版冇 handoff 交接句');
+});
+
+test('電子對句帶住自己嘅數字，QA hook 答對時就係畫面嗰句', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+
+  /* (a) The counting sentence. pairNoun() returns the noun only - "lone pair" /
+     "lone pairs" - so the count has to be written in front of it. The old form
+     put pairNoun alone in the bracket and printed "(lone pairs, 4 bond pairs)"
+     with the number missing, on BF₃ (0 lone pairs, 3 bond pairs) most visibly.
+     The sentence is lifted out of source and run, so this fails if the numbers
+     leave the bracket again. */
+  /* Anchor on the accounting clause, not on pairNoun(p.bond, 'bond pair')
+     (three hits: 5053, 5114, 5138) and not on ' electrons around '
+     (three hits: 262580, 287639, 288157). Only this exact summation phrase is
+     unique, and it is the line the defect lived on. */
+  const anchor = gj.indexOf("' = ' + (p.lone * 2 + p.bond * 2) + ' electrons around '");
+  must(anchor > 0, '搵唔到電子對計數句');
+  const start = gj.lastIndexOf('return bi(', anchor);
+  must(start > 0, '計數句唔係 return bi(...)');
+  const openParen = gj.indexOf('(', start + 'return bi'.length);
+  const stmt = gj.slice(start, grabDelim(gj, openParen) + 1) + ';';
+  const helpers = [grabFn(gj, 'plural'), grabFn(gj, 'pairNoun')].join('\n');
+  const sentence = (p, ion, lonePair) => new Function(
+    'bi', 'p', 'ion', 'ionName', 'outer', 'gained', 'lonePair',
+    helpers + '\n' + stmt)((en) => en, p, ion, 'B', 3, 0, lonePair);
+
+  const bf3 = sentence({ sym: 'B', lone: 0, bond: 3 }, false, 'lone pair');
+  must(/\(0 lone pairs, 3 bond pairs\)/.test(bf3), 'BF₃ 嘅計數句冇「0 lone pairs, 3 bond pairs」，實際：' + bf3);
+  must(!/\(lone pair/.test(bf3), '計數句仲有「(lone pairs…」冇數字嘅舊寫法，實際：' + bf3);
+  must(/0 \+ 6 = 6 electrons around B/.test(bf3), '電子總數冇計出嚟，實際：' + bf3);
+
+  const water = sentence({ sym: 'O', lone: 2, bond: 2 }, false, 'lone pair');
+  must(/\(2 lone pairs, 2 bond pairs\)/.test(water), '雙數孤對嘅句子唔對，實際：' + water);
+  const one = sentence({ sym: 'N', lone: 1, bond: 3 }, false, 'lone pair');
+  must(/\(1 lone pair, 3 bond pairs\)/.test(one), '單數孤對要寫「1 lone pair」，實際：' + one);
+
+  /* (b) The QA hook. A probe that reads `why` after a RIGHT answer must get the
+     reasoning that was on screen - the panel leads a correct answer with exText
+     and only falls back to why when the two differ. Returning `why` made the
+     hook report the metallic explanation for an answer the player was told was
+     covalent, so every automated read of a clean answer disagreed with the UI. */
+  const hookAt = gj.indexOf('lastAnswer: () => {');
+  must(hookAt > 0, '搵唔到 QA hook 嘅 lastAnswer，或者佢變返一句式');
+  /* grabDelim needs an index into the string it scans, so find the body's brace
+     in gj itself - slicing first and reusing the relative offset made it read
+     gj[9] and report "unknown bracket". */
+  const hookStart = hookAt + 'lastAnswer: '.length;
+  const hookEnd = grabDelim(gj, gj.indexOf('{', hookStart));
+  const hookSource = 'const f = ' + gj.slice(hookStart, hookEnd + 1) + ';\nreturn f;';
+
+  const textOf = new Function('isZh', grabFn(gj, 'textOf') + ';\nreturn textOf;')(() => false);
+  const dlgStub = {};
+  const hook = new Function('dlg', 'textOf', hookSource)(dlgStub, textOf);
+
+  must(hook() === null, '未答過嘅時候應該回 null');
+  dlgStub.lastAnswer = { ok: false, why: { en: 'MISS EXPLANATION' }, ex: { en: 'WORKING RULE' } };
+  must(hook().why === 'MISS EXPLANATION', '答錯時應該回 why（錯誤觀念修正），實際：' + hook().why);
+  dlgStub.lastAnswer = { ok: true, why: { en: 'METALLIC (WRONG FOR THIS ANSWER)' }, ex: { en: 'COVALENT (ON SCREEN)' } };
+  must(hook().why === 'COVALENT (ON SCREEN)',
+    '答對時 hook 要回畫面嗰句 ex，唔係 why；實際回咗：' + hook().why);
+  dlgStub.lastAnswer = { ok: true, why: { en: 'ONLY WHY' } };
+  must(hook().why === 'ONLY WHY', '冇 ex 嘅舊資料要退回 why，唔可以變空字串');
+  dlgStub.lastAnswer = null;
+  must(hook() === null, '清空之後應該回 null');
 });
 
 const failed = results.filter((r) => !r.ok);for (const r of results) {

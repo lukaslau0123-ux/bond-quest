@@ -38,6 +38,26 @@ def main():
     digest = hashlib.sha256(''.join(parts[k] for k in ('CSS', 'DATA', 'WORLD', 'MOTION', 'GAME', 'STYLEB')).encode('utf-8')).hexdigest()[:12]
     out = out.replace('<head>', '<head>\n<!-- build: %s | src: %s -->' % (stamp, digest), 1)
 
+    # BQ_OUT lets a build land in a scratch folder instead of the publish
+    # targets. Two agents editing different source files at the same time would
+    # otherwise race on index.html and site/index.html, and the loser would
+    # measure a build that is not the one it edited. With BQ_OUT set, the
+    # scratch copy is the only thing written, and the shared build is left
+    # alone until the real build runs.
+    out_dir = os.environ.get('BQ_OUT')
+    if out_dir:
+        out_dir = os.path.abspath(out_dir)
+        os.makedirs(os.path.join(out_dir, 'site'), exist_ok=True)
+        path = os.path.join(out_dir, 'index.html')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(out)
+        print('built %s  %.1f KB' % (path, os.path.getsize(path) / 1024))
+        site_path = os.path.join(out_dir, 'site', 'index.html')
+        with open(site_path, 'w', encoding='utf-8') as f:
+            f.write(out)
+        print('synced %s  %.1f KB' % (site_path, os.path.getsize(site_path) / 1024))
+        return
+
     path = os.path.join(BASE, 'index.html')
     with open(path, 'w', encoding='utf-8') as f:
         f.write(out)

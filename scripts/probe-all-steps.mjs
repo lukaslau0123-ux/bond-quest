@@ -31,6 +31,13 @@
     await sleep(2600);
     B.tut.skip(true);
     await sleep(900);
+    /* Every run of this driver starts from an empty profile, so the face can
+       land after the first question is painted and re-wrap its option text.
+       The probe then reported an answer "cut off" that was really a font
+       arriving late. Waiting for the face makes the measurement the same on
+       every run. */
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) { } }
+    await sleep(200);
     /* three compounds that between them carry every step kind:
        NaCl ionic, H2O covalent with pairs, diamond giant covalent */
     const ids = ['n1', 'n2', 'n4'];

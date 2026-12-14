@@ -75,6 +75,19 @@ const COMPOUNDS = [
       en:'Iron cannot form a bond because a bond needs two different atoms.', zh:'鐵是單一元素，所以唔會成鍵 — 鍵要兩粒不同原子先成。',
       why:{ en:'Fe is one element, and it still bonds. Every iron atom loses its outer electrons, which become delocalised electrons spread over the whole piece of metal; what is left is a lattice of Fe²⁺/Fe³⁺ positive ions. The metallic bond is the electrostatic attraction between those positive ions and the delocalised electrons — so it needs only ONE kind of atom. Requiring two different atoms is the ionic picture, not the metallic one.',
             zh:'Fe 係單一元素，但一樣會成鍵。每粒鐵原子失去最外層電子，這些電子成為離域電子（delocalised electrons），分佈在整塊金屬之中；剩下的是 Fe²⁺/Fe³⁺ 正離子晶格。金屬鍵就是這些正離子與離域電子之間的靜電吸引力 —— 所以只需要一種原子。要求兩種不同原子係離子鍵的想法，唔係金屬鍵。' } },
+    /* What the metallic-bond figure draws for this element. The figure used to
+       print one fixed ion for every metal (Fe³⁺, "3 delocalised electrons per
+       ion") and repeat that number in the caption, which contradicted the
+       Fe²⁺/Fe³⁺ prose on this very record. `label` is what the disc prints —
+       the mixed form where the element really has two common ions — `charge`
+       is how many electrons the FIRST ion in that list releases (the dots the
+       figure draws), and `electrons`/`caption` replace the two fixed
+       sentences the figure used to print under the drawing. */
+    metalFig:{ label:'Fe²⁺/Fe³⁺', charge:2,
+      electrons:{ en:'Fe²⁺/Fe³⁺ — 2 or 3 delocalised electrons',
+                  zh:'Fe²⁺/Fe³⁺ —— 2 或 3 粒離域電子' },
+      caption:{ en:'Positive metal ions sit in a sea of delocalised electrons. Iron is not a single-ion metal: an iron atom loses two electrons to become Fe²⁺, or one more to become Fe³⁺, so the lattice holds both kinds of positive iron ion in that sea.',
+                zh:'正金屬離子浸喺離域電子海之中。鐵唔係單一離子金屬：鐵原子失去 2 粒電子就變 Fe²⁺，再多失去 1 粒就變 Fe³⁺，所以晶格入面兩種正鐵離子都有。' } },
     note:{ en:'A metal is a lattice of positive ions in a sea of delocalised electrons. Nothing in it is a shared pair, and no electron belongs to one atom — which is why the same picture works for iron, copper and every other metal.',
            zh:'金屬就是正離子晶格浸在離域電子海之中。裏面沒有共用電子對，也沒有電子屬於某一粒原子 —— 所以同一幅圖適用於鐵、銅及所有其他金屬。' } },
 
@@ -146,6 +159,13 @@ const COMPOUNDS = [
       en:'Copper conducts because electrons are transferred from Cu atoms to other atoms.', zh:'電子由 Cu 原子轉移去其他原子。',
       why:{ en:'In metallic bonding the outer electrons are not transferred to another atom at all. They leave their own atom and become delocalised electrons: a sea of electrons spread over the whole lattice, which every positive metal ion is attracted to. Transfer would give fixed ions and no mobile charge — a metal would then not conduct, yet copper is one of the best conductors there is.',
             zh:'金屬鍵入面，外層電子完全冇轉移去另一粒原子。它們離開自己那粒原子，成為離域電子：一片分佈在整個晶格上的電子海，每個正金屬離子都被它吸引。若真的轉移，就會形成固定離子而沒有可移動電荷 —— 金屬就不會導電，但銅是最好的導體之一。' } },
+    /* Copper is not a single-ion metal, so the figure names both of its common
+       ions instead of drawing one of them as if it were the only one. */
+    metalFig:{ label:'Cu⁺/Cu²⁺', charge:1,
+      electrons:{ en:'Cu⁺/Cu²⁺ — 1 or 2 delocalised electrons',
+                  zh:'Cu⁺/Cu²⁺ —— 1 或 2 粒離域電子' },
+      caption:{ en:'Positive metal ions sit in a sea of delocalised electrons. Copper forms two common ions, Cu⁺ and Cu²⁺, so the lattice can hold either kind of positive copper ion in that sea.',
+                zh:'正金屬離子浸喺離域電子海之中。銅有兩種常見離子 Cu⁺ 同 Cu²⁺，所以晶格入面兩種正銅離子都有可能。' } },
     note:{ en:'Delocalised electrons are free to move through the whole lattice, and that is exactly why a metal conducts — in the solid as well as when molten. The positive ions themselves stay in place.',
            zh:'離域電子可以在整個晶格中自由移動，這正是金屬導電的原因 —— 固態時也導電，不只熔化後。正離子本身則留在原位。' } },
 
@@ -183,7 +203,15 @@ const COMPOUNDS = [
   { id:'bcl3', f:'BCl₃', zh:'三氯化硼', comp:2, ebeh:2, bond:2, pairs:{sym:'B', lone:0, bond:3}, tier:3 },
 
   { id:'so2', f:'SO₂', zh:'二氧化硫', comp:2, ebeh:2, bond:2, struct:'simplemol', tier:3,
-    pairs:{sym:'S', lone:1, bond:4}
+    pairs:{sym:'S', lone:1, bond:4},
+    /* SO₂ is drawn with two S=O double bonds and one lone pair on S, so sulfur
+       has 10 electrons around it (an expanded octet). Some courses draw the
+       octet-respecting resonance representation instead, so a student whose notes show
+       that drawing must not think the game is wrong. The bonding data itself
+       (pairs, lone, bond) is left exactly as it is — only the explanation is
+       in scope here. */
+    note:{ en:'This game draws SO₂ with two S=O double bonds and one lone pair on S, so there are 10 electrons around sulfur (an expanded octet). Some courses use the octet-respecting resonance representation instead — one S=O double bond, one S–O single bond, and the charges shown on the atoms. Both describe the same molecule; this drawing is used here because it keeps the electron count simple for a period-3 element.',
+           zh:'本遊戲畫嘅 SO₂ 係兩條 S=O 雙鍵加 S 上一對孤對，所以硫周圍有 10 粒電子（擴大八隅體）。有啲課程會改用符合八隅體嘅共振表示法 —— 一條 S=O 雙鍵、一條 S–O 單鍵，並喺原子上標明電荷。兩種畫法講嘅係同一個分子；遊戲採用呢一種，係因為第三周期元素咁樣計電子最簡單。' }
   },
 
   { id:'ph3', f:'PH₃', zh:'磷化氫', comp:2, ebeh:2, bond:2, pairs:{sym:'P', lone:1, bond:3}, tier:3 },
@@ -193,8 +221,20 @@ const COMPOUNDS = [
   },
 
   { id:'nh4cl', f:'NH₄Cl', zh:'氯化銨', comp:2, ebeh:1, bond:1, tier:3,
-    note:{ en:'NH₄Cl is ionic even though all its elements are non-metals. The NH₄⁺ ion contains covalent N–H bonds. Attraction between NH₄⁺ and Cl⁻ holds the lattice together.',
-           zh:'陷阱題：全部元素都係非金屬，但 NH₄Cl 係離子化合物。NH₄⁺ 係多原子陽離子，內部 N–H 係共價鍵；NH₄⁺ 同 Cl⁻ 之間靠靜電吸引組成離子晶格。' },
+    note:{ en:'Yes — NH₄Cl really is made of non-metal atoms only, and it really is an ionic compound: an ionic bond needs ions of opposite charge, not a metal. Inside the NH₄⁺ ion the N–H bonds are covalent, and the lattice is held together by the electrostatic attraction between NH₄⁺ and Cl⁻.',
+           zh:'係 —— NH₄Cl 確實全部都係非金屬原子，但佢確實係離子化合物：離子鍵要嘅係電荷相反嘅離子，唔一定要金屬。NH₄⁺ 離子內部嘅 N–H 鍵係共價鍵，晶格就靠 NH₄⁺ 同 Cl⁻ 之間嘅靜電吸引維繫。' },
+    /* This compound is the one place where the element-type question and the
+       bond-type answer look like they contradict each other: every element in
+       it is a non-metal (so "non-metal atoms only" is right) and the compound
+       really is ionic. The FIRST sentence of the note above has to settle
+       that by itself, because a beginner should never have to work out that
+       a compound of two non-metals can still be ionic.
+       stepExplain is keyed by the question number (1 = element types,
+       2 = electron behaviour, 3 = bond type) so each screen can say the thing
+       THAT screen needs; step 1 is the one that has to answer the apparent
+       contradiction. */
+    stepExplain:{ 1:{ en:'Non-metal atoms only — N, H and Cl are all non-metals — and NH₄Cl is still an ionic compound. Ionic bonding does not need a metal: it needs two kinds of ion with opposite charges, and here they are NH₄⁺ and Cl⁻. Inside NH₄⁺ the N–H bonds are covalent; the attraction between NH₄⁺ and Cl⁻ holds the giant lattice together.',
+                   zh:'全部都係非金屬原子 —— N、H、Cl 都係非金屬 —— 但 NH₄Cl 仍然係離子化合物。離子鍵唔一定要有金屬參與：只要有電荷相反嘅兩種離子就可以，而呢度就係 NH₄⁺ 同 Cl⁻。NH₄⁺ 內部嘅 N–H 鍵係共價鍵；拉住整個巨型晶格嘅係 NH₄⁺ 同 Cl⁻ 之間嘅靜電吸引。' } },
     ions:[['NH4',1],['Cl',-1]]
   },
 
@@ -221,6 +261,13 @@ const COMPOUNDS = [
            zh:'簡單分子：每個 C₆₀ 是一個獨立的籠狀分子，分子之間只靠微弱作用力 — 所以熔點低、可溶於有機溶劑。和金剛石、石墨完全不同：它們的共價鍵貫穿整塊固體。' } },
 
   { id:'au', f:'Au', zh:'金', comp:3, ebeh:3, bond:3, struct:'metallic', tier:3,
+    /* Gold has two common ions, so the figure names both rather than drawing
+       one of them as the only possibility. */
+    metalFig:{ label:'Au⁺/Au³⁺', charge:1,
+      electrons:{ en:'Au⁺/Au³⁺ — 1 or 3 delocalised electrons',
+                  zh:'Au⁺/Au³⁺ —— 1 或 3 粒離域電子' },
+      caption:{ en:'Positive metal ions sit in a sea of delocalised electrons. Gold forms Au⁺ and Au³⁺, so the lattice can hold either kind of positive gold ion in that sea.',
+                zh:'正金屬離子浸喺離域電子海之中。金有 Au⁺ 同 Au³⁺ 兩種離子，所以晶格入面兩種正金離子都有可能。' } },
     note:{ en:'Gold is a lattice of positive gold ions in a sea of delocalised electrons. The attraction between the ions and that sea is the metallic bond; because the sea is mobile, gold conducts, and because the attraction is not directional, the layers can slide — gold is malleable enough to be beaten into leaf.',
            zh:'金是正金離子浸在離域電子海中的晶格。離子與這片電子海之間的吸引力就是金屬鍵；電子海可移動，所以金導電；吸引力沒有方向性，離子層可以滑動 —— 所以金有延展性，可以打成金箔。' } },
 
@@ -314,11 +361,48 @@ const COMPOUNDS = [
     note:{ en:'Mercury is a metal even though it is liquid at room temperature: its atoms still release delocalised electrons, and the attraction between its positive ions and that sea is a metallic bond. It is simply a weak one, so the melting point is below room temperature.',
            zh:'汞雖然在常溫是液體，但仍然是金屬：它的原子一樣放出離域電子，正離子與這片電子海之間的吸引力就是金屬鍵。只是這股吸引力較弱，所以熔點低於室溫。' } },
   { id:'pt', f:'Pt', zh:'鉑', comp:3, ebeh:3, bond:3, tier:3,
+    /* Platinum has two common ions, so the figure names both rather than
+       drawing one of them as the only possibility. */
+    metalFig:{ label:'Pt²⁺/Pt⁴⁺', charge:2,
+      electrons:{ en:'Pt²⁺/Pt⁴⁺ — 2 or 4 delocalised electrons',
+                  zh:'Pt²⁺/Pt⁴⁺ —— 2 或 4 粒離域電子' },
+      caption:{ en:'Positive metal ions sit in a sea of delocalised electrons. Platinum forms Pt²⁺ and Pt⁴⁺, so the lattice can hold either kind of positive platinum ion in that sea.',
+                zh:'正金屬離子浸喺離域電子海之中。鉑有 Pt²⁺ 同 Pt⁴⁺ 兩種離子，所以晶格入面兩種正鉑離子都有可能。' } },
     note:{ en:'Platinum is a lattice of positive platinum ions in a sea of delocalised electrons, and the attraction between them is the metallic bond. Its very high melting point reflects how strong that attraction is.',
            zh:'鉑是正鉑離子晶格浸在離域電子海中，它們之間的吸引力就是金屬鍵。它的熔點極高，反映這股吸引力很強。' } },
   { id:'mn', f:'Mn', zh:'錳', comp:3, ebeh:3, bond:3, tier:3,
+    /* Manganese has three common ions, so the figure names all three rather
+       than drawing one of them as the only possibility. */
+    metalFig:{ label:'Mn²⁺/Mn³⁺/Mn⁴⁺', charge:2,
+      electrons:{ en:'Mn²⁺/Mn³⁺/Mn⁴⁺ — 2, 3 or 4 delocalised electrons',
+                  zh:'Mn²⁺/Mn³⁺/Mn⁴⁺ —— 2、3 或 4 粒離域電子' },
+      caption:{ en:'Positive metal ions sit in a sea of delocalised electrons. Manganese forms Mn²⁺, Mn³⁺ and Mn⁴⁺, so the lattice can hold several kinds of positive manganese ion in that sea.',
+                zh:'正金屬離子浸喺離域電子海之中。錳有 Mn²⁺、Mn³⁺ 同 Mn⁴⁺，所以晶格入面可以有好幾種正錳離子。' } },
     note:{ en:'Manganese is a metal: its atoms release outer electrons that become delocalised, leaving a lattice of positive ions held by electrostatic attraction to that sea of delocalised electrons.',
            zh:'錳是金屬：它的原子放出外層電子成為離域電子，剩下正離子晶格，靠與這片離域電子海之間的靜電吸引力結合。' } }
+];
+
+/* ---------- shared quiz option sets ----------
+   The electron-behaviour question is asked of every compound, so its three
+   answers live here instead of being written out in the view. They have to
+   read as ONE parallel set: the list used to mix a gerund ("Delocalised
+   electrons") with two noun phrases ("Electron transfer", "Electron
+   sharing"), so the third option looked like it belonged to a different
+   question. All three are noun phrases now, and the meaning of each is
+   unchanged. */
+const ELECTRON_BEHAVIOUR_OPTIONS = [
+  { v: 1, en: 'Electron transfer', zh: '電子轉移 (electron transfer)' },
+  { v: 2, en: 'Electron sharing', zh: '共用電子 (electron sharing)' },
+  { v: 3, en: 'Electron delocalisation', zh: '電子離域 (electron delocalisation)' }
+];
+/* NH₄Cl is the one compound whose "transfer" answer is not a transfer at all:
+   no electron moves from one atom to another, the lattice is held by the
+   attraction between two ions. Its first option names that instead, and it is
+   still a noun phrase, so the set stays parallel in shape. */
+const NH4CL_ELECTRON_BEHAVIOUR_OPTIONS = [
+  { v: 1, en: 'Attraction between NH₄⁺ and Cl⁻ ions', zh: 'NH₄⁺ 與 Cl⁻ 離子之間的吸引力 (ionic attraction)' },
+  { v: 2, en: 'Electron sharing', zh: '共用電子 (electron sharing)' },
+  { v: 3, en: 'Electron delocalisation', zh: '電子離域 (electron delocalisation)' }
 ];
 
 /* ---------- dot-and-cross questions ----------
@@ -466,8 +550,8 @@ const DOTCROSS = [
       { sym:'O', x:200, y:330, r:78, lonePairs:2, bondPairs:2 },
       { sym:'O', x:600, y:330, r:78, lonePairs:2, bondPairs:2 }
     ], bonds:[{a:0,b:1,pairs:2},{a:0,b:2,pairs:2}],
-    hint:{ en:'S has 6 outer electrons: 4 are shared in two S=O double bonds, leaving 1 lone pair on S. Each O keeps 2 lone pairs. This Lewis model places 10 electrons around period-3 sulfur; some courses use an octet-respecting resonance representation instead.',
-           zh:'S 有 6 粒最外層電子：4 粒在兩條 S=O 雙鍵裡共用，S 上剩 1 對孤對。每粒 O 保留 2 對孤對。這個 Lewis 模型把 10 粒電子畫在第三周期硫原子周圍；有些課程會改用符合八隅體的共振表示法。' } }
+    hint:{ en:'S has 6 outer electrons: 4 are shared in two S=O double bonds, leaving 1 lone pair on S. Each O keeps 2 lone pairs. This is the expanded-octet (10-electron) Lewis model - sulfur is a period-3 sulfur atom, so it can spread its outer electrons over more than eight - and it is the representation this game uses for SO₂; some courses draw the octet-respecting resonance representation instead — one S=O double bond and one S–O single bond with the charges shown — but both describe the same molecule.',
+           zh:'S 有 6 粒最外層電子：4 粒在兩條 S=O 雙鍵裡共用，S 上剩 1 對孤對。每粒 O 保留 2 對孤對。呢個係擴大八隅體（10 粒電子）嘅 Lewis 模型，亦係本遊戲畫 SO₂ 採用嘅表示法；有啲課程會改用符合八隅體嘅共振表示法 —— 一條 S=O 雙鍵加一條 S–O 單鍵並標明電荷 —— 但兩者講緊同一個分子。' } }
 ];
 
 /* ---------- glossary ---------- */
@@ -509,13 +593,13 @@ const GLOSSARY = [
     def:{ en:'A huge 3-D arrangement of alternating positive and negative ions, e.g. in solid NaCl.',
           zh:'正負離子交替排列而成的巨大三維結構，例如固態 NaCl。' } },
   { id:'simplemol', en:'Simple molecular', zh:'簡單分子',
-    def:{ en:'A substance made of small molecules held together by weak forces between molecules — low melting point.',
+    def:{ en:'A substance made of small, separate molecules. The weak forces holding it together act between the molecules, not inside them, so it has a low melting point.',
           zh:'由小分子組成、分子間只有微弱作用力的物質 — 熔點低。' } },
   { id:'giantcov', en:'Giant covalent structure', zh:'巨型共價結構',
     def:{ en:'A huge 3-D network of atoms joined by covalent bonds, e.g. diamond — very high melting point.',
           zh:'原子以共價鍵連成巨大三維網絡，例如鑽石 — 熔點極高。' } },
   { id:'dotcross', en:'Dot-and-cross diagram', zh:'點叉圖',
-    def:{ en:'A diagram showing ONLY the outer-shell electrons of each atom, using dots for one atom and crosses for the other.',
+    def:{ en:'A diagram showing ONLY the outer-shell electrons of each atom, using dots for one atom and crosses for the other atom.',
           zh:'只顯示每粒原子最外層電子的圖，用點代表一方原子、叉代表另一方。' } }
 ];
 

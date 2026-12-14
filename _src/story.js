@@ -16,9 +16,9 @@
      not merely describe scenery. */
   const CHAPTERS = [
     { id: 'prologue', title: 'THE BOND AWAKENS', zhTitle: '鍵之甦醒', sub: 'Chapter I · Windvale', zhSub: '第一章 · 風谷',
-      zhLine: '粒子先驅沉默了。廣場上，鍵結時鐘慢了一拍，一線光溜走了。',
+      zhLine: '粒子先驅沉默了。廣場上，維繫整個領域嘅鍵結時鐘慢了一拍，一線光溜走了。',
       zhNext: '出南門找離子智者。跟住綠色光柱；任務面板上的白色箭嘴指住佢。',
-      line: 'The Particle Herald is silent. Above the plaza, the bond-clock misses a beat and a thread of light slips free.',
+      line: 'The Particle Herald is silent. Above the plaza, the bond-clock that keeps the realm together misses a beat, and a thread of light slips free.',
       next: 'Meet the Ion Sage south of the gate. Follow the green beam; the white arrow on the quest panel points to him.' },
     { id: 'salt', title: 'THE SALT OF THE EARTH', zhTitle: '大地之鹽', sub: 'Chapter II · The White Flats', zhSub: '第二章 · 白原',
       zhLine: '鐘因為你而停。白原上，一位智者捧住同一顆鹽晶的兩半，像在等鐘選中的人。',
@@ -79,7 +79,7 @@
       zh: { client: '離子賢者', role: '白原守護者', objective: '出城往南，向離子賢者解釋 NaCl 中的鍵',
            intro: '「鐘為你而停，但曾經為你響過一次。」賢者張開雙手，Na 與 Cl 在破碎晶體中分開。「先驅者教過我們，Na 給出電子，Cl 接收電子。你話，是否有東西仍把佢哋連埋一齊？」' }},
     n2: {
-      chapter: 1, client: 'Salt Chest', role: 'Sealed relic of the Flats',
+      chapter: 1, client: 'Salt Chest', role: 'Sealed Relic of the Flats',
       intro: 'The Sage’s fragment fits the lid. "Draw the transfer truly — one dot leaves, one cross arrives. Bracket both ions and write their charges." Beneath the lock, a fresh scratch reads: "A formula is only a ratio."',
       objective: 'At Saltwatch Post, draw NaCl with transferred electrons, brackets and charges',
       done: 'The lid opens on a green light. You recognise the Unraveller’s handwriting: he mistook a ratio for a molecule.',
@@ -89,8 +89,8 @@
       zh: { client: '鹽之寶箱', role: '白原的封存遺物', objective: '到鹽哨帕，畫出 NaCl：轉移電子、方括號同離子電荷',
            intro: '賢者的碎片啱住箱蓋。「畫出轉移 — 一粒電子離開，一粒電子到達。兩個離子都要加方括號，寫上電荷。」鎖底有新的刻痕：「化學式只是一個比例。」' }},
     n3: {
-      chapter: 2, client: 'Gas Spirit', role: 'Lost twin of the Grotto',
-      intro: 'A spirit flickers beside an empty outline of itself. "The Unraveller said our bond was only a story, and my twin vanished. Two nuclei, one shared pair — can you prove we belonged together?"',
+      chapter: 2, client: 'Gas Spirit', role: 'the Lost Twin of the Grotto',
+      intro: 'A spirit flickers beside an empty outline of itself. "The Unraveller said our bond was only a story, and my twin vanished. Two nuclei, one shared pair — can you prove that we belonged together?"',
       objective: 'Enter the eastern forest and restore the Gas Spirit’s shared pair in H₂',
       done: 'The twins reunite. "Covalent. Not imagination — a shared electron pair attracted by both nuclei."',
       reward: 'Bond fragment 3 / 9 · COVALENT',
@@ -119,7 +119,7 @@
       zh: { client: '水之精靈', role: '哭泉守護者', objective: '到東邊的泉水，分類 H₂O 並核對它的電子對',
            intro: '佢雙手捧住一汪水，但水維持唔住彎曲形狀。「佢同我嘅氫孩子話，共用電子係冇可能。氧上仲有兩對孤對電子，另外兩對必須共用。你可唔可以數清楚佢否定嘅嘢？」' }},
     n6: {
-      chapter: 5, client: 'Acid Chest', role: 'The hungry reliquary',
+      chapter: 5, client: 'Acid Chest', role: 'The Hungry Reliquary',
       intro: 'The mist forms the Unraveller’s words: "A molecule is just two atoms with a label." The lock rejects that label. "Hydrogen and chlorine are not trading an electron. Draw every outer electron and show the pair they hold between them."',
       objective: 'At the Acid Marshes, draw HCl: one shared pair, three lone pairs on chlorine',
       done: 'The acid mist clears. The chest reveals his next line: "You were taught answers, not reasons." You have both now.',
@@ -139,7 +139,13 @@
       zh: { client: '空氣旅人', role: '高地大道上的聲音', objective: '在酸沼東邊見飄泊旅人，解釋 CO₂ 的鍵合',
            intro: '旅人冇影子。「佢把我嘅氧同碳分開，話化學式已經夠。但係碳喺度形成四對共用電子。究竟有乜嘢將我哋連成一個分子？」' }},
     n8: {
-      chapter: 7, client: 'Methane Chest', role: 'The Unraveller’s confession',
+      chapter: 7, client: 'Methane Chest', role: 'The Unraveller’s Confession',
+      /* The map's own tracker cannot announce chapter IX: when this chest closes
+         the tracker already points at n9, whose chapter is X, so IX would be
+         skipped exactly as it was before. The chest's closing line IS the IX
+         moment - it is where the voice stops being text and becomes a person -
+         so this step names its card instead of letting the tracker choose. */
+      reveals: 8,
       intro: 'Four hydrogen faces orbit an empty carbon. A human voice comes through the keyhole: "I was the Herald’s first pupil. He failed me on the crystal question. If bonds cannot be seen, why should anyone believe them?"',
       objective: 'At the northern Mire chest, place all four shared pairs in CH₄',
       done: 'Four lights click into place. The voice hardens: "Come to the Deep Altar. Let the crystal answer for your teacher."',
@@ -149,15 +155,24 @@
       zh: { client: '甲烷寶箱', role: '解構者的自白', objective: '到北邊泥沼的寶箱，把 CH₄ 四對共用電子對全部放好',
            intro: '四張氫嘅面孔圍住一個空嘅碳。鎖孔傳出人聲：「我係先驅者第一個學生。佢喺晶體題上考親我。如果鍵係睇唔見，點解要相信佢？」' }},
     n9: {
-      chapter: 9, client: 'Crystal Scholar', role: 'Last voice of the Herald',
+      chapter: 9,
+      /* Last main: nothing follows it, so the tracker has no next node to read a
+         chapter from and the closing card would never appear. Named here. */
+      reveals: 9, client: 'Crystal Scholar', role: 'Last Voice of the Herald',
       intro: 'At the Deep Altar, the Scholar shields a fractured prism. Behind her stands the Unraveller. "My first pupil asks what makes a crystal hard," she says. "Answer him with a structure he cannot dismiss as a story."',
       objective: 'At the Deep Altar, distinguish BF₃ molecules from diamond’s giant covalent structure',
-      done: '"A giant covalent lattice." The prism becomes a bridge of light. The Unraveller touches it — and it holds his weight. The Herald’s final song returns.',
+      done: '"Diamond is the giant covalent lattice — one continuous network of C–C single bonds, with no separate molecules. BF₃ is not: it is a small molecule with three bonding pairs and no lone pairs." The prism becomes a bridge of light. The Unraveller touches it — and it holds his weight. The Herald’s final song returns.',
       reward: 'Bond fragment 9 / 9 · REALM RESTORED',
       handoff: 'Epilogue: return to the Chem Academy in Windvale and ring the restored bond-clock.'
     ,
       zh: { client: '水晶學者', role: '先驅者的最後一把聲', objective: '在深壇，分辨 BF₃ 分子同鑽石的巨型共價結構',
-           intro: '喺深壇，學者掩住一枝碎裂嘅棱鏡。佢身後企住解構者。「我第一個學生問，晶體點解咁硬。」佢話。「你用一個佢唔當係故事嘅結構去答佢。」' }}
+           intro: '喺深壇，學者掩住一枝碎裂嘅棱鏡。佢身後企住解構者。「我第一個學生問，晶體點解咁硬。」佢話。「你用一個佢唔當係故事嘅結構去答佢。」',
+           /* There was no zh `done`, so a Chinese run printed the English epilogue
+              inside an otherwise Chinese recap. Both versions now say the same two
+              things in the same order: diamond IS the giant lattice, BF₃ is NOT. */
+           done: '「鑽石才係巨型共價網狀結構 —— 一個連續嘅 C–C 單鍵網絡，冇獨立分子。BF₃ 唔係：佢係一個細分子，三對鍵對、零對孤對。」棱鏡化成一道光橋。解構者伸手一觸，光橋承受住佢嘅重量。先驅者最後一首歌返嚟了。',
+           handoff: '終章：返去風谷嘅化學學院，敲響修復咗嘅鍵結時鐘。',
+           reward: '鍵之碎片 9 / 9 · 領域復原' }}
   };
 
   function storyFor(id) { return STORY[id] || null; }

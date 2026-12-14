@@ -4,16 +4,17 @@ An open-world **chemistry learning game** (ionic / covalent / metallic bonding,
 dot-and-cross diagrams) with a Genshin-style action combat & reward loop.
 Everything is **English UI**.
 
-## Live links (both point to the same build)
+## Live link
+
+**Play it here: `https://lukaslau0123-ux.github.io/bond-quest/`**
 
 | Channel | URL |
 |---|---|
-| WorkBuddy 固定連結（主） | `https://bond-quest.app.workbuddy.host/?sharecode=UXRUYBRT6X` |
-| GitHub Pages（CI 自動） | `https://lukaslau0123-ux.github.io/bond-quest/` |
+| GitHub Pages（唯一對外網址，CI 自動發佈） | `https://lukaslau0123-ux.github.io/bond-quest/` |
 | Repo | `https://github.com/lukaslau0123-ux/bond-quest` |
 
-雲端帳號 endpoint（登入／進度同步）：`https://bond-quest.app.workbuddy.host`
-→ 雲端認證**只可在已發佈網域運作**（Origin 必須一致），file:// 開啟會提示。
+GitHub Pages is the only published channel: a push to `main` builds and deploys
+it. The old WorkBuddy fixed link is retired — do not publish to it or quote it.
 
 版本查詢：`npm run status`（Pages／CI／線上戳記 vs 本地版本）。
 
@@ -24,17 +25,21 @@ Everything is **English UI**.
    - `_src/template.html` — HTML skeleton (HUD, modals). Placeholders `/*__CSS__*/` etc.
    - `_src/styles.css` — all styles
    - `_src/data.js` — quest data + combat config (`WEAPONS`, `CHARACTERS`, `SKINS`, `ENEMY_TYPES`, `COMBAT_RULES`)
-   - `_src/cloud.js` — cloud account (Email OTP) + progress sync
    - `_src/world.js` — Three.js world, player, combat engine (weapons/enemies/fx/AI), minimap
    - `_src/game.js` — game state, tutorial mission, dialog/dot-cross/vocab, shop economy, HUD, SFX
-2. **After every change:** `npm run build` → all 9 checks must PASS (incl. the
-   "interface is fully English" gate which fails on legacy Chinese UI strings).
-3. **Every change must be re-published to the live link** (fixed link, use `site/`).
+   - `_src/story.js`, `_src/local.js`, `_src/motion.js`, `_src/ambient.js`,
+     `_src/models-*.js` — story text, save/localisation, motion presets, ambient
+     audio, character/enemy model builders
+2. **After every change:** `npm run build` → `scripts/verify.mjs` must report
+   **120/120** (the suite has grown past the original 9 checks; it includes the
+   "interface is fully English" gate and the source/CSS guards).
+3. **Every change must be re-published** — `npm run ship "msg"` commits and
+   pushes; CI then deploys GitHub Pages. Nothing else is published.
 
 ## Commands
 
 ```
-npm run build      # build.py + verify (9 checks; exit 1 on any failure)
+npm run build      # build.py + verify (120 checks; exit 1 on any failure)
 npm run verify     # re-run checks only
 npm run upload     # build + verify + dist/ package (prints version hash)
 npm run ship "msg" # build + verify + git commit + push (CI deploys GitHub Pages)
@@ -43,16 +48,17 @@ node scripts/screenshot.mjs out.png 1280 800 desktop   # headless screenshot QA
 node scripts/portrait.mjs prefix                        # 4-angle character shots
 ```
 
-Deploy to the fixed WorkBuddy link: publish the **`site/`** folder via the
-WorkBuddy sites deploy (appId `wbapp_TgQ6cTAiyoqwbKTyZMQz4R`). Never deploy
-`dist/` to WorkBuddy — it creates a NEW link. `dist/` is for GitHub Pages/Netlify.
+Deploying is just `git push` to `main`; the workflow in `.github/workflows/deploy.yml`
+runs `build.py` + `verify.mjs` and publishes the artifact. `site/` and `dist/`
+are local build products, not upload targets.
 
-After publishing, verify: online `sha256(index.html)` === local `dist/index.html`.
+After a deploy, verify: online build stamp `src:` hash === local one
+(`npm run status` does this for you).
 
 ## Remotes
 
 - `origin` → https://github.com/lukaslau0123-ux/bond-quest.git (GitHub Pages via CI)
-- `workbuddy` → original WorkBuddy workspace copy
+- `workbuddy` → legacy WorkBuddy workspace copy; no longer published to
 
 ## Architecture quick map
 
@@ -66,7 +72,7 @@ After publishing, verify: online `sha256(index.html)` === local `dist/index.html
   characters/skins), `playerAttack` (left-mouse = attack via
   `WORLD.setPrimaryHandler`, `J` kept as backup, `K` = skill), shop tabs
   (`renderShop`/`shopAction`), character switcher (`openCharModal`),
-  save: localStorage `bq_combat_v1` + cloud snapshot/apply.
+  save: localStorage `bq_combat_v1` (local-only; the cloud layer was removed).
 - **Interactive training mission** (`game.js`, replaces text coach):
   `tutStep 1..5` — MOVE (walk 8 m) → APPROACH (<7 m) → PRESS E → ANSWER →
   COMPLETE (then combat unlocks). Persisted as `bq_tut_v1`.
@@ -77,8 +83,8 @@ After publishing, verify: online `sha256(index.html)` === local `dist/index.html
   edge arrow when target is off-screen.
 - **SFX**: procedural WebAudio in `game.js` (`SFX`, no audio files),
   mute button `#muteBtn` (`bq_mute`).
-- **Cloud auth**: `cloud.js` Email OTP, progress table w/ owner-only RLS.
-  Works only on the published domain (Origin-bound).
+- **No account layer**: progress is localStorage only; the game runs fully
+  offline from a static page.
 
 ## Known gotchas
 

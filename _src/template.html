@@ -78,7 +78,7 @@
     <div class="bhKeys"></div>
     <div class="bhText">HOLD  W  TO WALK</div>
     <div class="bhChem"><b class="bhChemTag"></b><span class="bhChemLine"></span></div>
-    <div class="bhSub">Hold W to walk. The bar fills as you move.</div>
+    <div class="bhSub">Hold W to walk 4 metres. The progress bar fills as you move.</div>
     <div class="bhLoop" hidden>
       <span class="bhLoopChip" data-lo="0">Elements</span>
       <span class="bhLoopChip" data-lo="1">Electrons</span>
@@ -103,7 +103,7 @@
          key hint and no reason to guess that the mouse button does it. This line
          is the one instruction the trial actually needs, and it is shown only
          while the trial runs. -->
-    <div id="trialHow" class="trialHow"><kbd>Left click</kbd> or <kbd>J</kbd> to attack · <kbd>Shift</kbd> to dodge</div>
+    <div id="trialHow" class="trialHow"><kbd>Click once</kbd> to lock the mouse, then <kbd>J</kbd> or <kbd>left click</kbd> to attack · <kbd>Shift</kbd> to dodge</div>
     <!-- A trial the player cannot leave is a gate, not a tutorial. Escape is
          already bound to releasing the pointer lock, so it cannot also mean
          "abandon"; this is the visible way out. -->
@@ -272,12 +272,16 @@
     <p class="labIntro" id="startIntro">Guided step by step · about 8 minutes · <b>67 compounds</b>, 3 bond types · 9 main stops</p>
     <!-- A beginner's first question is "what am I actually doing here?". The
          loop is four steps long, so it is printed as four numbered steps rather
-         than described in a sentence. -->
+         than described in a sentence. The steps are the ones the game really
+         asks: count the electron pairs, name the bond, check the structure.
+         The element and electron-behaviour questions are the bonus round, and
+         the note under the graphic says so - the old order promised questions
+         the player never reached before the first one. -->
     <div class="startLoop" id="startLoop">
       <div><b>1</b><span>Read the formula<br><i>NaCl</i></span></div>
-      <div><b>2</b><span>Name the elements<br><i>metal + non-metal</i></span></div>
-      <div><b>3</b><span>Follow the electrons<br><i>Na gives · Cl takes</i></span></div>
-      <div><b>4</b><span>Name the bond<br><i>ionic</i></span></div>
+      <div><b>2</b><span>Count the electron pairs<br><i>4 lone · 0 shared</i></span></div>
+      <div><b>3</b><span>Name the bond<br><i>ionic</i></span></div>
+      <div><b>4</b><span>Check the structure<br><i>giant lattice</i></span></div>
     </div>
     <p class="startLoopNote" id="startLoopNote">Two questions per compound, about two minutes. The other steps are a bonus round.</p>
     <div class="startMeta" id="startMeta"><span>🎓 Built for F4 chemistry</span><span>🖱️ No reading required to start</span><span>⏱️ Finish in one sitting</span></div>
@@ -306,7 +310,7 @@
         <!-- One paragraph per fact, each with an id so renderHelpText() can rewrite
              it when the language changes. The English stays in the markup as the
              default, so the guide still reads correctly before the script runs. -->
-        <p id="helpP1">New players start with the <b>60-Second Bond Trial</b>: collect the ionic, covalent and metallic motes, forge your first bond, and unlock combat before entering the Chem Lab.</p>
+        <p id="helpP1">New players start with the <b>60-Second Bond Trial</b>: collect the Ionic, Covalent and Metallic motes and forge your first bond. Combat is optional — skip the trial and go straight to the chemistry whenever you like. Stuck on a word? The <b>Glossary</b> in the More menu explains every term, and the <b>Misconception clinic</b> lists the wrong ideas the game is built to correct.</p>
         <p id="helpP2">Open <b>Chem Lab</b> to continue the next chemistry challenge. Correct steps earn <b>5 XP + 3 gold</b>; a perfect challenge adds <b>30 XP + 20 gold + 1 crystal</b>. A streak of 3 or more correct answers multiplies XP by <b>×1.5</b>.</p>
         <p id="helpP3">Use <b>Daily</b> for a 3-question set with double rewards. Open a companion draw from the HUD <b>✦</b> button or the party menu after every 2 challenges.</p>
         <p class="labIntro" id="helpP4">In the world, use WASD to move, the mouse to look and E to interact. On touchscreens, use the left stick, drag to look and tap Interact.</p>

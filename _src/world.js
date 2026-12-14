@@ -310,6 +310,28 @@ const WORLD = (function () {
     }
     return best;
   }
+  /* The four region centres are all the same distance from the town hub, so
+     the Chem Academy plaza sits exactly on the boundary between all four:
+     standing still at the Academy flipped the region chip between "Ionic
+     Plains" and "Covalent Forest" from one frame to the next, and the
+     playtest read that as the player being in the wrong place. The LIVE
+     region now needs a clear margin before it changes, so a border is
+     crossed deliberately rather than by a stray step. The pure nearest-centre
+     answer above still serves plant placement, which must not depend on
+     where the player happens to be standing. */
+  function liveZoneKey(x, z) {
+    const cur = zoneNow;
+    const Z = ZONES[cur];
+    const curD = Z ? Math.hypot(x - Z.cx, z - Z.cz) : Infinity;
+    const next = zoneKeyAt(x, z);
+    if (next === cur) return cur;
+    const N = ZONES[next];
+    const nextD = N ? Math.hypot(x - N.cx, z - N.cz) : Infinity;
+    /* 12 m of margin: neighbouring regions are about 120 m apart, so this is a
+       tenth of the distance between them - far enough that a stray step cannot
+       flip the label, close enough that walking at a border still crosses it. */
+    return (curD - nextD > 12) ? next : cur;
+  }
 
   /* ---------- builders ---------- */
   /* ---------- procedural surface textures ---------- */
@@ -3862,7 +3884,7 @@ const WORLD = (function () {
   }
 
   function updateZoneAndFog(dt) {
-    const k = zoneKeyAt(player.position.x, player.position.z);
+    const k = liveZoneKey(player.position.x, player.position.z);
     if (k !== zoneNow) { zoneNow = k; if (typeof onZoneChange === 'function') onZoneChange(k); }
     const Z = ZONES[zoneNow];
     const lerp = 1 - Math.exp(-2.2 * dt);
@@ -5227,7 +5249,7 @@ const WORLD = (function () {
     if (trailClock < 0.052 || !player) return;
     if (velocity.lengthSq() < 0.35) return;
     trailClock = 0;
-    const zone = zoneKeyAt(player.position.x, player.position.z);
+    const zone = liveZoneKey(player.position.x, player.position.z);
     const color = ZONE_TRAIL[zone] || ZONE_TRAIL.A;
     const mat = new THREE.SpriteMaterial({ map: fxGlow || (fxGlow = softDot(64)), color, transparent: true, opacity: 0.52, depthWrite: false });
     const sp = new THREE.Sprite(mat);
