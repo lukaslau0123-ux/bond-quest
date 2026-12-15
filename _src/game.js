@@ -571,7 +571,8 @@
     if (!c) return false;
     const bit = indexBit(kind);
     if (!bit) return false;
-    const wasMastered = indexState(c).mastered;
+    const wasState = indexState(c);
+    const wasMastered = wasState.mastered;
     const now = (INDEX.items[c.id] || 0) | bit;
     if (now === (INDEX.items[c.id] || 0)) return false;
     INDEX.items[c.id] = now;
@@ -581,10 +582,24 @@
        The reward is deliberately informational, not gold: the claim being made
        is "you can reason this one through end to end", and paying for it would
        turn the record into a currency to farm. */
-    if (!wasMastered && indexState(c).mastered) {
+    const isState = indexState(c);
+    /* Two separate "just finished" moments, because the bonus round can be
+       walked in either order. Finishing the core first only earns the core
+       line, and the last bonus step still deserves its own word - otherwise a
+       player who goes core-then-bonus never hears "every step" at all. */
+    if (!wasMastered && isState.mastered) {
       SFX.perfect();
       const nm = isZh() && c.zh ? c.zh : c.f;
-      toast(isZh() ? nm + ' · 全條推理鏈打通' : nm + ' · whole chain reasoned through');
+      /* With the required chain enough for "mastered", the last core step
+         lands while the bonus round is still untouched - so name what was
+         actually cleared instead of claiming the whole chain. */
+      toast(isState.deep
+        ? bi(nm + ' · every step reasoned through', nm + ' · 全條推理鏈打通')
+        : bi(nm + ' · core chain reasoned through', nm + ' · 主要推理鏈打通'));
+    } else if (!wasState.deep && isState.deep) {
+      SFX.perfect();
+      const nm = isZh() && c.zh ? c.zh : c.f;
+      toast(bi(nm + ' · every step reasoned through', nm + ' · 全條推理鏈打通'));
     }
     updateCombatHUD();
     return true;
@@ -602,25 +617,53 @@
     if (structureKind(c) && kinds.indexOf('structure') < 0) kinds.push('structure');
     return kinds;
   }
+  /* Which of a compound's steps the dialog actually asks for unprompted. The
+     rest live behind the optional bonus round, so the index must not count them
+     as owed: a first-timer who answered both core questions read "2 / 5" and a
+     row that could never fill in, and went looking for three questions the game
+     never put in front of them. */
+  function indexCore(c) {
+    if (!c) return [];
+    return dialogCore(c);
+  }
   function indexState(c) {
-    if (!c) return { known: 0, total: 0, steps: [], mastered: false };
+    if (!c) return { known: 0, total: 0, steps: [], mastered: false, required: 0, requiredKnown: 0, bonusKnown: 0, bonusTotal: 0 };
     const steps = indexSteps(c);
     const mask = INDEX.items[c.id] || 0;
     const known = steps.filter(function (k) { return (mask & indexBit(k)) !== 0; });
+    const required = indexCore(c);
+    /* Indexed in the order the dialog actually walks: the required chain first,
+       then whatever sits behind the bonus round, then the structure check. Each
+       step remembers whether the game asks for it unprompted, because a pip that
+       reads as debt for a question the dialog never offered is the whole of the
+       "4 / 5 and the first one never fills" confusion. */
+    const ordered = required.concat(steps.filter(function (k) { return required.indexOf(k) < 0; }));
     /* masteredAll is the rule the panel labels rows by, so it has to be the rule
-       that decides. In a worked index (masteredAll false) a compound counts as
-       mastered once the thinking steps are solid, without the counting/summary
-       extras — this is the shape a future "quick check" mode would need, and
-       leaving it unread was the reason the flag existed but did nothing. */
-    const need = INDEX_RULES.masteredAll === false
-      ? steps.filter(function (k) { return k === 'comp' || k === 'ebeh' || k === 'bond'; })
-      : steps;
+       that decides. With it on (the current setting) a compound is mastered only
+       when every step it has, bonus ones included, has been answered right; with
+       it off the bonus round counts as depth instead of homework and the required
+       chain alone earns the label. Either way the row also reports the required
+       count separately, so a player who did everything the dialog asked is never
+       shown a fraction that looks like missing homework. */
+    const need = INDEX_RULES.masteredAll === false ? required : ordered;
     const needKnown = need.filter(function (k) { return known.indexOf(k) >= 0; });
+    const bonus = ordered.filter(function (k) { return required.indexOf(k) < 0; });
     return {
       known: known.length,
-      total: steps.length,
-      steps: steps.map(function (k) { return { kind: k, done: known.indexOf(k) >= 0 }; }),
-      mastered: need.length > 0 && needKnown.length === need.length
+      total: ordered.length,
+      required: required.length,
+      requiredKnown: required.filter(function (k) { return known.indexOf(k) >= 0; }).length,
+      bonusKnown: bonus.filter(function (k) { return known.indexOf(k) >= 0; }).length,
+      bonusTotal: bonus.length,
+      steps: ordered.map(function (k) {
+        return { kind: k, done: known.indexOf(k) >= 0, required: required.indexOf(k) >= 0 };
+      }),
+      mastered: need.length > 0 && needKnown.length === need.length,
+      /* distinguishing "cleared the chain the dialog asks on its own" from
+         "cleared every step this compound has, bonus round included" - the
+         toast has to say which one just happened or it claims more than the
+         player did */
+      deep: ordered.length > 0 && known.length === ordered.length
     };
   }
   function indexSeenCount() { return Object.keys(INDEX.items).filter(function (id) { return (INDEX.items[id] || 0) !== 0; }).length; }
@@ -1873,6 +1916,7 @@
 
   /* ---------------- quest tracking ---------------- */
   let trackedId = null;
+  let trackedMainAtPin = -1;
   let lastListSig = '';
   let lastBeaconNode = null;
 
@@ -1880,11 +1924,30 @@
     return NODES.filter(n => n.main && !done.has(n.id))
       .sort((a, b) => NODES.indexOf(a) - NODES.indexOf(b))[0] || null;
   }
+  /* I-09: a pinned side quest used to hold the card until the side quest was
+     finished, however far the main line had moved in the meantime. A player who
+     accepted Sodium Cellar from the guild list saw "Press E to talk to Sodium
+     Cellar" through three main quests, so the main line looked stalled and the
+     card answered the wrong question. A pin now lasts only while the main line
+     stands still: the moment a main quest advances, the card returns to the
+     main objective. Pinning a main quest behaves as before. */
+  function clearStalePin() {
+    if (!trackedId) return;
+    const n = NODES.find(x => x.id === trackedId);
+    if (!n || done.has(n.id) || (!n.main && mainDone() !== trackedMainAtPin)) {
+      trackedId = null;
+      trackedMainAtPin = -1;
+    }
+  }
+  function pinTracker(id) {
+    trackedId = id;
+    trackedMainAtPin = mainDone();
+  }
   function trackedNode() {
+    clearStalePin();
     if (trackedId) {
       const n = NODES.find(x => x.id === trackedId);
-      if (n && !done.has(n.id)) return n;
-      trackedId = null;
+      if (n) return n;
     }
     return nextMainNode();
   }
@@ -2055,7 +2118,7 @@
       const pick = () => {
         const id = el.dataset.id;
         if (done.has(id)) return;
-        trackedId = id;
+        pinTracker(id);
         lastListSig = '';
         renderQuestPanel();
         toast(chromeStrings().objectiveSet + nodeTitle(NODES.find(x => x.id === id)));
@@ -3507,6 +3570,28 @@ var sm = $('sumMisBtn'); if (sm) sm.textContent = K.sumMisBtn;
     setState(STATE.DIALOG);
     openModal('dialogModal');
     renderDialogStep();
+    glossaryNudge(c);
+  }
+
+  /* G-09: the glossary exists (⋯ menu → Glossary, 14 terms) but nothing ever
+     told a first-timer it was there, and the first two stations already use
+     "delocalised electrons", "electrostatic attraction" and "lattice" — words
+     a S4 student has not met in class yet. The tester's words: 中四真係未學過
+     delocalised electrons. One persisted nudge fires on the first question the
+     player ever opens (dialog OR dot-and-cross board) and never again — the
+     key is written when the toast shows, not when it is read, because a toast
+     dismissed unread still taught the same lesson: the menu exists. The toast
+     rides the modal-open stack (bottom of screen, pointer-events:none), so it
+     cannot cover the question card. */
+  function glossaryNudge(c) {
+    let hinted = false;
+    try { hinted = localStorage.getItem('bq_glossary_hinted') === '1'; } catch (e) { }
+    if (hinted) return;
+    try { localStorage.setItem('bq_glossary_hinted', '1'); } catch (e) { }
+    toast(bi(
+      'New chemistry words (lone pair, delocalised, lattice…) are explained in the <b>Glossary</b> — open the <b>⋯</b> menu, top right.',
+      '未見過嘅化學詞（孤對電子、離域、晶格⋯）喺<b>詞彙表</b>有解釋 — 撳右上角嘅 <b>⋯</b> 選單。'
+    ), 6500);
   }
 
   /* The conversation itself. Before this the panel showed one italic paragraph
@@ -5949,6 +6034,7 @@ function chemistryDiagram(c, kind) {
     setState(STATE.DOTCROSS);
     openModal('dotcrossModal');
     renderDC();
+    glossaryNudge(COMP[q.compound]);
     setTimeout(function () {
       const first = $('dcStage').querySelector('.slot');
       if (first) { try { first.focus({ preventScroll: true }); } catch (e) { } }
@@ -8386,7 +8472,7 @@ function chemistryDiagram(c, kind) {
       const hit = hitTest(px, py);
       if (!hit) return;
       if (done.has(hit.id)) { toast('This objective is already complete'); return; }
-      trackedId = hit.id;
+      pinTracker(hit.id);
       lastListSig = '';
       renderQuestPanel();
       drawBigMap();
@@ -9453,8 +9539,8 @@ function chemistryDiagram(c, kind) {
     const total = COMPOUNDS.length;
     $('indexTitle').textContent = bi('Compound index', '化合物圖鑑');
     $('indexSub').textContent = bi(
-      'Every compound in the game is listed here, dimmed until you answer one of its steps correctly. A full row means every step of that compound has been answered right: the electron pairs, the bond type, the element types, what the outer electrons do, and the structure. Bonus questions you chose to skip stay dimmed - they are optional.',
-      '遊戲入面每個化合物都列喺度，答對其中一步之前都會暗住。整行都亮，代表呢個化合物每一步 —— 電子對、鍵型、元素類型、外層電子去向、結構 —— 都答對過。你揀咗跳過嘅加分題會一直暗住，佢哋係選做嘅。');
+      'Every compound in the game is listed here, dimmed until you answer one of its steps correctly. The numbered squares are the questions the dialog puts to you on its own: electron pairs, then the bond type. A full row means all of those are answered right. The three extras - element types, what the outer electrons do, the structure - sit behind the bonus round, so the counter reads them separately and skipping them costs you nothing here.',
+      '遊戲入面每個化合物都列喺度，答對其中一步之前都會暗住。方格入面嘅數字，就係對話主動問你嘅題目：電子對、跟住係鍵型。整行亮起，代表呢幾題全部答對過。其餘三題 —— 元素類型、外層電子去向、結構 —— 收埋喺加分題入面，所以計數會分開顯示，跳過唔會令呢行亮唔起。');
     $('indexProgress').innerHTML =
       '<span class="indexCount">' + bi(seen + ' / ' + total + ' studied', seen + ' / ' + total + ' 已認識') + '</span>' +
       '<span class="indexCount mastered">' + bi(mastered + ' mastered', mastered + ' 已掌握') + '</span>';
@@ -9479,10 +9565,13 @@ function chemistryDiagram(c, kind) {
         const st = indexState(c);
         /* The pip carries the step number the challenge uses, not the initial of
            the step name: "Elements" and "Electrons" both start with E, and two
-           identical pips would make a four-step row unreadable at a glance. */
+           identical pips would make a four-step row unreadable at a glance.
+           A pip for a bonus step is drawn hollow and dimmed when unanswered, so a
+           row that is complete on the required chain reads as complete instead of
+           as three questions still owed. */
         const pips = st.steps.map(function (s, i) {
-          return '<i class="indexPip' + (s.done ? ' on' : '') + '" title="' +
-            (i + 1) + '. ' + reviewKindLabel(s.kind) + '">' + (i + 1) + '</i>';
+          return '<i class="indexPip' + (s.done ? ' on' : '') + (s.required ? ' req' : ' opt') + '" title="' +
+            (i + 1) + '. ' + reviewKindLabel(s.kind) + (s.required ? '' : bi(' (bonus, optional)', '（加分題，選做）')) + '">' + (i + 1) + '</i>';
         }).join('');
         const state = st.mastered ? 'mastered' : st.known > 0 ? 'partial' : 'unseen';
         /* The formula is already the headline of the row, and compounds carry a
@@ -9493,7 +9582,8 @@ function chemistryDiagram(c, kind) {
           '<b class="indexFormula">' + c.f + '</b>' +
           (nm ? '<span class="indexName">' + nm + '</span>' : '') +
           '<span class="indexPips" title="' + bi('Steps answered correctly', '已答對嘅步驟') + '">' + pips + '</span>' +
-          '<span class="indexSteps">' + st.known + ' / ' + st.total + '</span>' +
+          '<span class="indexSteps">' + st.requiredKnown + ' / ' + st.required +
+            (st.bonusTotal ? '<em class="indexBonus" title="' + bi('Bonus questions answered', '答對咗嘅加分題') + '">+' + st.bonusKnown + '/' + st.bonusTotal + '</em>' : '') + '</span>' +
           '</div>';
       });
       html += '</div>';
@@ -10088,7 +10178,7 @@ function chemistryDiagram(c, kind) {
       el.addEventListener('click', () => {
         const id = el.dataset.id;
         if (done.has(id)) { toast(bi('This quest is already complete', '這個任務已完成')); return; }
-        trackedId = id;
+        pinTracker(id);
         lastListSig = '';
         renderQuestPanel();
         closeGuild();
@@ -10571,6 +10661,19 @@ function chemistryDiagram(c, kind) {
            "you picked this" state without driving a whole dialogue. */
         hit: (c, step) => { misAdd(c, step); renderMis(); },
         reset: () => { MIS.items = {}; saveMis(); } },
+      /* The dot-and-cross board, for QA. The playtest probe could never verify
+         G-08 (the Leave button) because opening the board needs a NODES entry
+         with a .dc id, and walking to the Salt Chest depends on the world
+         spawning under the probe's feet. Opening by DOTCROSS id with the real
+         node keeps the flow identical to a chest interaction. */
+      dc: { open: (dcId) => {
+              const n = NODES.find((t) => t.dc === dcId);
+              if (!n) return false;
+              openDotCross(n);
+              return true;
+            },
+            close: () => { if (state === STATE.DOTCROSS) closeDC(true); },
+            isOpen: () => !!document.querySelector('#dotcrossModal.show') },
       /* The dot-and-cross electron ledger, for QA: what the panel is reading off
          the drawing right now, so a probe can prove the totals match the data. */
       ledger: { rows: dcLedgerRows, target: (sym, ch) => dcTargetElectrons({ sym, charge: ch }, { type: (ch || 0) ? 'ionic' : 'covalent' }) },

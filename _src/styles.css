@@ -2394,7 +2394,16 @@ body.tut-active #dodgeMeter{display:none}
   font-size:21.25px;font-style:normal;background:rgba(255,255,255,.05);color:#63756e;
   border:1px solid rgba(255,255,255,.07)}
 .indexPip.on{background:rgba(143,240,200,.18);color:#b8ffe6;border-color:rgba(143,240,200,.42)}
+/* A bonus step is drawn dashed and dimmer than a required one. Unfilled it must
+   read as "extra", not as the missing fifth of a five-question chain: the row is
+   already complete once the solid pips are lit. */
+.indexPip.opt{opacity:.5;border-style:dashed}
+.indexPip.opt.on{opacity:.9;border-style:solid}
 .indexSteps{flex:0 0 auto;font-size:21.65px;color:#8aa8a0;font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+/* The bonus count rides under the required one, dimmer than it, so "2 / 2" reads
+   as complete while the extras are still declared. It is a label, not prose -
+   --fs-xs is the floor this stylesheet allows. */
+.indexBonus{display:block;font-size:var(--fs-xs);font-style:normal;line-height:1.1;color:#6f8794;letter-spacing:.02em}
 .indexEmpty{text-align:center;font-size:22.7px;color:#9fb8ae;padding:26px 10px}
 
 /* ---------- trial record (playtest evidence) ----------

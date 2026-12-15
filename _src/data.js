@@ -984,10 +984,12 @@ const DUEL_RULES = {
    answered right at least once. Nothing else is kept, so a save can be merged
    across devices without inventing progress. */
 const INDEX_RULES = {
-  /* Enough right answers on one compound to call the entry "mastered". All five
-     is the only honest answer for a full chain, but a 3-step chain has only
-     three steps - so mastered = every step that compound actually has. */
-  masteredAll: true
+  /* Whether the optional bonus questions count towards "mastered". Off (the
+     shipped setting) means mastered is earned by the chain the dialog actually
+     puts to the player; the bonus round is extra depth and the row reports it
+     separately. On would make mastered unreachable for anyone who finishes a
+     challenge without entering the bonus round, which is the default path. */
+  masteredAll: false
 };
 
 /* One guardian per bond family. The name states what the fight is about, so a

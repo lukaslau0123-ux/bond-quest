@@ -1024,9 +1024,10 @@ test('圖鑑只由答對解鎖，唔會因為行過就亮，亦唔會造假進�
      with indexState() hard-coding the same rule next to it, so the flag was a
      comment pretending to be a setting. */
   must(/INDEX_RULES\.masteredAll === false/.test(gj), 'indexState() 冇讀 INDEX_RULES.masteredAll，旗標形同虛設');
-  must(/const wasMastered = indexState\(c\)\.mastered;/.test(gj), 'indexMark 冇偵測「剛剛打通全條鏈」');
-  must(/if \(!wasMastered && indexState\(c\)\.mastered\)/.test(gj), '打通全條鏈時冇任何回饋');
-  must(/toast\(isZh\(\) \? nm \+ ' · 全條推理鏈打通'/.test(gj), '打通全條鏈冇 toast 通知');
+  must(/const wasMastered = wasState\.mastered;/.test(gj), 'indexMark 冇偵測「剛剛打通全條鏈」');
+  must(/if \(!wasMastered && isState\.mastered\) \{/.test(gj), '打通全條鏈時冇任何回饋');
+  must(/else if \(!wasState\.deep && isState\.deep\) \{/.test(gj), '先做完核心、後補加分題嘅玩家永遠收唔到「全條鏈」通知');
+  must(/toast\(isState\.deep\s*\? bi\(nm \+ ' · every step reasoned through', nm \+ ' · 全條推理鏈打通'\)/.test(gj), '打通全條鏈冇 toast 通知');
 });
 
 /* Each of these asserts that a number the player sees is derived from the same
@@ -3625,6 +3626,106 @@ test('電子對句帶住自己嘅數字，QA hook 答對時就係畫面嗰句', 
   must(hook().why === 'ONLY WHY', '冇 ex 嘅舊資料要退回 why，唔可以變空字串');
   dlgStub.lastAnswer = null;
   must(hook() === null, '清空之後應該回 null');
+});
+
+test('任務追蹤：釘咗支線唔會霸住主線卡片', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+
+  /* The card answers "where do I go next". Pinning a side quest used to hold it
+     until that side quest was finished, so a player who accepted Sodium Cellar
+     from the guild list read "Press E to talk to Sodium Cellar" through three
+     main quests and concluded the main line had stalled. The pin is now tied to
+     the main counter: any main progress hands the card back.
+
+     The three functions are lifted out of source and run against stubs, so this
+     fails if the tie is removed - not merely if the source moves. */
+  const src = ['nextMainNode', 'clearStalePin', 'pinTracker', 'trackedNode']
+    .map((n) => grabFn(gj, n)).join('\n');
+  const harness = new Function('NODES', 'done', 'mainDone', `
+    let trackedId = null;
+    let trackedMainAtPin = -1;
+    ${src}
+    return { pin: pinTracker, tracked: trackedNode, id: () => trackedId };
+  `);
+  const NODES = [
+    { id: 'n1', main: 1 },
+    { id: 's24', main: 0 },
+    { id: 'n2', main: 1 },
+  ];
+  const done = new Set();
+  let main = 0;
+  const h = harness(NODES, done, () => main);
+
+  must(h.tracked().id === 'n1', '未釘任何任務時應該自動指向第一個未完成主線，實際：' + h.tracked().id);
+
+  h.pin('s24');
+  must(h.tracked().id === 's24', '釘咗支線之後卡片應該即刻轉去支線');
+
+  /* Standing still is the one case the pin is for: walking does not move the
+     counter, so the card must keep pointing at the side quest. */
+  must(h.tracked().id === 's24', '主線冇進展時，支線釘選要保持');
+
+  main = 1;
+  done.add('n1');
+  must(h.tracked().id === 'n2',
+    '主線一有進展就要搶返張卡；仍然顯示支線：' + h.tracked().id + '（I-09 復發）');
+
+  /* A pinned MAIN quest is a deliberate "go here next", so it survives its own
+     counter moving. */
+  h.pin('n2');
+  must(h.tracked().id === 'n2', '釘主線應該即刻生效');
+  main = 2;
+  must(h.tracked().id === 'n2', '釘住嘅主線唔應該被計數器變動踢走');
+
+  done.add('n2');
+  must(h.tracked() === null, '釘住嘅主線完成後要放手，冇下一個主線就要回 null');
+});
+
+test('G-09：第一次做題會提 glossary 喺 ⋯ 選單，之後唔會再提', () => {
+  const gj = readFileSync(path.join(ROOT, '_src', 'game.js'), 'utf8');
+
+  /* The tester's finding was twofold: the glossary exists behind the ⋯ menu but
+     nothing ever says so, and the first stations already use words a S4 class
+     has not been taught ("delocalised", "electrostatic attraction", "lattice").
+     The nudge is persisted localStorage, so the assertion lifts the function
+     out of source and runs it against a stub store - twice, proving the second
+     question stays quiet. It also fails if the hook is ever unwired from the
+     two question surfaces (dialog and dot-and-cross board). */
+
+  const fn = grabFn(gj, 'glossaryNudge');
+  must(fn.indexOf('bq_glossary_hinted') >= 0, 'glossaryNudge 要用 bq_glossary_hinted 做 persistence key');
+  must(fn.indexOf('Glossary') >= 0, '提示要話俾玩家知個功能叫 Glossary');
+  must(fn.indexOf('⋯') >= 0, '提示要指出 ⋯ 選單喺邊，唔可以淨係講個名');
+
+  const store = new Map();
+  const fired = [];
+  const run = new Function('localStorage', 'toast', 'bi', 'isZh', `
+    ${fn}
+    return glossaryNudge;
+  `)(
+    {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+    },
+    (msg) => fired.push(msg),
+    (en) => en,
+    () => false
+  );
+
+  run({ f: 'NaCl' });
+  must(fired.length === 1, '第一次做題要發提示，實際發咗 ' + fired.length + ' 次');
+  must(store.get('bq_glossary_hinted') === '1', '提示發出嗰刻就要寫入 persistence key');
+  must(fired[0].indexOf('delocalised') >= 0, '提示要點名一個新手未學過嘅詞，等玩家知道同佢有關');
+  must(fired[0].indexOf('NaCl') < 0, '提示係一般性嘅，唔好夾化合物符號');
+
+  run({ f: 'MgO' });
+  must(fired.length === 1, '第二次做題唔可以再提（persistence 冇效＝G-09 復發）');
+
+  /* Both question surfaces must call the nudge. */
+  const dlgHook = gj.indexOf('renderDialogStep();\n    glossaryNudge(c);');
+  must(dlgHook > 0, 'openDialog 要喺 renderDialogStep 之後接 glossaryNudge');
+  const dcHook = gj.indexOf('renderDC();\n    glossaryNudge(COMP[q.compound]);');
+  must(dcHook > 0, 'openDotCross 都要接 glossaryNudge（Salt Chest 係教學後第一站）');
 });
 
 const failed = results.filter((r) => !r.ok);for (const r of results) {
